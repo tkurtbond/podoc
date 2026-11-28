@@ -1,0 +1,33 @@
+== doc.md -t mom --filter mppic
+.HEADING 1 NAMED pictures "Pictures"
+.PP
+A picture without \f[CR].PS\f[R]:
+.PS
+box "A"; arrow; circle "B"
+.PE
+.PP
+One with \f[CR].PS\f[R] and a size:
+.PS 2
+box "sized"
+.PE
+.PP
+One read from a file, which holds its own \f[CR].PS\f[R] and
+\f[CR].PE\f[R]:
+.PS <fig.pic
+.PP
+A line that only starts with \f[CR].PS\f[R] is not a \f[CR].PS\f[R]
+line:
+.PS
+.PSX
+line
+.PE
+.PP
+Other code is left alone:
+.QUOTE
+.CODE
+print(\(dq.PS\(dq)
+.CODE OFF
+.QUOTE OFF
+== warnings
+status 0
+== files

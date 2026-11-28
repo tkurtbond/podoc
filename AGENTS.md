@@ -92,6 +92,11 @@ with pandoc on every `.org` file under `~/Repos` and `~/current`
 (663 files on 2026-11-26), with `tools/orglatex` to tell decision 57's
 differences from others. Read `docs/research/org-mode-reader.md`
 first.
+Phase 29, pic diagrams through mppic (decisions 62 to 66), is under
+way: 29.1 is done, `PdPic` for `-F mppic`, which gives ms and mom a
+raw block, between `.PS` and `.PE` where it has no `.PS` line; its
+tests are `tools/runpic`, from `test/pic` against `test/pic-expected`.
+29.2 (ConTeXt through mppic) and 29.3 (documentation) are next.
 See PLAN.md's State.
 
 ## Reference material
@@ -180,9 +185,10 @@ reinstall after upgrading poc.
   and the case tests (`tools/runcases`: `test/cases/<name>.md` with
   optional `<name>.args`, against each expected `<name>.<format>`
   beside it), the image tests (`tools/runimages`, from
-  `test/images` against `test/images-expected`), and the mermaid
+  `test/images` against `test/images-expected`), the mermaid
   tests (`tools/runmermaid`, from `test/mermaid` against
-  `test/mermaid-expected`), under both models.
+  `test/mermaid-expected`), and the pic tests (`tools/runpic`, from
+  `test/pic` against `test/pic-expected`), under both models.
   It must not need pandoc. Expected JSON
   is pandoc 3.10's (not yet re-checked against 3.14); the writers' expected files start as pandoc's
   `--wrap=none` output and may be replaced by podoc's equivalent

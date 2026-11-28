@@ -1,0 +1,68 @@
+#!/bin/sh
+# runpic PODOC OUTDIR
+#
+# Tests podoc's pic diagrams (Phase 29, decisions 62 to 66), given
+# with -F mppic. Copies test/pic to OUTDIR/<test>, runs PODOC there,
+# and compares its output, warnings and status, and the files it made,
+# with test/pic-expected/<test>.out. TMPDIR is OUTDIR/<test>/tmp, which
+# must be empty afterwards.
+# Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
+# failed.
+
+if [ $# -ne 2 ]; then
+  echo "usage: runpic PODOC OUTDIR" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+expected=$(pwd)/test/pic-expected
+rm -rf "$outdir"
+mkdir -p "$outdir/bin" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+# the commands podoc's shell commands need (printf is not built into
+# OpenBSD's sh)
+for c in mkdir rm cp cat head printf; do
+  p=$(command -v $c) || { echo "runpic: no $c" >&2; exit 2; }
+  ln -s "$p" "$outdir/bin/$c"
+done
+bin=$outdir/bin
+
+failed=0
+total=0
+
+# run NAME PATH ARGS...: runs podoc ARGS in OUTDIR/NAME, a fresh copy
+# of test/pic, with PATH, and compares the results
+run() {
+  name=$1; path=$2; shift 2
+  total=$((total + 1))
+  w=$outdir/$name
+  mkdir -p "$w/tmp" && cp test/pic/*.md test/pic/*.pic "$w/" || exit 2
+  (cd "$w" && TMPDIR=$w/tmp PATH=$path "$podoc" "$@" > stdout 2> stderr
+   echo "status $?" > status)
+  {
+    echo "== $*"; cat "$w/stdout"
+    echo "== warnings"; cat "$w/stderr"
+    cat "$w/status"
+    echo "== files"
+    (cd "$w" && find . -type f ! -name '*.md' ! -name '*.pic' ! -name stdout \
+       ! -name stderr ! -name status ! -name result ! -name diff | sort)
+  } > "$w/result"
+  if diff -u "$expected/$name.out" "$w/result" > "$w/diff"; then
+    echo "ok   - pic $name"
+  else
+    echo "FAIL - pic $name"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+}
+
+run ms "$bin" doc.md -t ms -F mppic
+run mom "$bin" doc.md -t mom --filter mppic
+run html "$bin" doc.md -t html -F mppic
+run markdown "$bin" doc.md -t markdown -F mppic
+run no-filter "$bin" doc.md -t ms
+run lua-filter "$bin" doc.md -t ms --lua-filter mppic
+
+echo "$((total - failed)) of $total pic tests passed"
+[ $failed -eq 0 ]

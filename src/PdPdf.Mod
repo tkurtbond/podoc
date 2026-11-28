@@ -235,12 +235,19 @@ BEGIN
   PdIO.CloseOutput
 END Deliver;
 
-(* Whether the source t[0 .. len-1] has a pic drawing, a line ".PS" (a
-   mermaid diagram, PdMermaid), for groff's -p *)
+(* Whether the source t[0 .. len-1] has a pic drawing, a line ".PS",
+   or ".PS" and then a blank or < (a mermaid diagram, PdMermaid, or a
+   pic block, PdPic), for groff's -p *)
 PROCEDURE HasPic(t: PdIO.Text; len: LONGINT): BOOLEAN;
   VAR s: ARRAY 6 OF CHAR;
 BEGIN
   s[0] := 0AX; s[1] := "."; s[2] := "P"; s[3] := "S"; s[4] := 0AX; s[5] := 0X;
+  IF Contains(t, len, s) THEN RETURN TRUE END;
+  s[4] := " ";
+  IF Contains(t, len, s) THEN RETURN TRUE END;
+  s[4] := 09X;
+  IF Contains(t, len, s) THEN RETURN TRUE END;
+  s[4] := "<";
   RETURN Contains(t, len, s)
 END HasPic;
 

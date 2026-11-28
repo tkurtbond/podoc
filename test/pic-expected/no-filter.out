@@ -1,0 +1,51 @@
+== doc.md -t ms
+.SH 1
+Pictures
+.LP
+A picture without \f[CR].PS\f[R]:
+.IP
+.nf
+\f[CR]
+box \(dqA\(dq; arrow; circle \(dqB\(dq
+\f[]
+.fi
+.LP
+One with \f[CR].PS\f[R] and a size:
+.IP
+.nf
+\f[CR]
+\&.PS 2
+box \(dqsized\(dq
+\&.PE
+\f[]
+.fi
+.LP
+One read from a file, which holds its own \f[CR].PS\f[R] and
+\f[CR].PE\f[R]:
+.IP
+.nf
+\f[CR]
+\&.PS <fig.pic
+\f[]
+.fi
+.LP
+A line that only starts with \f[CR].PS\f[R] is not a \f[CR].PS\f[R]
+line:
+.IP
+.nf
+\f[CR]
+\&.PSX
+line
+\f[]
+.fi
+.LP
+Other code is left alone:
+.IP
+.nf
+\f[CR]
+print(\(dq.PS\(dq)
+\f[]
+.fi
+== warnings
+status 0
+== files

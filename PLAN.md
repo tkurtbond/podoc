@@ -4691,3 +4691,17 @@ the PATH.
   graphic. Nothing is built yet.
 - 2026-11-28: the user chose to place a `figname` graphic where its
   block is (decision 66), settling Phase 29's open question.
+- 2026-11-28: Phase 29.1 done. `PdPic.Draw`, run for `-F mppic`
+  (`PdOptions` keeps it; given to `--lua-filter` it is a file, status
+  83), makes each `pic` code block a raw ms or mom block: its text as
+  it is when a line is `.PS` followed by the end of the line, a blank
+  or `<`, and otherwise between `.PS` and `.PE`. Other formats keep
+  the code block (ConTeXt until 29.2). `PdPdf.HasPic` now also finds
+  `.PS` followed by a blank or `<`, so `.PS 2` gets groff's `-p`;
+  checked by hand: `-t ms` and `-t mom` with `-o x.pdf` draw a block
+  without `.PS`, one with `.PS 2`, and one with `.PS <file` (groff
+  reads the file in the line's place, so the file holds its own `.PS`
+  and `.PE`). `tools/runpic`: 6 tests (ms, mom, html, markdown, no
+  filter, `--lua-filter mppic`) from `test/pic`. `make test` passes
+  under `-O2` and `-OC`: 453 case tests, 23 round trips, 10 image
+  tests, 20 mermaid tests and 6 pic tests.
