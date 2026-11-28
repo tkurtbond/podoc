@@ -1,0 +1,43 @@
+#!/bin/sh
+# A stand-in for mppic in tools/runpic's tests, so they do not depend on
+# an installed mppic. It reads a picture on standard input and writes a
+# fixed drawing to the -o file, naming its options and the picture's
+# first line: a \startuseMPgraphic{NAME} block for a picture with a line
+# "figname = NAME", or else a \startMPcode block. A picture with the
+# word WARN in it gets a warning on standard error; one with BAD, an
+# error and status 1, as mppic's.
+opts= out=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift 2 ;;
+    *) opts="$opts $1"; shift ;;
+  esac
+done
+text=$(cat)
+case $text in
+  *BAD*)
+    echo "mppic:<standard input>:1: error: stub error" >&2
+    echo "mppic:<standard input>:1: error: giving up on this picture" >&2
+    exit 1 ;;
+  *WARN*) echo "mppic:<standard input>:1: warning: stub warning" >&2 ;;
+esac
+first=$(printf '%s\n' "$text" | head -n 1)
+name=
+while read -r a b c; do
+  [ "$a" = figname ] && [ "$b" = "=" ] && name=$c
+done <<END
+$text
+END
+{
+  if [ -n "$name" ]; then
+    printf '\\startuseMPgraphic{%s}\n' "$name"
+  else
+    printf '\\startMPcode\n'
+  fi
+  printf '%% mppic stub:%s: %s\ndraw fullcircle;\n' "$opts" "$first"
+  if [ -n "$name" ]; then
+    printf '\\stopuseMPgraphic\n'
+  else
+    printf '\\stopMPcode\n'
+  fi
+} > "$out"

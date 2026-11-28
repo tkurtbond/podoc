@@ -17,7 +17,8 @@ MODULE PdMermaid;
              its PNGs, unless that file is there already; the block
              becomes a paragraph of that image, as with the filter
 
-   Each diagram's settings (decision 52) come from, first to last:
+   Each diagram's settings (decision 52, looked up by PdDiagram) come
+   from, first to last:
 
    - the block's attributes size, subgraphs and font;
    - mermaid.diagrams.ID in the metadata, a map, where ID is the
@@ -41,8 +42,7 @@ MODULE PdMermaid;
    does every block when pomermaid is not found. The writer's source
    for a PDF runs groff with -p when it holds a pic drawing (PdPdf). *)
 
-IMPORT SYSTEM, Platform, Ropes, PdIO, R := PdRun, PdSha1, A := PdAst, T := PdTemplate,
-  L := PdLayout, C := PdContext, PdShared;
+IMPORT Ropes, PdIO, R := PdRun, PdSha1, A := PdAst, D := PdDiagram;
 
 CONST
   Pic = 0; Mp = 1; Svg = 2; (* what pomermaid draws *)
@@ -70,28 +70,6 @@ TYPE
   END;
 
 (* Settings *)
-
-(* Sets s to the variable key (-V) if it is text, or else to the
-   metadata field key as plain text; to "" if there is neither. *)
-PROCEDURE Setting(d: A.Doc; key: ARRAY OF CHAR; VAR s: ARRAY OF CHAR);
-  VAR v: T.Value; m: A.MetaValue; r: Rope;
-BEGIN
-  r := NIL;
-  v := T.Get(C.variables, key);
-  IF (v # NIL) & (v.kind = T.SimpleV) THEN r := L.Render(v.doc, 0)
-  ELSE
-    m := A.GetMeta(d.meta, key);
-    IF m # NIL THEN
-      WITH
-        m: A.MetaStringV DO r := m.s
-      | m: A.MetaInlinesV DO r := PdShared.Stringify(m.inlines)
-      ELSE
-      END
-    END
-  END;
-  r := Ropes.Trim(r);
-  IF r = NIL THEN s[0] := 0X ELSE Ropes.ToString(r, s) END
-END Setting;
 
 (* Whether s is a groff family name, letters and digits only *)
 PROCEDURE IsFamily(VAR s: ARRAY OF CHAR): BOOLEAN;
@@ -138,82 +116,6 @@ BEGIN
   RETURN s[j] = 0X
 END IsLength;
 
-(* Sets s to m as plain text, if it is a string or inlines, and returns
-   TRUE; or returns FALSE. *)
-PROCEDURE MetaText(m: A.MetaValue; VAR s: ARRAY OF CHAR): BOOLEAN;
-  VAR r: Rope;
-BEGIN
-  r := NIL;
-  IF m # NIL THEN
-    WITH
-      m: A.MetaStringV DO r := m.s
-    | m: A.MetaInlinesV DO r := PdShared.Stringify(m.inlines)
-    ELSE RETURN FALSE
-    END
-  ELSE RETURN FALSE
-  END;
-  r := Ropes.Trim(r);
-  IF r = NIL THEN s[0] := 0X ELSE Ropes.ToString(r, s) END;
-  RETURN TRUE
-END MetaText;
-
-(* The field key of m, if m is a map; or NIL *)
-PROCEDURE Field(m: A.MetaValue; key: ARRAY OF CHAR): A.MetaValue;
-BEGIN
-  IF (m # NIL) & (m IS A.MetaMapV) THEN RETURN A.GetMeta(m(A.MetaMapV), key) END;
-  RETURN NIL
-END Field;
-
-(* Sets s to b's setting key (size, subgraphs, width or font), as the
-   module's comment says, from the first of its places from level on
-   (0, the block's attributes, to 3, the map mermaid) that has it, and
-   sets level to the next place; or s to "" *)
-PROCEDURE Lookup(w: Walker; b: A.CodeBlk; key: ARRAY OF CHAR; VAR level: INTEGER;
-    VAR s: ARRAY OF CHAR);
-  VAR r: Rope; found: BOOLEAN; mermaid: A.MetaValue; id: Name; v: ARRAY 32 OF CHAR;
-BEGIN
-  s[0] := 0X;
-  mermaid := A.GetMeta(w.doc.meta, "mermaid");
-  WHILE level < 4 DO
-    INC(level);
-    CASE level - 1 OF
-      0:
-        IF key # "width" THEN
-          r := A.GetKeyVal(b.attr, key, found);
-          IF found THEN
-            r := Ropes.Trim(r);
-            IF r # NIL THEN Ropes.ToString(r, s) END;
-            IF s # "" THEN RETURN END
-          END
-        END
-    | 1:
-        IF (b.attr # NIL) & ~Ropes.IsEmpty(b.attr.id)
-            & (Ropes.Length(b.attr.id) < LEN(id)) THEN
-          Ropes.ToString(b.attr.id, id);
-          IF MetaText(Field(Field(Field(mermaid, "diagrams"), id), key), s)
-              & (s # "") THEN RETURN END
-        END
-    | 2:
-        v := "mermaid-"; R.Append(v, key);
-        Setting(w.doc, v, s);
-        IF s # "" THEN RETURN END
-    | 3:
-        IF MetaText(Field(mermaid, key), s) & (s # "") THEN RETURN END
-    END
-  END;
-  s[0] := 0X
-END Lookup;
-
-(* Warns that podoc ignores the mermaid setting key, s, which is not
-   what what says *)
-PROCEDURE Ignore(key, s, what: ARRAY OF CHAR);
-  VAR m: ARRAY 300 OF CHAR;
-BEGIN
-  m := "podoc ignores mermaid "; R.Append(m, key); R.Append(m, " '");
-  R.Append(m, s); R.Append(m, "': it is not "); R.Append(m, what);
-  PdIO.Warn(m)
-END Ignore;
-
 (* Whether s is a good value for the setting key *)
 PROCEDURE Good(key: ARRAY OF CHAR; VAR s: ARRAY OF CHAR): BOOLEAN;
   VAR t: Name;
@@ -232,12 +134,12 @@ PROCEDURE Get(w: Walker; b: A.CodeBlk; key: ARRAY OF CHAR; VAR s: ARRAY OF CHAR)
 BEGIN
   level := 0;
   LOOP
-    Lookup(w, b, key, level, s);
+    D.Lookup(w.doc, b, "mermaid", key, key # "width", level, s);
     IF (s = "") OR Good(key, s) THEN EXIT END;
-    IF key = "size" THEN Ignore(key, s, "a number of points")
-    ELSIF key = "subgraphs" THEN Ignore(key, s, "stack or side")
-    ELSIF key = "width" THEN Ignore(key, s, "a length (a number, with i, c or p)")
-    ELSE Ignore(key, s, "a groff font")
+    IF key = "size" THEN D.Ignore("mermaid", key, s, "a number of points")
+    ELSIF key = "subgraphs" THEN D.Ignore("mermaid", key, s, "stack or side")
+    ELSIF key = "width" THEN D.Ignore("mermaid", key, s, "a length (a number, with i, c or p)")
+    ELSE D.Ignore("mermaid", key, s, "a groff font")
     END
   END;
   IF key = "size" THEN IF Points(s) THEN END END (* the unit off *)
@@ -273,7 +175,7 @@ END Options;
 PROCEDURE Fonts(w: Walker; d: A.Doc; to: ARRAY OF CHAR);
   VAR s: Name; m: ARRAY 200 OF CHAR;
 BEGIN
-  Setting(d, "fontfamily", s);
+  D.Setting(d, "fontfamily", s);
   IF s = "" THEN w.font := "TR"
   ELSIF IsFamily(s) THEN COPY(s, w.font); R.Append(w.font, "R")
   ELSE
@@ -281,36 +183,18 @@ BEGIN
     m := "podoc draws mermaid diagrams in TR: fontfamily '"; R.Append(m, s);
     R.Append(m, "' is not a groff family"); PdIO.Warn(m)
   END;
-  Setting(d, "pointsize", s);
+  D.Setting(d, "pointsize", s);
   IF to = "mom" THEN w.size := "12.5" ELSE w.size := "10" END;
   IF s = "" THEN
   ELSIF Points(s) THEN COPY(s, w.size)
   ELSE
     m := "podoc draws mermaid diagrams at "; R.Append(m, w.size);
-    R.Append(m, " points: pointsize '"); Setting(d, "pointsize", s); R.Append(m, s);
+    R.Append(m, " points: pointsize '"); D.Setting(d, "pointsize", s); R.Append(m, s);
     R.Append(m, "' is not a number of points"); PdIO.Warn(m)
   END
 END Fonts;
 
 (* Running pomermaid *)
-
-(* Passes on the lines of the file err as warnings *)
-PROCEDURE PassOn(VAR err: ARRAY OF CHAR);
-  VAR t: PdIO.Text; len, i, j: LONGINT; line: ARRAY 1024 OF CHAR;
-BEGIN
-  IF ~PdIO.Exists(err) THEN RETURN END;
-  PdIO.ReadFile(err, t, len);
-  i := 0;
-  WHILE i < len DO
-    j := 0;
-    WHILE (i < len) & (t[i] # 0AX) DO
-      IF j < LEN(line) - 1 THEN line[j] := t[i]; INC(j) END;
-      INC(i)
-    END;
-    line[j] := 0X; INC(i);
-    IF j > 0 THEN PdIO.Warn(line) END
-  END
-END PassOn;
 
 (* Whether pomermaid can be run, looking for it the first time; warns
    once if it cannot *)
@@ -324,19 +208,6 @@ BEGIN
   END;
   RETURN w.found
 END Found;
-
-(* Writes r and a new line to the file name; returns whether it could.
-   (Not through PdIO, whose output may be podoc's own by now.) *)
-PROCEDURE WriteFile(VAR name: ARRAY OF CHAR; r: Rope): BOOLEAN;
-  VAR h: Platform.FileHandle; t: PdIO.Text; len: LONGINT; e, e2: Platform.ErrorCode;
-BEGIN
-  len := Ropes.Length(r);
-  NEW(t, len + 1); Ropes.Blit(r, 0, t^, 0, len); t[len] := 0AX;
-  IF Platform.New(name, h) # 0 THEN RETURN FALSE END;
-  e := Platform.Write(h, SYSTEM.ADR(t[0]), len + 1);
-  e2 := Platform.Close(h);
-  RETURN (e = 0) & (e2 = 0)
-END WriteFile;
 
 (* Adds the shell's operator op, then the path p in quotes, to c *)
 PROCEDURE AddRedirect(c: R.Command; op, p: ARRAY OF CHAR);
@@ -362,7 +233,7 @@ BEGIN
   COPY(w.dir, in); R.Append(in, "/diagram.mmd");
   COPY(w.dir, err); R.Append(err, "/errors");
   COPY(w.dir, out); R.Append(out, "/diagram.out");
-  IF ~WriteFile(in, b.text) THEN
+  IF ~D.WriteFile(in, b.text) THEN
     PdIO.Warn("Could not convert mermaid diagram: cannot write it for pomermaid");
     RETURN FALSE
   END;
@@ -380,7 +251,7 @@ BEGIN
   R.Add(c, "-o"); R.Add(c, out);
   AddRedirect(c, " <", in); AddRedirect(c, " 2>", err);
   st := R.Run(c);
-  PassOn(err);
+  D.PassOn(err);
   IF st # 0 THEN
     m := "Could not convert mermaid diagram: pomermaid ended with status ";
     R.AppendInt(m, st); R.Append(m, "; it stays a code block");

@@ -2,12 +2,18 @@
 # runpic PODOC OUTDIR
 #
 # Tests podoc's pic diagrams (Phase 29, decisions 62 to 66), given
-# with -F mppic. Copies test/pic to OUTDIR/<test>, runs PODOC there,
+# with -F mppic. A stand-in mppic, test/pic/bin, takes the real one's
+# place, so the results do not depend on what is installed. Copies test/pic to OUTDIR/<test>, runs PODOC there,
 # and compares its output, warnings and status, and the files it made,
 # with test/pic-expected/<test>.out. TMPDIR is OUTDIR/<test>/tmp, which
 # must be empty afterwards.
 # Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
 # failed.
+#
+# Then, where the real mppic, ConTeXt (context), groff and pdftotext
+# are in the PATH, it checks that the pic blocks of test/pic/doc.md
+# are drawn in a PDF made with ConTeXt and one made from ms; skipped
+# otherwise.
 
 if [ $# -ne 2 ]; then
   echo "usage: runpic PODOC OUTDIR" >&2
@@ -17,6 +23,7 @@ podoc=$1
 outdir=$2
 case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
 expected=$(pwd)/test/pic-expected
+stub=$(pwd)/test/pic/bin
 rm -rf "$outdir"
 mkdir -p "$outdir/bin" || exit 2
 case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
@@ -57,12 +64,58 @@ run() {
   fi
 }
 
-run ms "$bin" doc.md -t ms -F mppic
-run mom "$bin" doc.md -t mom --filter mppic
-run html "$bin" doc.md -t html -F mppic
-run markdown "$bin" doc.md -t markdown -F mppic
-run no-filter "$bin" doc.md -t ms
-run lua-filter "$bin" doc.md -t ms --lua-filter mppic
+run ms "$stub:$bin" doc.md -t ms -F mppic
+run mom "$stub:$bin" doc.md -t mom --filter mppic
+run html "$stub:$bin" doc.md -t html -F mppic
+run markdown "$stub:$bin" doc.md -t markdown -F mppic
+run no-filter "$stub:$bin" doc.md -t ms
+run lua-filter "$stub:$bin" doc.md -t ms --lua-filter mppic
+run context "$stub:$bin" doc.md -t context -F mppic
+run context-no-filter "$stub:$bin" doc.md -t context
+run settings "$stub:$bin" settings.md -t context -F mppic
+run settings-ms "$stub:$bin" settings.md -t ms -F mppic
+run settings-vars "$stub:$bin" doc.md -t context -F mppic -V pic-text=tex
+run settings-bad-var "$stub:$bin" doc.md -t context -F mppic -V pic-text=roff
+run missing "$bin" doc.md -t context -F mppic
+
+# PDFs, with the real mppic, ConTeXt and groff
+have() { command -v "$1" > /dev/null 2>&1; }
+# check NAME FILE: whether the PDF FILE has the pictures' labels, and
+# not their pic
+check() {
+  total=$((total + 1))
+  t=$(pdftotext "$2" - 2>/dev/null | tr -s ' \n' '  ')
+  case $t in
+    *box*) ok=no ;;
+    *A*B*sized*"from a file"*) ok=yes ;;
+    *) ok=no ;;
+  esac
+  if [ $ok = yes ]; then
+    echo "ok   - pic $1"
+  else
+    echo "FAIL - pic $1: $t"
+    failed=$((failed + 1))
+  fi
+}
+if have mppic && have context && have pdftotext; then
+  w=$outdir/pdf-context
+  mkdir -p "$w/tmp" && cp test/pic/doc.md test/pic/fig.pic "$w/" || exit 2
+  # fig.pic, read by .PS <fig.pic in troff, is one picture to mppic
+  (cd "$w" && TMPDIR=$w/tmp "$podoc" doc.md -t context -F mppic -o doc.pdf \
+     > out 2>&1) || cat "$w/out"
+  check pdf-context "$w/doc.pdf"
+else
+  echo "skip - pic pdf-context: no mppic, context or pdftotext"
+fi
+if have groff && have pdftotext; then
+  w=$outdir/pdf-ms
+  mkdir -p "$w/tmp" && cp test/pic/doc.md test/pic/fig.pic "$w/" || exit 2
+  (cd "$w" && TMPDIR=$w/tmp "$podoc" doc.md -t ms -F mppic -o doc.pdf \
+     > out 2>&1) || cat "$w/out"
+  check pdf-ms "$w/doc.pdf"
+else
+  echo "skip - pic pdf-ms: no groff or pdftotext"
+fi
 
 echo "$((total - failed)) of $total pic tests passed"
 [ $failed -eq 0 ]

@@ -1,0 +1,35 @@
+== settings.md -t ms -F mppic
+.LP
+The attribute, \f[CR]text=tex\f[R]:
+.PS
+box "$x$"
+.PE
+.PP
+From \f[CR]pic.diagrams.fromid\f[R]:
+.PS
+box "$y$"
+.PE
+.PP
+A bad attribute is warned of; the next place is the map \f[CR]pic\f[R]:
+.PS
+box "z"
+.PE
+.PP
+A graphic with a name, placed where it is:
+.PS
+figname = flow
+box "in"; arrow; box "out"
+.PE
+.PP
+A warning from mppic:
+.PS
+box "WARN"
+.PE
+.PP
+An error: the block stays a code block.
+.PS
+box "BAD"
+.PE
+== warnings
+status 0
+== files

@@ -1,0 +1,40 @@
+== doc.md -t context
+\startsectionlevel[title={Pictures},reference={pictures}]
+
+A picture without \type{.PS}:
+
+\starttyping
+box "A"; arrow; circle "B"
+\stoptyping
+
+One with \type{.PS} and a size:
+
+\starttyping
+.PS 2
+box "sized"
+.PE
+\stoptyping
+
+One read from a file, which holds its own \type{.PS} and \type{.PE}:
+
+\starttyping
+.PS <fig.pic
+\stoptyping
+
+A line that only starts with \type{.PS} is not a \type{.PS} line:
+
+\starttyping
+.PSX
+line
+\stoptyping
+
+Other code is left alone:
+
+\starttyping
+print(".PS")
+\stoptyping
+
+\stopsectionlevel
+== warnings
+status 0
+== files

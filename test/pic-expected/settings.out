@@ -1,0 +1,51 @@
+== settings.md -t context -F mppic
+The attribute, \type{text=tex}:
+
+\usecolors[x11]
+\startMPcode
+% mppic stub: -S: box "$x$"
+draw fullcircle;
+\stopMPcode
+
+From \type{pic.diagrams.fromid}:
+
+\startMPcode
+% mppic stub: -S: box "$y$"
+draw fullcircle;
+\stopMPcode
+
+A bad attribute is warned of; the next place is the map \type{pic}:
+
+\startMPcode
+% mppic stub: -S --troff-text: box "z"
+draw fullcircle;
+\stopMPcode
+
+A graphic with a name, placed where it is:
+
+\startuseMPgraphic{flow}
+% mppic stub: -S --troff-text: figname = flow
+draw fullcircle;
+\stopuseMPgraphic
+\useMPgraphic{flow}
+
+A warning from mppic:
+
+\startMPcode
+% mppic stub: -S --troff-text: box "WARN"
+draw fullcircle;
+\stopMPcode
+
+An error: the block stays a code block.
+
+\starttyping
+box "BAD"
+\stoptyping
+== warnings
+podoc: [WARNING] podoc ignores pic text 'bogus': it is not troff or tex
+podoc: [WARNING] mppic:<standard input>:1: warning: stub warning
+podoc: [WARNING] mppic:<standard input>:1: error: stub error
+podoc: [WARNING] mppic:<standard input>:1: error: giving up on this picture
+podoc: [WARNING] Could not convert pic diagram: mppic ended with status 1; it stays a code block
+status 0
+== files

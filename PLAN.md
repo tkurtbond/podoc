@@ -4705,3 +4705,28 @@ the PATH.
   filter, `--lua-filter mppic`) from `test/pic`. `make test` passes
   under `-O2` and `-OC`: 453 case tests, 23 round trips, 10 image
   tests, 20 mermaid tests and 6 pic tests.
+- 2026-11-28: Phase 29.2 done. For `-t context`, `PdPic` runs `mppic
+  -S --troff-text -o FILE` (no `--troff-text` under `text=tex`) in
+  podoc's directory, so that `.PS <file` finds its file as groff does,
+  with the block's text on standard input as it is: mppic reads a text
+  with no `.PS` line as one picture, so its messages give the block's
+  own line numbers (the plan had the troff form, with `.PS` and `.PE`
+  added; the drawing is the same). mppic's standard error is passed on
+  as warnings; a status other than 0 leaves the code block, with a
+  warning; mppic missing gives one warning. The raw `context` block
+  starts with `\usecolors[x11]` in the first one drawn, and has
+  `\useMPgraphic{NAME}` after each `\stopuseMPgraphic`. The setting
+  `text` is looked up as decision 52 says, by a new module,
+  `PdDiagram`, which now also serves `PdMermaid` (its lookup, warnings,
+  `PassOn` and `WriteFile` moved there; `podoc ignores mermaid ...`
+  is unchanged). Tests: a stand-in mppic in `test/pic/bin`, and 7 more
+  runs in `tools/runpic` (context, no filter, the settings, a bad
+  `-V pic-text`, ms ignoring the settings, mppic missing); and,
+  where the real mppic, `context`, `groff` and `pdftotext` are found,
+  PDFs made with ConTeXt and from ms whose text has the pictures'
+  labels and not their pic (skipped otherwise; checked both ways).
+  Checked by hand: a document with a coloured box, `\fB` text, a
+  `text=tex` block and a `figname` block typesets with ConTeXt, and
+  the page looks right. `make test` passes under `-O2` and `-OC`, with
+  ConTeXt in the PATH: 453 case tests, 23 round trips, 10 image
+  tests, 20 mermaid tests and 15 pic tests.

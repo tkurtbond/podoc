@@ -1,0 +1,42 @@
+== doc.md -t context -F mppic
+\startsectionlevel[title={Pictures},reference={pictures}]
+
+A picture without \type{.PS}:
+
+\usecolors[x11]
+\startMPcode
+% mppic stub: -S --troff-text: box "A"; arrow; circle "B"
+draw fullcircle;
+\stopMPcode
+
+One with \type{.PS} and a size:
+
+\startMPcode
+% mppic stub: -S --troff-text: .PS 2
+draw fullcircle;
+\stopMPcode
+
+One read from a file, which holds its own \type{.PS} and \type{.PE}:
+
+\startMPcode
+% mppic stub: -S --troff-text: .PS <fig.pic
+draw fullcircle;
+\stopMPcode
+
+A line that only starts with \type{.PS} is not a \type{.PS} line:
+
+\startMPcode
+% mppic stub: -S --troff-text: .PSX
+draw fullcircle;
+\stopMPcode
+
+Other code is left alone:
+
+\starttyping
+print(".PS")
+\stoptyping
+
+\stopsectionlevel
+== warnings
+status 0
+== files

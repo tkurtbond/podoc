@@ -93,10 +93,14 @@ with pandoc on every `.org` file under `~/Repos` and `~/current`
 differences from others. Read `docs/research/org-mode-reader.md`
 first.
 Phase 29, pic diagrams through mppic (decisions 62 to 66), is under
-way: 29.1 is done, `PdPic` for `-F mppic`, which gives ms and mom a
-raw block, between `.PS` and `.PE` where it has no `.PS` line; its
-tests are `tools/runpic`, from `test/pic` against `test/pic-expected`.
-29.2 (ConTeXt through mppic) and 29.3 (documentation) are next.
+way: 29.1 and 29.2 are done. `PdPic`, for `-F mppic`, gives ms and
+mom a raw block, between `.PS` and `.PE` where it has no `.PS` line,
+and ConTeXt what mppic (`~/Repos/Oberon/mppic`) writes; `PdDiagram`
+holds what it shares with `PdMermaid` (the settings' lookup, decision
+52). Its tests are `tools/runpic`, from `test/pic` against
+`test/pic-expected`, with a stand-in mppic in `test/pic/bin`, and PDFs
+made with the real mppic and ConTeXt where they are installed. 29.3
+(documentation) is next.
 See PLAN.md's State.
 
 ## Reference material
