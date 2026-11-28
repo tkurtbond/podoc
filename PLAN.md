@@ -551,6 +551,14 @@ Made by the user on 2026-11-20, on the questions of §15.
     which mppic's MetaFun writes by name and ConTeXt knows only after
     `\usecolors[x11]`; podoc writes that once, in the raw output
     before the first pic block drawn, so no template need change.
+66. **A `figname` graphic is placed where its block is** (2026-11-28).
+    A block that sets `figname = name` makes mppic define a graphic,
+    `\startuseMPgraphic{name}`, and draw nothing; troff ignores
+    `figname` and draws the picture in place. So that the block draws
+    in every format, podoc writes `\useMPgraphic{name}` after each
+    graphic mppic defines. The name stays defined, so a raw ConTeXt
+    block can place it again; a later block with the same name
+    replaces it, after the earlier one is drawn.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2431,7 +2439,7 @@ All of this runs under `-O2` and `-OC`. Org text is indexed with
 
 ## Phase 29: pic diagrams through mppic
 
-Scheduled 2026-11-28 at the user's request (decisions 62 to 65):
+Scheduled 2026-11-28 at the user's request (decisions 62 to 66):
 podoc draws `pic` code blocks, as Phase 25 draws mermaid blocks, in a
 module of its own, `PdPic`, beside `PdMermaid`. mppic is a program
 of its own (`~/Repos/Oberon/mppic`; its guide is
@@ -2479,16 +2487,15 @@ the PATH.
   decision 52; a value other than `troff` or `tex` is warned about
   and the next place looked at. Share the lookup with `PdMermaid`
   if it can be done simply.
-- **To settle with the user when the phase starts:** a block that
-  sets `figname` makes mppic define a graphic
-  (`\startuseMPgraphic{name}`) that nothing places, so the block draws
-  nothing. Should podoc add `\useMPgraphic{name}` after it, so the
-  block draws where it is, or leave it for the document to place?
+- After each graphic mppic defines (`\startuseMPgraphic{name}`, a
+  block that sets `figname`), `\useMPgraphic{name}`, so that the
+  block draws where it is (decision 66).
 - **Tests**: a stand-in mppic in `test/pic/bin`, as
   `test/mermaid/bin`, so that `make test` needs neither mppic nor
   ConTeXt: the output, `\usecolors[x11]` once, `text=tex`, a bad
-  setting, a picture with an error, mppic's warnings, and mppic
-  missing. Where the real mppic and ConTeXt are installed, a check
+  setting, a picture with an error, mppic's warnings, mppic
+  missing, and a block with `figname`. Where the real mppic and
+  ConTeXt are installed, a check
   (skipped otherwise) that a document with pic blocks typesets with
   `--pdf-engine=context` without error, and that ms with `-p` draws
   them.
@@ -4682,3 +4689,5 @@ the PATH.
   `\usecolors[x11]` once; other formats keep the code block. One
   question is left for the phase's start: placing a `figname`
   graphic. Nothing is built yet.
+- 2026-11-28: the user chose to place a `figname` graphic where its
+  block is (decision 66), settling Phase 29's open question.
