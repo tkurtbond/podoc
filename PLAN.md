@@ -527,6 +527,31 @@ Made by the user on 2026-11-20, on the questions of §15.
     `-s` HTML keeps the style sheet's `.display.math` rule; it is
     listed in `docs/user/differences.md`. MathML goes to "Later".
 
+62. **pic diagrams through mppic** (2026-11-28). mppic, the user's
+    GNU pic for MetaPost (`~/Repos/Oberon/mppic`, version 0.1.0),
+    draws code blocks with the class `pic`, as pomermaid draws
+    mermaid blocks (decision 48). `--filter mppic` (`-F`) switches it
+    on for every format; without it pic blocks stay code blocks, as
+    in pandoc, which has no pic filter. Given to `--lua-filter`, the
+    name is a file, as in pandoc (83).
+63. **ms, mom and ConTeXt only** (2026-11-28). ms and mom get the
+    block's pic as a raw block, with a `.PS` line before it and a
+    `.PE` line after it unless it has a `.PS` line already; they need
+    no program, since groff's `-p` draws it. ConTeXt gets mppic's
+    MetaFun as a raw block. Every other format keeps the code block;
+    SVG goes to "Later".
+64. **troff's text by default** (2026-11-28). A pic block shared by ms
+    and ConTeXt has troff's escapes (`\fB`, `\(em`) in its strings, so
+    podoc runs mppic with `--troff-text`; a setting `text`, `troff`
+    (the default) or `tex`, given as decision 52's settings are (the
+    block's attribute, `pic.diagrams.<id>`, the variable or field
+    `pic-text`, the map `pic`), sends strings written in TeX as they
+    are.
+65. **x11 colours for ConTeXt** (2026-11-28). pic's colours are X11's,
+    which mppic's MetaFun writes by name and ConTeXt knows only after
+    `\usecolors[x11]`; podoc writes that once, in the raw output
+    before the first pic block drawn, so no template need change.
+
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
 JSON AST compared byte for byte.
@@ -2404,8 +2429,84 @@ All of this runs under `-O2` and `-OC`. Org text is indexed with
   differences.md, AGENTS.md and the research document's status.
 - `make test` on the BSDs.
 
+## Phase 29: pic diagrams through mppic
+
+Scheduled 2026-11-28 at the user's request (decisions 62 to 65):
+podoc draws `pic` code blocks, as Phase 25 draws mermaid blocks, in a
+module of its own, `PdPic`, beside `PdMermaid`. mppic is a program
+of its own (`~/Repos/Oberon/mppic`; its guide is
+`docs/user/mppic.md` there, its manual page `mppic(1)`), found in
+the PATH.
+
+### Phase 29.1: The filter and troff
+
+- **`PdOptions`**: `mppic` is kept as a filter, not ignored, as
+  `pomermaid` is; given to `--lua-filter` it is a file.
+- **`PdPic.Draw(d, to)`**, run from `podoc.Mod` in the filter's place
+  in the filter order, walks the document (as `PdMermaid`'s
+  `Walker`) for each `CodeBlock` with the class `pic`.
+- **ms and mom**: the block becomes a raw block of the writer's
+  format: its text as it is if it has a `.PS` line (`.PS` at the
+  start of a line, then the end of the line, a blank or `<`, as
+  mppic and groff read it), and otherwise `.PS`, the text and `.PE`.
+  No program is run, so ms and mom need no mppic. `PdPdf` already
+  passes `-p` to `groff`, `pdfroff` and `pdfmom` when the roff has a
+  `.PS` line (Phase 25); check that it sees these.
+- **Other formats but ConTeXt** keep the code block, without a
+  warning (decision 63).
+- **Tests**: `tools/runpic`, modelled on `tools/runmermaid`, with
+  `test/pic/*.md` and `test/pic-expected/<test>.out` (output,
+  warnings, status): a block without `.PS`, one with `.PS` and a
+  size (`.PS 2`), one with `.PS <file`, ms and mom, HTML and markdown
+  left as code, no filter, and `--lua-filter mppic`.
+
+### Phase 29.2: ConTeXt through mppic
+
+- mppic is looked for once (`command -v`); if it is not found, one
+  warning, "Could not convert pic diagrams: check that mppic is in
+  path.", and the ConTeXt blocks stay code blocks (as decision 50).
+- Each block is written to a temporary directory (`PdRun.MakeTempDir`,
+  removed afterwards) as the troff form above, and drawn with `mppic
+  -S --troff-text -o FILE` (no `--troff-text` under `text=tex`,
+  decision 64). `-S`, mppic's default, is given all the same: podoc
+  never runs a picture's `sh`. What mppic writes to standard error is
+  passed on as warnings. Status 1 (an error in a picture) or more:
+  the block stays a code block, with mppic's messages and a warning.
+- The output becomes a raw `context` block; before the first one
+  drawn, `\usecolors[x11]` (decision 65).
+- The settings: `text`, from the block's attribute, `pic.diagrams.<id>`,
+  `pic-text` (variable, then metadata field) and the map `pic`, as
+  decision 52; a value other than `troff` or `tex` is warned about
+  and the next place looked at. Share the lookup with `PdMermaid`
+  if it can be done simply.
+- **To settle with the user when the phase starts:** a block that
+  sets `figname` makes mppic define a graphic
+  (`\startuseMPgraphic{name}`) that nothing places, so the block draws
+  nothing. Should podoc add `\useMPgraphic{name}` after it, so the
+  block draws where it is, or leave it for the document to place?
+- **Tests**: a stand-in mppic in `test/pic/bin`, as
+  `test/mermaid/bin`, so that `make test` needs neither mppic nor
+  ConTeXt: the output, `\usecolors[x11]` once, `text=tex`, a bad
+  setting, a picture with an error, mppic's warnings, and mppic
+  missing. Where the real mppic and ConTeXt are installed, a check
+  (skipped otherwise) that a document with pic blocks typesets with
+  `--pdf-engine=context` without error, and that ms with `-p` draws
+  them.
+
+### Phase 29.3: Documentation and other systems
+
+- docs/user/podoc.md: a "pic diagrams" section beside "mermaid
+  diagrams" (the filter, the formats, `.PS` and `.PE`, `text`,
+  colours, failures); the filter table; differences.md if anything
+  differs from pandoc beyond the filter.
+- AGENTS.md's Status and reference table (mppic).
+- `make test` on the BSDs, where the stand-in serves.
+
 ## Later, not scheduled
 
+- pic diagrams in HTML and the other formats, as SVG (decision 63):
+  through `mppic --mpost` and MetaPost's own SVG output, or through
+  groff `-p` and `mutool` or `pdftocairo`, as pomermaid does.
 - An rST writer, `-t rst` (decision 19).
 - An Org writer, `-t org` (decision 59).
 - A BBCode writer, `-t bbcode` and pandoc's five other flavours
@@ -4574,3 +4675,10 @@ All of this runs under `-O2` and `-OC`. Org text is indexed with
   2.3–3.5× on it ×10, in 4–50% of the memory, and
   6–13× on the 12,000-item inputs; `-O2` as fast or faster. Results
   in docs/developer/performance.md's "Org mode", and change 9.
+- 2026-11-28: Phase 29, pic diagrams through mppic, planned at the
+  user's request (decisions 62 to 65): `-F mppic`; ms and mom get the
+  pic, wrapped in `.PS` and `.PE` where it has none; ConTeXt gets
+  mppic's MetaFun, with `--troff-text` by default and
+  `\usecolors[x11]` once; other formats keep the code block. One
+  question is left for the phase's start: placing a `figname`
+  graphic. Nothing is built yet.
