@@ -1,6 +1,6 @@
 MODULE PdPic;
 (* PdPic: the document's pic code blocks (Phase 29, decisions 62 to
-   66), drawn when the filter mppic is given with --filter (-F). Without
+   66, and 67 to 69), drawn when the filter mppic is given with --filter (-F). Without
    it they stay code blocks.
 
    Each CodeBlock with the class pic becomes, for the writer to:
@@ -9,7 +9,12 @@ MODULE PdPic;
              block's text as it is if it has a .PS line, and otherwise
              .PS, the text and .PE. No program is run. The writer's
              source for a PDF runs groff with -p when it holds a .PS
-             line (PdPdf).
+             line (PdPdf). In ms, a block right after a heading has
+             .LP before it, so that the heading's font does not carry
+             into the picture (decision 68). In mom, the block is
+             between .ps 10 and .ps, so that its text is ms's size,
+             not mom's larger one, and fits boxes drawn for ms
+             (decision 69).
    context   a raw context block of what mppic writes, MetaFun:
              mppic -S --troff-text -o FILE, with the block's text on
              its standard input (a text with no .PS line is one
@@ -18,7 +23,10 @@ MODULE PdPic;
              for pic's X11 colours (decision 65); after each graphic
              mppic defines (a picture that sets figname),
              \useMPgraphic{NAME}, so that it is drawn where its block
-             is (decision 66).
+             is (decision 66). The whole is between
+             \startalignment[middle], \dontleavehmode and
+             \stopalignment, so that it is centred, as groff's .PS
+             centres a picture (decision 67).
    others    the code block, unchanged (decision 63).
 
    A .PS line is one that starts with .PS followed by the end of the
@@ -44,18 +52,25 @@ CONST
   None = 0; Troff = 1; ConTeXt = 2; (* what the blocks become *)
   Program = "mppic";
   Start = "\startuseMPgraphic{";
+  Centre = "\startalignment[middle]";
+  Uncentre = "\stopalignment";
   Stop = "\stopuseMPgraphic";
 
 TYPE
   Rope = Ropes.Rope;
 
   Walker = POINTER TO WalkerDesc;
+  (* A list of the blocks that follow a heading *)
+  Mark = POINTER TO MarkDesc;
+  MarkDesc = RECORD b: A.Block; next: Mark END;
+
   WalkerDesc = RECORD (A.WalkerDesc)
     form: INTEGER; (* None, Troff or ConTeXt *)
     raw: ARRAY 16 OF CHAR; (* the raw blocks' format *)
     doc: A.Doc;
     checked, found: BOOLEAN; (* whether mppic was looked for, and found *)
     coloured: BOOLEAN; (* whether \usecolors[x11] was written *)
+    marks: Mark; (* the pic blocks right after a heading, for ms *)
     dir: R.Path (* the temporary directory, "" until it is made *)
   END;
 
@@ -103,6 +118,45 @@ BEGIN
   END;
   RETURN r
 END TroffText;
+
+(* Adds to w.marks each pic block of the list b that follows a heading,
+   in it and in the blocks (block quotes, divs, figures) in it *)
+PROCEDURE MarkHeads(w: Walker; b: A.Block);
+  VAR m: Mark;
+BEGIN
+  WHILE b # NIL DO
+    IF (b.kind = A.Header) & (b.next # NIL) & (b.next.kind = A.CodeBlock)
+        & A.HasClass(b.next(A.CodeBlk).attr, "pic") THEN
+      NEW(m); m.b := b.next; m.next := w.marks; w.marks := m
+    ELSIF b IS A.BlocksBlk THEN MarkHeads(w, b(A.BlocksBlk).blocks)
+    END;
+    b := b.next
+  END
+END MarkHeads;
+
+(* Whether b follows a heading *)
+PROCEDURE Marked(w: Walker; b: A.Block): BOOLEAN;
+  VAR m: Mark;
+BEGIN
+  m := w.marks;
+  WHILE (m # NIL) & (m.b # b) DO m := m.next END;
+  RETURN m # NIL
+END Marked;
+
+(* The raw troff block of b: in ms, with .LP before it after a heading;
+   in mom, between .ps 10 and .ps *)
+PROCEDURE TroffBlock(w: Walker; b: A.CodeBlk): A.Block;
+  VAR r: Rope;
+BEGIN
+  r := TroffText(b);
+  IF w.raw = "mom" THEN
+    r := Ropes.Cat(Ropes.AppendChar(A.S(".ps 10"), 0AX), r);
+    r := Ropes.Cat(Ropes.AppendChar(r, 0AX), A.S(".ps"))
+  ELSIF Marked(w, b) THEN
+    r := Ropes.Cat(Ropes.AppendChar(A.S(".LP"), 0AX), r)
+  END;
+  RETURN A.NewRawBlock(A.S(w.raw), r)
+END TroffBlock;
 
 (* ConTeXt *)
 
@@ -180,8 +234,9 @@ BEGIN
 END At;
 
 (* The raw context block of the file out, without its last new line:
-   after each graphic it defines, \useMPgraphic{NAME}; before it,
-   \usecolors[x11] if this is the first block drawn *)
+   after each graphic it defines, \useMPgraphic{NAME}; the whole
+   centred; before it, \usecolors[x11] if this is the first block
+   drawn *)
 PROCEDURE RawBlock(w: Walker; VAR out: ARRAY OF CHAR): A.Block;
   VAR t: PdIO.Text; len, i, j, n0, n1: LONGINT; r: Rope;
 BEGIN
@@ -190,6 +245,8 @@ BEGIN
   IF w.coloured THEN r := NIL
   ELSE r := Ropes.AppendChar(A.S("\usecolors[x11]"), 0AX); w.coloured := TRUE
   END;
+  r := Ropes.AppendChar(Ropes.Cat(r, A.S(Centre)), 0AX);
+  r := Ropes.AppendChar(Ropes.Cat(r, A.S("\dontleavehmode")), 0AX);
   n0 := 0; n1 := 0; i := 0;
   WHILE i < len DO (* each line, t[i .. j-1] *)
     j := i;
@@ -206,6 +263,7 @@ BEGIN
     IF j < len THEN r := Ropes.AppendChar(r, 0AX) END;
     i := j + 1
   END;
+  r := Ropes.Cat(Ropes.AppendChar(r, 0AX), A.S(Uncentre));
   RETURN A.NewRawBlock(A.S(w.raw), r)
 END RawBlock;
 
@@ -213,7 +271,7 @@ PROCEDURE (w: Walker) Block*(b: A.Block): A.Block;
   VAR out: R.Path;
 BEGIN
   IF (b.kind = A.CodeBlock) & A.HasClass(b(A.CodeBlk).attr, "pic") THEN
-    IF w.form = Troff THEN RETURN A.NewRawBlock(A.S(w.raw), TroffText(b(A.CodeBlk)))
+    IF w.form = Troff THEN RETURN TroffBlock(w, b(A.CodeBlk))
     ELSIF (w.form = ConTeXt) & Found(w) & Run(w, b(A.CodeBlk), out) THEN
       RETURN RawBlock(w, out)
     END
@@ -227,11 +285,12 @@ PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
   VAR w: Walker;
 BEGIN
   NEW(w); w.doc := d; w.checked := FALSE; w.found := FALSE;
-  w.coloured := FALSE; w.dir := ""; COPY(to, w.raw);
+  w.coloured := FALSE; w.dir := ""; COPY(to, w.raw); w.marks := NIL;
   IF (to = "ms") OR (to = "mom") THEN w.form := Troff
   ELSIF to = "context" THEN w.form := ConTeXt
   ELSE w.form := None
   END;
+  IF to = "ms" THEN MarkHeads(w, d.blocks) END;
   IF w.form # None THEN A.WalkDoc(w, d) END;
   IF w.dir # "" THEN R.RemoveDir(w.dir) END
 END Draw;

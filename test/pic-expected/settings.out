@@ -2,39 +2,54 @@
 The attribute, \type{text=tex}:
 
 \usecolors[x11]
+\startalignment[middle]
+\dontleavehmode
 \startMPcode
 % mppic stub: -S: box "$x$"
 draw fullcircle;
 \stopMPcode
+\stopalignment
 
 From \type{pic.diagrams.fromid}:
 
+\startalignment[middle]
+\dontleavehmode
 \startMPcode
 % mppic stub: -S: box "$y$"
 draw fullcircle;
 \stopMPcode
+\stopalignment
 
 A bad attribute is warned of; the next place is the map \type{pic}:
 
+\startalignment[middle]
+\dontleavehmode
 \startMPcode
 % mppic stub: -S --troff-text: box "z"
 draw fullcircle;
 \stopMPcode
+\stopalignment
 
 A graphic with a name, placed where it is:
 
+\startalignment[middle]
+\dontleavehmode
 \startuseMPgraphic{flow}
 % mppic stub: -S --troff-text: figname = flow
 draw fullcircle;
 \stopuseMPgraphic
 \useMPgraphic{flow}
+\stopalignment
 
 A warning from mppic:
 
+\startalignment[middle]
+\dontleavehmode
 \startMPcode
 % mppic stub: -S --troff-text: box "WARN"
 draw fullcircle;
 \stopMPcode
+\stopalignment
 
 An error: the block stays a code block.
 

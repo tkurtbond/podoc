@@ -559,6 +559,26 @@ Made by the user on 2026-11-20, on the questions of §15.
     graphic mppic defines. The name stays defined, so a raw ConTeXt
     block can place it again; a later block with the same name
     replaces it, after the earlier one is drawn.
+67. **pic pictures are centred in ConTeXt** (2026-11-28). In groff the
+    macro package's `.PS`, not pic, centres a picture, and podoc's
+    ConTeXt output plays the macro package's part, so podoc centres
+    it, not mppic, whose output is drawn where it is: the raw block is
+    between `\startalignment[middle]`, `\dontleavehmode` and
+    `\stopalignment` (without `\dontleavehmode` the graphic is a box
+    of its own, which the alignment does not move). An option in mppic
+    could come later.
+68. **`.LP` before a pic block right after a heading, in ms**
+    (2026-11-28). ms's `.SH` leaves its bold font on until a paragraph
+    macro, so a picture right after a heading had bold text. podoc
+    writes `.LP` before a pic block that follows a heading in the same
+    list of blocks (the document's, or a block quote's, div's or
+    figure's). mom needs nothing: its `.HEADING` leaves no font on.
+69. **pic text at 10 points in mom** (2026-11-28). A picture's boxes
+    are sized in inches, its text in the document's point size: 10 in
+    podoc's ms, 12.5 in mom's `TYPESET`, where text drawn for ms runs
+    out of its boxes. In mom podoc puts the block between `.ps 10` and
+    `.ps`, so that a picture looks the same in both, and the text
+    after it is back at mom's size.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -4750,3 +4770,14 @@ the PATH.
   `0.1`); `main` is tagged `v0.1.0`, signed. `make test` passes under
   `-O2` and `-OC`: 453 case tests, 23 round trips, 10 image tests, 20
   mermaid tests and 15 pic tests.
+- 2026-11-28: decisions 67 to 69, after drawing the pictures of a
+  role-playing scenario (a scratch copy) in ms, mom and ConTeXt: pic
+  pictures centred in ConTeXt, `.LP` before a pic block after a
+  heading in ms, and pic text at 10 points in mom (`PdPic`;
+  `test/pic/doc.md` has a block after a heading, and one after a
+  heading in a block quote). Checked by hand: ConTeXt centres both
+  `\startMPcode` and `\useMPgraphic` with the wrapper, and pdfmom
+  draws a picture's text at 10 points and the next paragraph at
+  mom's size. `make test` passes under `-O2` and `-OC`: 453 case
+  tests, 23 round trips, 10 image tests, 20 mermaid tests and 15 pic
+  tests.

@@ -34,6 +34,23 @@ Other code is left alone:
 print(".PS")
 \stoptyping
 
+\startsectionlevel[title={Right after a
+heading},reference={right-after-a-heading}]
+
+\starttyping
+box "after"
+\stoptyping
+
+\startblockquote
+\
+
+\starttyping
+box "quoted"
+\stoptyping
+\stopblockquote
+
+\stopsectionlevel
+
 \stopsectionlevel
 == warnings
 podoc: [WARNING] Could not convert pic diagrams: check that mppic is in path.

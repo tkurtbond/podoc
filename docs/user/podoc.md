@@ -293,13 +293,18 @@ box "A"; arrow; circle "B"
   hold several pictures, or set the picture's size. groff draws it
   with `-p`, which podoc passes when it makes the PDF; to run groff on
   podoc's ms or mom yourself, give `-p` too. No other program is
-  needed.
+  needed. In ms, a block right after a heading has `.LP` before it,
+  so that the heading's bold does not carry into the picture. In mom,
+  the block is between `.ps 10` and `.ps`: a picture's boxes are
+  sized in inches, but its text is set in the document's size, and
+  mom's 12.5 points would run out of boxes drawn for ms's 10.
 - **ConTeXt**: what mppic writes, MetaFun, as a raw block; mppic must
   be in the PATH. Before the first picture podoc writes
   `\usecolors[x11]`, so that pic's colours (`"red"`, `"grey50"`) are
   ConTeXt's. A picture that sets `figname` is a graphic that mppic
   defines but does not draw; podoc places it where its block is, with
-  `\useMPgraphic{<figname>}`.
+  `\useMPgraphic{<figname>}`. The picture is centred, as groff's
+  `.PS` centres it.
 - **Every other format** (HTML, markdown, ...): the code block, as it
   is.
 

@@ -46,6 +46,24 @@ Other code is left alone:
 print(\(dq.PS\(dq)
 \f[]
 .fi
+.SH 2
+Right after a heading
+.IP
+.nf
+\f[CR]
+box \(dqafter\(dq
+\f[]
+.fi
+.QS
+.SH 3
+In a quote
+.IP
+.nf
+\f[CR]
+box \(dqquoted\(dq
+\f[]
+.fi
+.QE
 == warnings
 status 0
 == files

@@ -30,6 +30,20 @@ Other code is left alone:
 print(\(dq.PS\(dq)
 \f[]
 .fi
+.SH 2
+Right after a heading
+.LP
+.PS
+box "after"
+.PE
+.QS
+.SH 3
+In a quote
+.LP
+.PS
+box "quoted"
+.PE
+.QE
 == warnings
 status 0
 == files

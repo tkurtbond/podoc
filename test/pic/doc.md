@@ -32,3 +32,15 @@ Other code is left alone:
 ```python
 print(".PS")
 ```
+
+## Right after a heading
+
+```pic
+box "after"
+```
+
+> ### In a quote
+>
+> ```pic
+> box "quoted"
+> ```

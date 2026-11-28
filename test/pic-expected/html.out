@@ -13,6 +13,12 @@ box &quot;sized&quot;
 line</code></pre>
 <p>Other code is left alone:</p>
 <pre class="python"><code>print(&quot;.PS&quot;)</code></pre>
+<h2 id="right-after-a-heading">Right after a heading</h2>
+<pre class="pic"><code>box &quot;after&quot;</code></pre>
+<blockquote>
+<h3 id="in-a-quote">In a quote</h3>
+<pre class="pic"><code>box &quot;quoted&quot;</code></pre>
+</blockquote>
 == warnings
 status 0
 == files
