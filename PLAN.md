@@ -4746,3 +4746,7 @@ the PATH.
   tests, 23 round trips, 20 mermaid tests and 14 pic tests on each
   (pic pdf-context skipped: no mppic or context there; pdf-ms ran),
   with 9 image tests (7 on the OpenBSDs, as before).
+- 2026-11-28: version 0.1.0. `--version` says `podoc 0.1.0` (it said
+  `0.1`); `main` is tagged `v0.1.0`, signed. `make test` passes under
+  `-O2` and `-OC`: 453 case tests, 23 round trips, 10 image tests, 20
+  mermaid tests and 15 pic tests.
