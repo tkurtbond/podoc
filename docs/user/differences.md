@@ -64,8 +64,11 @@ the rest have not yet been.
   with a warning. Each diagram's settings (`size`, `subgraphs`,
   `width`, `font`) come from its attributes or from podoc's own
   metadata, `mermaid`, which the Python filter does not read; an SVG
-  drawn with settings has their SHA-1 in its name too. Any other
-  filter ends podoc with status 83.
+  drawn with settings has their SHA-1 in its name too. `mppic`,
+  given with `-F`, is podoc's own and has no pandoc filter beside it:
+  it draws `pic` blocks, for ms and mom with groff's pic and for
+  ConTeXt with mppic (see pic diagrams). Any other filter ends podoc
+  with status 83.
 - A `--wrap` value other than `auto`, `none` or `preserve` gives
   pandoc's message and status, 6.
 - `--syntax-highlighting` and `--highlight-style` are not taken.

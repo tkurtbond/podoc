@@ -92,15 +92,15 @@ with pandoc on every `.org` file under `~/Repos` and `~/current`
 (663 files on 2026-11-26), with `tools/orglatex` to tell decision 57's
 differences from others. Read `docs/research/org-mode-reader.md`
 first.
-Phase 29, pic diagrams through mppic (decisions 62 to 66), is under
-way: 29.1 and 29.2 are done. `PdPic`, for `-F mppic`, gives ms and
+Phase 29, pic diagrams through mppic (decisions 62 to 66), is done:
+29.1, 29.2 and 29.3 (the documentation, in `docs/user/podoc.md`'s
+pic diagrams, and `make test` on the BSDs). `PdPic`, for `-F mppic`, gives ms and
 mom a raw block, between `.PS` and `.PE` where it has no `.PS` line,
 and ConTeXt what mppic (`~/Repos/Oberon/mppic`) writes; `PdDiagram`
 holds what it shares with `PdMermaid` (the settings' lookup, decision
 52). Its tests are `tools/runpic`, from `test/pic` against
 `test/pic-expected`, with a stand-in mppic in `test/pic/bin`, and PDFs
-made with the real mppic and ConTeXt where they are installed. 29.3
-(documentation) is next.
+made with the real mppic and ConTeXt where they are installed.
 See PLAN.md's State.
 
 ## Reference material
@@ -118,6 +118,7 @@ See PLAN.md's State.
 | Test fixtures | `test/testsuite.txt`, `test/writer.*`, `test/tables.*`, `test/command/*.md` |
 | Installed pandoc (the oracle) | `~/.cabal/bin/pandoc`, 3.14 (was 3.10 until 2026-11-22), with Lua 5.4 |
 | `pandoc-include` | `~/.local/lib/python3.14/site-packages/pandoc_include/main.py` |
+| mppic, pic for MetaPost (`-F mppic`) | `~/Repos/Oberon/mppic`: `mppic(1)`, `docs/user/mppic.md`, `docs/dialect-notes.md`; installed in `~/.local/bin` |
 | The user's filters and templates | `~/.pandoc/filters`, `~/.pandoc/templates` |
 | Markdown projects using pandoc | `~/Repos/RPG/Lost-Worlds`, `~/Repos/RPG/Galactic-Bounty-Hunters` |
 | reStructuredText projects (templates, variables) | `~/Repos/RPG/Red-Planet-Blue-Helmets/2ER`, `~/current/RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version` |

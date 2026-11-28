@@ -4730,3 +4730,19 @@ the PATH.
   the page looks right. `make test` passes under `-O2` and `-OC`, with
   ConTeXt in the PATH: 453 case tests, 23 round trips, 10 image
   tests, 20 mermaid tests and 15 pic tests.
+- 2026-11-28: Phase 29.3 done, and with it Phase 29.
+  `docs/user/podoc.md` has a "pic diagrams" section after "mermaid
+  diagrams" (the formats, `.PS` lines and `.PS <file`, `-S`, colours,
+  `\usecolors[x11]` and `figname`, the setting `text` and its lookup,
+  failures) and a `-F mppic` row in the filter table;
+  `differences.md`'s filters item names `mppic`, which has no pandoc
+  filter beside it; AGENTS.md's Status says Phase 29 is done, and its
+  reference table lists mppic. Checked: pandoc renders the new section
+  as intended; groff's pic(1) says pic is in safer mode by default.
+  `make test` (from a `git archive` of 7d593a3, whose code and tests
+  are this phase's) passes under `-O2` and `-OC` on FreeBSD amd64
+  (alerik) and arm64 (rackhir), NetBSD amd64 (artos) and i386
+  (yishana), and OpenBSD amd64 (jherek) and i386 (cymoril): 453 case
+  tests, 23 round trips, 20 mermaid tests and 14 pic tests on each
+  (pic pdf-context skipped: no mppic or context there; pdf-ms ran),
+  with 9 image tests (7 on the OpenBSDs, as before).

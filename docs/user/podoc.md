@@ -213,6 +213,7 @@ given with the option pandoc uses for that filter:
 | `-L toc-columns.lua` | a two-column table of contents, for ConTeXt |
 | `-L combine-docs.lua` | the files listed in `combine` metadata, combined as one digest |
 | `-F pandoc-mermaid-selenium-filter` or `-F pomermaid` | draws the `mermaid` code blocks with pomermaid (see mermaid diagrams) |
+| `-F mppic` | draws the `pic` code blocks, with groff's pic or mppic (see pic diagrams) |
 
 Any other filter ends podoc with status 83.
 
@@ -274,6 +275,70 @@ attributes `size`, `subgraphs` and `font` are not copied to the image.
 If pomermaid is not found, or a diagram has an error, podoc warns,
 passing on pomermaid's messages, and the block stays a code block.
 Without the filter, mermaid blocks are code blocks.
+
+### pic diagrams
+
+With `-F mppic`, each code block with the class `pic` is drawn as a
+picture in the pic language, as GNU pic in groff reads it:
+
+````markdown
+``` pic
+box "A"; arrow; circle "B"
+```
+````
+
+- **ms and mom**: a raw block, for groff's pic. A block with no
+  `.PS` line is put between `.PS` and `.PE`; one that has a `.PS`
+  line (`.PS`, `.PS 3 2`, `.PS <file`) is passed as it is, so it may
+  hold several pictures, or set the picture's size. groff draws it
+  with `-p`, which podoc passes when it makes the PDF; to run groff on
+  podoc's ms or mom yourself, give `-p` too. No other program is
+  needed.
+- **ConTeXt**: what mppic writes, MetaFun, as a raw block; mppic must
+  be in the PATH. Before the first picture podoc writes
+  `\usecolors[x11]`, so that pic's colours (`"red"`, `"grey50"`) are
+  ConTeXt's. A picture that sets `figname` is a graphic that mppic
+  defines but does not draw; podoc places it where its block is, with
+  `\useMPgraphic{<figname>}`.
+- **Every other format** (HTML, markdown, ...): the code block, as it
+  is.
+
+`.PS <file` reads the file in that line's place, as groff does: the
+file holds its own `.PS` and `.PE`, and a relative name is found from
+the directory podoc is run in. mppic is run with `-S`, so a picture's
+`sh` commands are never run, as groff's pic runs them only with `-U`.
+As in groff, a box given a colour with `colour` is filled with it.
+
+In ConTeXt, a picture's text is troff's by default, as for groff: its
+escapes (`\fB`, `\s+2`, `\(em`) are translated, and TeX's special
+characters are printed (mppic's `--troff-text`). With the setting
+`text` set to `tex`, the text is TeX, passed as it is (`"$x^2$"`). It
+is given, as mermaid's settings are, in the first of:
+
+1. the block's attribute `text`: ```` ``` {#flow .pic text=tex} ````;
+2. `pic.diagrams.<id>.text` in the metadata, where `<id>` is the
+   block's identifier;
+3. the variable `pic-text` (`-V pic-text=tex`), or the metadata field
+   of that name;
+4. `text` under `pic` in the metadata, for every picture.
+
+```yaml
+pic:
+  text: tex
+  diagrams:
+    flow:
+      text: troff
+```
+
+A value other than `troff` or `tex` is warned about, and the next
+place is looked at. The setting is for ConTeXt only: groff's pic
+always reads troff's text.
+
+If mppic is not found, podoc warns once, and the blocks stay code
+blocks. mppic's messages are passed on as warnings, with the line
+numbers of the block's text; a picture mppic cannot draw stays a code
+block, with a warning. groff's own messages, for ms and mom, come when
+groff runs. Without the filter, pic blocks are code blocks.
 
 ### Substitutions
 
