@@ -2583,7 +2583,7 @@ SVG or PNG images, with groff, Ghostscript and pdftocairo, as
 `PdMermaid` gives mermaid blocks SVG images. Markdown and the other
 formats keep pic blocks as code blocks, as now (decision 70).
 
-### Phase 30.1: SVG
+### Phase 30.1: SVG [done]
 
 - **`PdPic`**: for HTML, each pic block is written to a temporary directory (`PdRun.MakeTempDir`,
   removed afterwards) in decision 63's troff form and drawn: `groff
@@ -4897,3 +4897,31 @@ formats keep pic blocks as code blocks, as now (decision 70).
   other formats keep the code block. The pipeline was tried by hand
   on atla (groff 1.25.0): both formats crop cleanly. Nothing built
   yet.
+- 2026-12-02: Phase 30.1 done. For `-t html`, `PdPic` draws each pic
+  block as `pic-images/<sha1>.svg`: `groff -p -Tpdf -P-p100i,100i`,
+  with `.pl 100i` (so that a tall or wide picture is not cut off by
+  the page) and `.lf` (so that pic's messages give the block's own
+  line numbers, as `<standard input>`) before the block's troff form,
+  on its standard input; `gs -sDEVICE=bbox`; `gs -sDEVICE=pdfwrite
+  -dFIXEDMEDIA` with a `PageOffset`, 4 points of margin; `pdftocairo
+  -svg`. gs's standard output and error both go to one file, since
+  its errors are on the first. The image keeps the block's
+  identifier and attributes but `text`, `format` and `dpi`. A missing
+  program: a warning naming each; a failing one, its messages and a
+  warning; a picture with no bounding box, a warning; each block
+  stays a code block. `PdDiagram` now holds what `PdMermaid` and
+  `PdPic` share for images (`ImageName`, `Place`, `ImagePara`).
+  Tests: stand-in `groff`, `gs` and `pdftocairo` in `test/pic/bin`;
+  `tools/runpic` shows the images' contents and adds `html` (now
+  images), `html-cached`, `html-fail` (`test/pic/html.md`: kept
+  attributes, groff's warning and error, an empty picture, gs and
+  pdftocairo failing), `html-missing`, `html-no-gs`,
+  `html-no-filter` and `plain`; `markdown` and `plain` run with no
+  programs in the PATH. Where the real programs are installed,
+  `svg-real` checks a 2 by 1 inch box comes out 154 by 82 points
+  (±2). Tried by hand with the real programs on `test/pic/doc.md`:
+  every picture drawn and cropped, `.PS 2` and `.PS <fig.pic`
+  included; a 20-inch picture whole; errors as warnings. `make test`
+  passes under `-O2` and `-OC` on atla: the unit tests, 453 case
+  tests, 23 round trips, 10 image tests, 20 mermaid tests and 22 pic
+  tests. The user documentation is Phase 30.3's.

@@ -1,0 +1,15 @@
+#!/bin/sh
+# A stand-in for groff in tools/runpic's tests, for the images podoc
+# draws for HTML. It reads the picture on standard input and writes to
+# standard output, in place of a PDF, a line naming its options and
+# then the picture. A picture with the word WARN in it gets a warning on
+# standard error; one with BAD, an error and status 4, as groff's.
+text=$(cat)
+case $text in
+  *BAD*)
+    echo "pic:<standard input>:2: error: stub error" >&2
+    echo "pic:<standard input>:2: error: giving up on this picture" >&2
+    exit 4 ;;
+  *WARN*) echo "pic:<standard input>:2: warning: stub warning" >&2 ;;
+esac
+printf '%% groff stub: %s\n%s\n' "$*" "$text"

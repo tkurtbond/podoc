@@ -1,0 +1,29 @@
+#!/bin/sh
+# A stand-in for Ghostscript in tools/runpic's tests. With
+# -sDEVICE=bbox it writes a fixed bounding box to standard error, or
+# none for a picture with the word EMPTY in it; with -sDEVICE=pdfwrite
+# it copies its input to the -sOutputFile file, after a line naming its
+# options. A picture with GSFAIL in it gets an error and status 1.
+dev= out= in= opts=
+for a in "$@"; do
+  case $a in
+    -sDEVICE=*) dev=${a#-sDEVICE=} ;;
+    -sOutputFile=*) out=${a#-sOutputFile=} ;;
+    -q|-dSAFER|-dBATCH|-dNOPAUSE|-f) ;;
+    -*) opts="$opts $a" ;;
+    *) case $prev in -c) opts="$opts [$a]" ;; *) in=$a ;; esac ;;
+  esac
+  prev=$a
+done
+if grep -q GSFAIL "$in"; then
+  echo "Error: stub error"
+  exit 1
+fi
+case $dev in
+  bbox)
+    grep -q EMPTY "$in" && exit 0
+    echo "%%BoundingBox: 71 7151 127 7189" >&2
+    echo "%%HiResBoundingBox: 71.800029 7151.800055 126.199965 7188.199992" >&2 ;;
+  pdfwrite)
+    { printf '%% gs stub:%s\n' "$opts"; cat "$in"; } > "$out" ;;
+esac

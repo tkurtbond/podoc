@@ -1,0 +1,10 @@
+#!/bin/sh
+# A stand-in for pdftocairo in tools/runpic's tests: with -svg IN OUT,
+# it writes to OUT an SVG holding IN in a comment. A picture with
+# CAIROFAIL in it gets an error and status 1.
+[ "$1" = -svg ] || { echo "pdftocairo stub: no -svg" >&2; exit 99; }
+if grep -q CAIROFAIL "$2"; then
+  echo "Syntax Error: stub error" >&2
+  exit 1
+fi
+{ echo '<svg xmlns="http://www.w3.org/2000/svg"><!--'; cat "$2"; echo '--></svg>'; } > "$3"

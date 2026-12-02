@@ -102,7 +102,8 @@ holds what it shares with `PdMermaid` (the settings' lookup, decision
 `test/pic-expected`, with a stand-in mppic in `test/pic/bin`, and PDFs
 made with the real mppic and ConTeXt where they are installed.
 Phase 30, pic diagrams as SVG or PNG images in HTML output
-(decisions 70 to 76), is scheduled.
+(decisions 70 to 76), is under way: 30.1 (SVG, through groff, gs and
+pdftocairo, with stand-ins for them in `test/pic/bin`) is done.
 See PLAN.md's State.
 
 ## Reference material

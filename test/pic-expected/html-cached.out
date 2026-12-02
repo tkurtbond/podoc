@@ -1,0 +1,86 @@
+== doc.md -t html -F mppic
+<h1 id="pictures">Pictures</h1>
+<p>A picture without <code>.PS</code>:</p>
+<p><img src="pic-images/33c357485b3d60a32e1dbd2ad24e02005063438b.svg" /></p>
+<p>One with <code>.PS</code> and a size:</p>
+<p><img src="pic-images/9408de76a6c66fdcb158ff89eb6eafcfff07a6b5.svg" id="sized" /></p>
+<p>One read from a file, which holds its own <code>.PS</code> and <code>.PE</code>:</p>
+<p><img src="pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg" /></p>
+<p>A line that only starts with <code>.PS</code> is not a <code>.PS</code> line:</p>
+<p><img src="pic-images/7cb683c5a8f4bced55693bd648bfcdeb87005a7b.svg" /></p>
+<p>Other code is left alone:</p>
+<pre class="python"><code>print(&quot;.PS&quot;)</code></pre>
+<h2 id="right-after-a-heading">Right after a heading</h2>
+<p><img src="pic-images/1ab670a01557c1393a433681619b52723befac9b.svg" /></p>
+<blockquote>
+<h3 id="in-a-quote">In a quote</h3>
+<p><img src="pic-images/5247946102f2c40108c05e837ea1a3c74c24d830.svg" /></p>
+</blockquote>
+== warnings
+status 0
+== files
+./pic-images/1ab670a01557c1393a433681619b52723befac9b.svg
+./pic-images/33c357485b3d60a32e1dbd2ad24e02005063438b.svg
+./pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg
+./pic-images/5247946102f2c40108c05e837ea1a3c74c24d830.svg
+./pic-images/7cb683c5a8f4bced55693bd648bfcdeb87005a7b.svg
+./pic-images/9408de76a6c66fdcb158ff89eb6eafcfff07a6b5.svg
+== pic-images/1ab670a01557c1393a433681619b52723befac9b.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "after"
+.PE
+--></svg>
+== pic-images/33c357485b3d60a32e1dbd2ad24e02005063438b.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "A"; arrow; circle "B"
+.PE
+--></svg>
+== pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 1
+.PS <fig.pic
+--></svg>
+== pic-images/5247946102f2c40108c05e837ea1a3c74c24d830.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "quoted"
+.PE
+--></svg>
+== pic-images/7cb683c5a8f4bced55693bd648bfcdeb87005a7b.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+.PSX
+line
+.PE
+--></svg>
+== pic-images/9408de76a6c66fdcb158ff89eb6eafcfff07a6b5.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 1
+.PS 2
+box "sized"
+.PE
+--></svg>

@@ -1,0 +1,48 @@
+== html.md -t html -F mppic
+<h1 id="pictures-for-html">Pictures for HTML</h1>
+<p>The image keeps the block’s identifier and attributes, but <code>text</code>:</p>
+<p><img src="pic-images/928fe3acabce72aea22ca3b3fc309c1a15eefa44.svg" id="kept" style="width:50.0%" /></p>
+<p>A warning from groff; the picture is drawn:</p>
+<p><img src="pic-images/7906c6bfb673b473594589fa4d9e7775a0bd5ea5.svg" /></p>
+<p>An error from groff:</p>
+<pre class="pic"><code>box &quot;BAD&quot;</code></pre>
+<p>A picture that draws nothing:</p>
+<pre class="pic"><code>EMPTY</code></pre>
+<p>Ghostscript fails:</p>
+<pre class="pic"><code>box &quot;GSFAIL&quot;</code></pre>
+<p>pdftocairo fails:</p>
+<pre class="pic"><code>box &quot;CAIROFAIL&quot;</code></pre>
+== warnings
+podoc: [WARNING] pic:<standard input>:2: warning: stub warning
+podoc: [WARNING] pic:<standard input>:2: error: stub error
+podoc: [WARNING] pic:<standard input>:2: error: giving up on this picture
+podoc: [WARNING] Could not convert pic diagram: groff ended with status 4; it stays a code block
+podoc: [WARNING] Could not convert pic diagram: it draws nothing; it stays a code block
+podoc: [WARNING] Error: stub error
+podoc: [WARNING] Could not convert pic diagram: gs ended with status 1; it stays a code block
+podoc: [WARNING] Syntax Error: stub error
+podoc: [WARNING] Could not convert pic diagram: pdftocairo ended with status 1; it stays a code block
+status 0
+== files
+./pic-images/7906c6bfb673b473594589fa4d9e7775a0bd5ea5.svg
+./pic-images/928fe3acabce72aea22ca3b3fc309c1a15eefa44.svg
+== pic-images/7906c6bfb673b473594589fa4d9e7775a0bd5ea5.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "WARN"
+.PE
+--></svg>
+== pic-images/928fe3acabce72aea22ca3b3fc309c1a15eefa44.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "kept"
+.PE
+--></svg>

@@ -1,0 +1,27 @@
+== doc.md -t html -F mppic
+<h1 id="pictures">Pictures</h1>
+<p>A picture without <code>.PS</code>:</p>
+<pre class="pic"><code>box &quot;A&quot;; arrow; circle &quot;B&quot;</code></pre>
+<p>One with <code>.PS</code> and a size:</p>
+<pre id="sized" class="pic"><code>.PS 2
+box &quot;sized&quot;
+.PE</code></pre>
+<p>One read from a file, which holds its own <code>.PS</code> and <code>.PE</code>:</p>
+<pre class="pic"><code>.PS &lt;fig.pic</code></pre>
+<p>A line that only starts with <code>.PS</code> is not a <code>.PS</code> line:</p>
+<pre class="pic"><code>.PSX
+line</code></pre>
+<p>Other code is left alone:</p>
+<pre class="python"><code>print(&quot;.PS&quot;)</code></pre>
+<h2 id="right-after-a-heading">Right after a heading</h2>
+<pre class="pic"><code>box &quot;after&quot;</code></pre>
+<blockquote>
+<h3 id="in-a-quote">In a quote</h3>
+<pre class="pic"><code>box &quot;quoted&quot;</code></pre>
+</blockquote>
+== warnings
+podoc: [WARNING] Could not convert pic diagrams: check that groff is in path.
+podoc: [WARNING] Could not convert pic diagrams: check that gs is in path.
+podoc: [WARNING] Could not convert pic diagrams: check that pdftocairo is in path.
+status 0
+== files

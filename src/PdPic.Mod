@@ -1,6 +1,6 @@
 MODULE PdPic;
 (* PdPic: the document's pic code blocks (Phase 29, decisions 62 to
-   66, and 67 to 69), drawn when the filter mppic is given with --filter (-F). Without
+   66, and 67 to 69; Phase 30, decisions 70 to 76), drawn when the filter mppic is given with --filter (-F). Without
    it they stay code blocks.
 
    Each CodeBlock with the class pic becomes, for the writer to:
@@ -27,7 +27,19 @@ MODULE PdPic;
              \startalignment[middle], \dontleavehmode and
              \stopalignment, so that it is centred, as groff's .PS
              centres a picture (decision 67).
-   others    the code block, unchanged (decision 63).
+   html      a paragraph of an image, pic-images/SHA1.svg, where SHA1
+             is the SHA-1 of the block's text, made unless it is there
+             already, with the block's identifier and attributes
+             (decisions 70 to 76). The text, in the troff form above,
+             is drawn by groff -p -Tpdf on a page 100 inches square, so
+             that no picture is cut off; Ghostscript's bbox device
+             finds the picture, and its pdfwrite device crops the page
+             to it, with Margin points around it; pdftocairo -svg
+             makes the SVG. groff is run in podoc's directory, so that
+             a .PS <file line finds its file as in ms, with the text on
+             its standard input and a .lf line before it, so that its
+             messages give the block's own line numbers.
+   others    the code block, unchanged (decisions 63 and 70).
 
    A .PS line is one that starts with .PS followed by the end of the
    line, a blank or <, as mppic and groff read it: ".PS", ".PS 2 1",
@@ -44,13 +56,22 @@ MODULE PdPic;
    and the blocks stay code blocks. What mppic writes to its standard
    error is passed on as warnings; a block it ends with a status other
    than 0 for stays a code block, with a warning. podoc never runs a
-   picture's sh commands: mppic is given -S. *)
+   picture's sh commands: mppic is given -S.
+
+   For html, groff, gs and pdftocairo are looked for once, and if one is
+   not found there is a warning naming it, and the blocks stay code
+   blocks. What groff writes to its standard error is passed on as
+   warnings; a block that a program fails on, or that draws nothing,
+   stays a code block, with a warning (decision 76). *)
 
 IMPORT Ropes, PdIO, R := PdRun, A := PdAst, D := PdDiagram;
 
 CONST
-  None = 0; Troff = 1; ConTeXt = 2; (* what the blocks become *)
+  None = 0; Troff = 1; ConTeXt = 2; Html = 3; (* what the blocks become *)
   Program = "mppic";
+  ImageDir = "pic-images";
+  Own = "text format dpi"; (* the settings not copied to the image *)
+  Margin = 4; (* points around a picture drawn for html *)
   Start = "\startuseMPgraphic{";
   Centre = "\startalignment[middle]";
   Uncentre = "\stopalignment";
@@ -68,7 +89,8 @@ TYPE
     form: INTEGER; (* None, Troff or ConTeXt *)
     raw: ARRAY 16 OF CHAR; (* the raw blocks' format *)
     doc: A.Doc;
-    checked, found: BOOLEAN; (* whether mppic was looked for, and found *)
+    checked, found: BOOLEAN; (* whether mppic, or for Html groff, gs and
+      pdftocairo, were looked for, and found *)
     coloured: BOOLEAN; (* whether \usecolors[x11] was written *)
     marks: Mark; (* the pic blocks right after a heading, for ms *)
     dir: R.Path (* the temporary directory, "" until it is made *)
@@ -267,11 +289,185 @@ BEGIN
   RETURN A.NewRawBlock(A.S(w.raw), r)
 END RawBlock;
 
+(* HTML *)
+
+(* Whether groff, gs and pdftocairo can be run, looking for them the
+   first time; warns once for each that cannot *)
+PROCEDURE FoundImage(w: Walker): BOOLEAN;
+
+  PROCEDURE Look(prog: ARRAY OF CHAR);
+    VAR m: ARRAY 100 OF CHAR;
+  BEGIN
+    IF ~R.Found(prog) THEN
+      w.found := FALSE;
+      m := "Could not convert pic diagrams: check that "; R.Append(m, prog);
+      R.Append(m, " is in path."); PdIO.Warn(m)
+    END
+  END Look;
+
+BEGIN
+  IF ~w.checked THEN
+    w.checked := TRUE; w.found := TRUE;
+    Look("groff"); Look("gs"); Look("pdftocairo")
+  END;
+  RETURN w.found
+END FoundImage;
+
+(* Whether w's temporary directory is there, making it the first time;
+   warns if it cannot be made *)
+PROCEDURE TempDir(w: Walker): BOOLEAN;
+  VAR ok: BOOLEAN;
+BEGIN
+  IF w.dir = "" THEN
+    R.MakeTempDir(w.dir, ok);
+    IF ~ok THEN
+      w.dir := "";
+      PdIO.Warn("Could not convert pic diagram: no temporary directory");
+      RETURN FALSE
+    END
+  END;
+  RETURN TRUE
+END TempDir;
+
+(* Sets p to w's temporary directory and the file name *)
+PROCEDURE TempFile(w: Walker; name: ARRAY OF CHAR; VAR p: ARRAY OF CHAR);
+BEGIN
+  COPY(w.dir, p); R.Append(p, "/"); R.Append(p, name)
+END TempFile;
+
+(* Runs c, with its standard error, and its standard output too if
+   both, to the file err; returns whether it ended with status 0, and
+   warns, passing on err, if not. prog names the program. *)
+PROCEDURE RunStep(c: R.Command; prog: ARRAY OF CHAR; both: BOOLEAN;
+    VAR err: ARRAY OF CHAR): BOOLEAN;
+  VAR st: INTEGER; m: ARRAY 200 OF CHAR;
+BEGIN
+  IF both THEN R.AddText(c, " >"); R.Add(c, err); R.AddText(c, " 2>&1")
+  ELSE R.AddText(c, " 2>"); R.Add(c, err)
+  END;
+  st := R.Run(c);
+  IF st # 0 THEN
+    D.PassOn(err);
+    m := "Could not convert pic diagram: "; R.Append(m, prog);
+    R.Append(m, " ended with status "); R.AppendInt(m, st);
+    R.Append(m, "; it stays a code block");
+    PdIO.Warn(m)
+  END;
+  RETURN st = 0
+END RunStep;
+
+(* Reads a number, maybe negative, from t[i ..], after blanks; returns
+   whether there was one *)
+PROCEDURE Number(VAR t: ARRAY OF CHAR; VAR i: LONGINT; len: LONGINT;
+    VAR n: LONGINT): BOOLEAN;
+  VAR neg: BOOLEAN; j: LONGINT;
+BEGIN
+  WHILE (i < len) & (t[i] = " ") DO INC(i) END;
+  neg := (i < len) & (t[i] = "-");
+  IF neg THEN INC(i) END;
+  j := i; n := 0;
+  WHILE (i < len) & (t[i] >= "0") & (t[i] <= "9") DO
+    n := n * 10 + ORD(t[i]) - ORD("0"); INC(i)
+  END;
+  IF neg THEN n := -n END;
+  RETURN i > j
+END Number;
+
+(* Reads the first %%BoundingBox: line of the file name, as gs's bbox
+   device writes it, into x0, y0, x1 and y1; returns whether there was
+   one that holds something *)
+PROCEDURE ReadBox(VAR name: ARRAY OF CHAR; VAR x0, y0, x1, y1: LONGINT): BOOLEAN;
+  VAR t: PdIO.Text; len, i: LONGINT;
+BEGIN
+  IF ~PdIO.Exists(name) THEN RETURN FALSE END;
+  PdIO.ReadFile(name, t, len);
+  i := 0;
+  WHILE i < len DO
+    IF At(t, i, len, "%%BoundingBox:") THEN
+      INC(i, 14);
+      RETURN Number(t^, i, len, x0) & Number(t^, i, len, y0)
+        & Number(t^, i, len, x1) & Number(t^, i, len, y1)
+        & (x1 > x0) & (y1 > y0)
+    END;
+    WHILE (i < len) & (t[i] # 0AX) DO INC(i) END;
+    INC(i)
+  END;
+  RETURN FALSE
+END ReadBox;
+
+(* Appends the number n, maybe negative, to s *)
+PROCEDURE AppendSigned(VAR s: ARRAY OF CHAR; n: LONGINT);
+BEGIN
+  IF n < 0 THEN R.Append(s, "-"); n := -n END;
+  R.AppendInt(s, n)
+END AppendSigned;
+
+(* Draws b as SVG into the file out of w's temporary directory; returns
+   whether it did, with warnings if not *)
+PROCEDURE DrawSvg(w: Walker; b: A.CodeBlk; VAR out: ARRAY OF CHAR): BOOLEAN;
+  VAR c: R.Command; in, pdf, box, crop, err, o: R.Path; x0, y0, x1, y1: LONGINT;
+    s: ARRAY 100 OF CHAR; lf: ARRAY 8 OF CHAR;
+BEGIN
+  IF ~TempDir(w) THEN RETURN FALSE END;
+  TempFile(w, "picture.roff", in); TempFile(w, "picture.pdf", pdf);
+  TempFile(w, "box", box); TempFile(w, "cropped.pdf", crop);
+  TempFile(w, "errors", err); TempFile(w, "picture.svg", out);
+  (* .lf so that pic's messages give the block's own line numbers: 0
+     for the .PS line added before it *)
+  IF HasPs(b.text) THEN lf := ".lf 1" ELSE lf := ".lf 0" END;
+  IF ~D.WriteFile(in, Ropes.Cat(Ropes.AppendChar(Ropes.Cat(
+      Ropes.AppendChar(A.S(".pl 100i"), 0AX), A.S(lf)), 0AX), TroffText(b))) THEN
+    PdIO.Warn("Could not convert pic diagram: cannot write it for groff");
+    RETURN FALSE
+  END;
+  c := R.New(); R.Add(c, "groff"); R.Add(c, "-p"); R.Add(c, "-Tpdf");
+  R.Add(c, "-P-p100i,100i"); R.AddText(c, " <"); R.Add(c, in);
+  R.AddText(c, " >"); R.Add(c, pdf);
+  IF ~RunStep(c, "groff", FALSE, err) THEN RETURN FALSE END;
+  D.PassOn(err);
+  (* the bounding box, which gs writes to its standard error; its
+     errors go to its standard output *)
+  c := R.New(); R.Add(c, "gs"); R.Add(c, "-q"); R.Add(c, "-dSAFER");
+  R.Add(c, "-dBATCH"); R.Add(c, "-dNOPAUSE"); R.Add(c, "-sDEVICE=bbox");
+  R.Add(c, pdf);
+  IF ~RunStep(c, "gs", TRUE, box) THEN RETURN FALSE END;
+  IF ~ReadBox(box, x0, y0, x1, y1) THEN
+    PdIO.Warn("Could not convert pic diagram: it draws nothing; it stays a code block");
+    RETURN FALSE
+  END;
+  DEC(x0, Margin); DEC(y0, Margin); INC(x1, Margin); INC(y1, Margin);
+  c := R.New(); R.Add(c, "gs"); R.Add(c, "-q"); R.Add(c, "-dSAFER");
+  R.Add(c, "-dBATCH"); R.Add(c, "-dNOPAUSE"); R.Add(c, "-sDEVICE=pdfwrite");
+  s := "-dDEVICEWIDTHPOINTS="; R.AppendInt(s, x1 - x0); R.Add(c, s);
+  s := "-dDEVICEHEIGHTPOINTS="; R.AppendInt(s, y1 - y0); R.Add(c, s);
+  R.Add(c, "-dFIXEDMEDIA");
+  COPY("-sOutputFile=", o); R.Append(o, crop); R.Add(c, o);
+  s := "<</PageOffset ["; AppendSigned(s, -x0); R.Append(s, " ");
+  AppendSigned(s, -y0); R.Append(s, "]>> setpagedevice");
+  R.Add(c, "-c"); R.Add(c, s); R.Add(c, "-f"); R.Add(c, pdf);
+  IF ~RunStep(c, "gs", TRUE, err) THEN RETURN FALSE END;
+  c := R.New(); R.Add(c, "pdftocairo"); R.Add(c, "-svg"); R.Add(c, crop); R.Add(c, out);
+  RETURN RunStep(c, "pdftocairo", TRUE, err)
+END DrawSvg;
+
+(* b drawn as an image, in pic-images, or b if it cannot be *)
+PROCEDURE ImageBlock(w: Walker; b: A.CodeBlk): A.Block;
+  VAR path, out: R.Path;
+BEGIN
+  D.ImageName(b.text, ImageDir, "svg", path);
+  IF PdIO.Exists(path) THEN RETURN D.ImagePara(b, path, Own) END;
+  IF ~FoundImage(w) OR ~DrawSvg(w, b, out) OR ~D.Place(out, path, ImageDir, "pic") THEN
+    RETURN b
+  END;
+  RETURN D.ImagePara(b, path, Own)
+END ImageBlock;
+
 PROCEDURE (w: Walker) Block*(b: A.Block): A.Block;
   VAR out: R.Path;
 BEGIN
   IF (b.kind = A.CodeBlock) & A.HasClass(b(A.CodeBlk).attr, "pic") THEN
     IF w.form = Troff THEN RETURN TroffBlock(w, b(A.CodeBlk))
+    ELSIF w.form = Html THEN RETURN ImageBlock(w, b(A.CodeBlk))
     ELSIF (w.form = ConTeXt) & Found(w) & Run(w, b(A.CodeBlk), out) THEN
       RETURN RawBlock(w, out)
     END
@@ -279,8 +475,8 @@ BEGIN
   RETURN b
 END Block;
 
-(* Draws the pic code blocks of d for the writer to (ms, mom and
-   context; the others keep them as code blocks). *)
+(* Draws the pic code blocks of d for the writer to (ms, mom, context
+   and html; the others keep them as code blocks). *)
 PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
   VAR w: Walker;
 BEGIN
@@ -288,6 +484,7 @@ BEGIN
   w.coloured := FALSE; w.dir := ""; COPY(to, w.raw); w.marks := NIL;
   IF (to = "ms") OR (to = "mom") THEN w.form := Troff
   ELSIF to = "context" THEN w.form := ConTeXt
+  ELSIF to = "html" THEN w.form := Html
   ELSE w.form := None
   END;
   IF to = "ms" THEN MarkHeads(w, d.blocks) END;

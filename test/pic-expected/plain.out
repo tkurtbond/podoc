@@ -1,0 +1,36 @@
+== doc.md -t plain -F mppic
+Pictures
+
+A picture without .PS:
+
+    box "A"; arrow; circle "B"
+
+One with .PS and a size:
+
+    .PS 2
+    box "sized"
+    .PE
+
+One read from a file, which holds its own .PS and .PE:
+
+    .PS <fig.pic
+
+A line that only starts with .PS is not a .PS line:
+
+    .PSX
+    line
+
+Other code is left alone:
+
+    print(".PS")
+
+Right after a heading
+
+    box "after"
+
+  In a quote
+
+      box "quoted"
+== warnings
+status 0
+== files

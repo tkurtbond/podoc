@@ -1,9 +1,11 @@
 #!/bin/sh
 # runpic PODOC OUTDIR
 #
-# Tests podoc's pic diagrams (Phase 29, decisions 62 to 66), given
-# with -F mppic. A stand-in mppic, test/pic/bin, takes the real one's
-# place, so the results do not depend on what is installed. Copies test/pic to OUTDIR/<test>, runs PODOC there,
+# Tests podoc's pic diagrams (Phase 29, decisions 62 to 66, and Phase
+# 30, decisions 70 to 76), given with -F mppic. Stand-ins for mppic and,
+# for HTML's images, groff, gs and pdftocairo, in test/pic/bin, take
+# the real ones' place, so the results do not depend on what is
+# installed. The images made are shown, with the files. Copies test/pic to OUTDIR/<test>, runs PODOC there,
 # and compares its output, warnings and status, and the files it made,
 # with test/pic-expected/<test>.out. TMPDIR is OUTDIR/<test>/tmp, which
 # must be empty afterwards.
@@ -12,8 +14,9 @@
 #
 # Then, where the real mppic, ConTeXt (context), groff and pdftotext
 # are in the PATH, it checks that the pic blocks of test/pic/doc.md
-# are drawn in a PDF made with ConTeXt and one made from ms; skipped
-# otherwise.
+# are drawn in a PDF made with ConTeXt and one made from ms; and where
+# groff, gs and pdftocairo are, that an SVG for HTML has the picture's
+# size; skipped otherwise.
 
 if [ $# -ne 2 ]; then
   echo "usage: runpic PODOC OUTDIR" >&2
@@ -29,11 +32,15 @@ mkdir -p "$outdir/bin" || exit 2
 case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
 # the commands podoc's shell commands need (printf is not built into
 # OpenBSD's sh)
-for c in mkdir rm cp cat head printf; do
+for c in mkdir rm cp cat head printf grep; do
   p=$(command -v $c) || { echo "runpic: no $c" >&2; exit 2; }
   ln -s "$p" "$outdir/bin/$c"
 done
 bin=$outdir/bin
+# groff and pdftocairo, but no gs
+mkdir -p "$outdir/bin-nogs" || exit 2
+for c in groff pdftocairo; do ln -s "$stub/$c" "$outdir/bin-nogs/$c"; done
+nogs=$outdir/bin-nogs:$bin
 
 failed=0
 total=0
@@ -54,6 +61,10 @@ run() {
     echo "== files"
     (cd "$w" && find . -type f ! -name '*.md' ! -name '*.pic' ! -name stdout \
        ! -name stderr ! -name status ! -name result ! -name diff | sort)
+    for f in "$w"/pic-images/*; do
+      [ -f "$f" ] || continue
+      echo "== ${f#$w/}"; cat "$f"
+    done
   } > "$w/result"
   if diff -u "$expected/$name.out" "$w/result" > "$w/diff"; then
     echo "ok   - pic $name"
@@ -67,7 +78,16 @@ run() {
 run ms "$stub:$bin" doc.md -t ms -F mppic
 run mom "$stub:$bin" doc.md -t mom --filter mppic
 run html "$stub:$bin" doc.md -t html -F mppic
-run markdown "$stub:$bin" doc.md -t markdown -F mppic
+# the images are made once: a second run finds them, with no program
+cp -R "$outdir/html" "$outdir/html-cached" || exit 2
+run html-cached "$bin" doc.md -t html -F mppic
+run html-fail "$stub:$bin" html.md -t html -F mppic
+run html-missing "$bin" doc.md -t html -F mppic
+run html-no-gs "$nogs" doc.md -t html -F mppic
+run html-no-filter "$stub:$bin" doc.md -t html
+# markdown and plain keep the code blocks, with no program looked for
+run markdown "$bin" doc.md -t markdown -F mppic
+run plain "$bin" doc.md -t plain -F mppic
 run no-filter "$stub:$bin" doc.md -t ms
 run lua-filter "$stub:$bin" doc.md -t ms --lua-filter mppic
 run context "$stub:$bin" doc.md -t context -F mppic
@@ -115,6 +135,29 @@ if have groff && have pdftotext; then
   check pdf-ms "$w/doc.pdf"
 else
   echo "skip - pic pdf-ms: no groff or pdftotext"
+fi
+
+# An SVG for HTML, with the real groff, gs and pdftocairo: a box 2
+# inches by 1 is 144 by 72 points, and its line and podoc's margins
+# make it about 154 by 82
+if have groff && have gs && have pdftocairo; then
+  total=$((total + 1))
+  w=$outdir/svg-real
+  mkdir -p "$w/tmp" || exit 2
+  printf '```pic\nbox wid 2 ht 1 "real"\n```\n' > "$w/box.md"
+  (cd "$w" && TMPDIR=$w/tmp "$podoc" box.md -t html -F mppic > out 2>&1)
+  size=$(cat "$w"/pic-images/*.svg 2>/dev/null | head -n 5 |
+    sed -n 's/.*<svg[^>]* width="\([0-9.]*\)pt" height="\([0-9.]*\)pt".*/\1 \2/p')
+  if [ -n "$size" ] && echo "$size" |
+      awk '{ exit !($1 >= 152 && $1 <= 156 && $2 >= 80 && $2 <= 84) }' &&
+      [ -z "$(ls "$w/tmp")" ]; then
+    echo "ok   - pic svg-real"
+  else
+    echo "FAIL - pic svg-real: size '$size'"; cat "$w/out"
+    failed=$((failed + 1))
+  fi
+else
+  echo "skip - pic svg-real: no groff, gs or pdftocairo"
 fi
 
 echo "$((total - failed)) of $total pic tests passed"

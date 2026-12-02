@@ -42,12 +42,13 @@ MODULE PdMermaid;
    does every block when pomermaid is not found. The writer's source
    for a PDF runs groff with -p when it holds a pic drawing (PdPdf). *)
 
-IMPORT Ropes, PdIO, R := PdRun, PdSha1, A := PdAst, D := PdDiagram;
+IMPORT Ropes, PdIO, R := PdRun, A := PdAst, D := PdDiagram;
 
 CONST
   Pic = 0; Mp = 1; Svg = 2; (* what pomermaid draws *)
   Program = "pomermaid";
   ImageDir = "mermaid-images";
+  Own = "size subgraphs font"; (* the settings not copied to the image *)
 
 TYPE
   Rope = Ropes.Rope;
@@ -278,48 +279,20 @@ BEGIN
   RETURN A.NewRawBlock(A.S(w.raw), r)
 END RawBlock;
 
-(* The paragraph of the image at path, with b's identifier and pairs, as
-   the Python filter makes it, but for podoc's own: size, subgraphs and
-   font *)
-PROCEDURE ImagePara(b: A.CodeBlk; VAR path: ARRAY OF CHAR): A.Block;
-  VAR attr: A.Attr; p: A.KeyVal;
-BEGIN
-  attr := A.NewAttr(b.attr.id); p := b.attr.attrs;
-  WHILE p # NIL DO
-    IF ~Ropes.EqualString(p.key, "size") & ~Ropes.EqualString(p.key, "subgraphs")
-        & ~Ropes.EqualString(p.key, "font") THEN
-      A.AddKeyVal(attr, p.key, p.value)
-    END;
-    p := p.next
-  END;
-  RETURN A.NewInlinesBlock(A.Para,
-    A.NewLink(A.Image, attr, NIL, A.S(path), A.S("")))
-END ImagePara;
-
 (* b drawn as SVG, in mermaid-images, or b if it cannot be *)
 PROCEDURE SvgBlock(w: Walker; b: A.CodeBlk; VAR o: Settings): A.Block;
-  VAR t: PdIO.Text; len: LONGINT; hex: ARRAY 41 OF CHAR; r: Rope;
-    path, out: R.Path; c: R.Command; m: ARRAY R.PathLen + 100 OF CHAR;
-    opts: ARRAY 300 OF CHAR;
+  VAR r: Rope; path, out: R.Path; opts: ARRAY 300 OF CHAR;
 BEGIN
   r := b.text; Options(o, opts);
   IF opts # "" THEN (* the settings are part of the name *)
     r := Ropes.Cat(Ropes.AppendChar(r, 0AX), A.S(opts))
   END;
-  len := Ropes.Length(r);
-  NEW(t, len + 1); Ropes.Blit(r, 0, t^, 0, len); t[len] := 0X;
-  PdSha1.Hex(t^, len, hex);
-  COPY(ImageDir, path); R.Append(path, "/"); R.Append(path, hex); R.Append(path, ".svg");
-  IF PdIO.Exists(path) THEN RETURN ImagePara(b, path) END;
-  IF ~Found(w) OR ~Run(w, b, o, out) THEN RETURN b END;
-  c := R.New(); R.AddText(c, "mkdir -p"); R.Add(c, ImageDir);
-  AddRedirect(c, " 2>", "/dev/null");
-  IF (R.Run(c) # 0) OR ~R.Copy(out, path) THEN
-    m := "Could not convert mermaid diagram: cannot write "; R.Append(m, path);
-    PdIO.Warn(m);
+  D.ImageName(r, ImageDir, "svg", path);
+  IF PdIO.Exists(path) THEN RETURN D.ImagePara(b, path, Own) END;
+  IF ~Found(w) OR ~Run(w, b, o, out) OR ~D.Place(out, path, ImageDir, "mermaid") THEN
     RETURN b
   END;
-  RETURN ImagePara(b, path)
+  RETURN D.ImagePara(b, path, Own)
 END SvgBlock;
 
 PROCEDURE (w: Walker) Block*(b: A.Block): A.Block;

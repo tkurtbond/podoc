@@ -1,7 +1,8 @@
 MODULE PdDiagram;
 (* PdDiagram: what the diagram filters, PdMermaid and PdPic, share: a
-   diagram's settings, looked up as decision 52 says, and running the
-   program that draws it.
+   diagram's settings, looked up as decision 52 says, running the
+   program that draws it, and the image files drawn for HTML and other
+   formats (decisions 49, 54 and 75).
 
    A diagram's setting key, for the filter prefix (mermaid or pic),
    comes from the first of these that has it:
@@ -13,7 +14,7 @@ MODULE PdDiagram;
    3. the field key of the metadata map PREFIX. *)
 
 IMPORT SYSTEM, Platform, Ropes, PdIO, R := PdRun, A := PdAst, T := PdTemplate,
-  L := PdLayout, C := PdTemplateContext, PdShared;
+  L := PdLayout, C := PdTemplateContext, PdShared, PdSha1;
 
 CONST
   Places* = 4; (* the places a setting is looked for in, 0 .. 3 *)
@@ -152,5 +153,67 @@ BEGIN
   e2 := Platform.Close(h);
   RETURN (e = 0) & (e2 = 0)
 END WriteFile;
+
+(* Image files *)
+
+(* Sets path to DIR/SHA1.EXT, where SHA1 is the SHA-1 of r *)
+PROCEDURE ImageName*(r: Rope; dir, ext: ARRAY OF CHAR; VAR path: ARRAY OF CHAR);
+  VAR t: PdIO.Text; len: LONGINT; hex: ARRAY 41 OF CHAR;
+BEGIN
+  len := Ropes.Length(r);
+  NEW(t, len + 1); Ropes.Blit(r, 0, t^, 0, len); t[len] := 0X;
+  PdSha1.Hex(t^, len, hex);
+  COPY(dir, path); R.Append(path, "/"); R.Append(path, hex);
+  R.Append(path, "."); R.Append(path, ext)
+END ImageName;
+
+(* Copies the file out to path, in the directory dir, which it makes if
+   it is not there; returns whether it could, with a warning, for the
+   filter prefix, if not. *)
+PROCEDURE Place*(VAR out, path: ARRAY OF CHAR; dir, prefix: ARRAY OF CHAR): BOOLEAN;
+  VAR c: R.Command; m: ARRAY R.PathLen + 100 OF CHAR;
+BEGIN
+  c := R.New(); R.AddText(c, "mkdir -p"); R.Add(c, dir); R.AddText(c, " 2>/dev/null");
+  IF (R.Run(c) # 0) OR ~R.Copy(out, path) THEN
+    m := "Could not convert "; R.Append(m, prefix); R.Append(m, " diagram: cannot write ");
+    R.Append(m, path); PdIO.Warn(m);
+    RETURN FALSE
+  END;
+  RETURN TRUE
+END Place;
+
+(* Whether the attribute key k is one of the words of drop, which are
+   separated by blanks *)
+PROCEDURE Dropped(k: Rope; drop: ARRAY OF CHAR): BOOLEAN;
+  VAR i, j: INTEGER; w: ARRAY 64 OF CHAR;
+BEGIN
+  i := 0;
+  WHILE drop[i] # 0X DO
+    WHILE drop[i] = " " DO INC(i) END;
+    j := 0;
+    WHILE (drop[i] # 0X) & (drop[i] # " ") DO
+      IF j < LEN(w) - 1 THEN w[j] := drop[i]; INC(j) END;
+      INC(i)
+    END;
+    w[j] := 0X;
+    IF (j > 0) & Ropes.EqualString(k, w) THEN RETURN TRUE END
+  END;
+  RETURN FALSE
+END Dropped;
+
+(* A paragraph of the image at path, with b's identifier and attributes
+   but those named in drop, separated by blanks: the filter's own
+   settings *)
+PROCEDURE ImagePara*(b: A.CodeBlk; VAR path: ARRAY OF CHAR; drop: ARRAY OF CHAR): A.Block;
+  VAR attr: A.Attr; p: A.KeyVal;
+BEGIN
+  attr := A.NewAttr(b.attr.id); p := b.attr.attrs;
+  WHILE p # NIL DO
+    IF ~Dropped(p.key, drop) THEN A.AddKeyVal(attr, p.key, p.value) END;
+    p := p.next
+  END;
+  RETURN A.NewInlinesBlock(A.Para,
+    A.NewLink(A.Image, attr, NIL, A.S(path), A.S("")))
+END ImagePara;
 
 END PdDiagram.
