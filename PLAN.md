@@ -579,6 +579,52 @@ Made by the user on 2026-11-20, on the questions of §15.
     out of its boxes. In mom podoc puts the block between `.ps 10` and
     `.ps`, so that a picture looks the same in both, and the text
     after it is back at mom's size.
+70. **pic diagrams as images in HTML only** (2026-12-02). With
+    `-F mppic`, HTML output gets a pic block as an image, as mermaid
+    blocks get one (decision 49), in SVG or PNG. Markdown and every
+    other format but ms, mom and ConTeXt keep the block as it is, a
+    code block (decision 63), unlike mermaid blocks. Replaces the
+    "Later" entry of decision 63's SVG for HTML.
+71. **The user chooses SVG or PNG** (2026-12-02). A setting `format`,
+    `svg` or `png`, looked up as decision 52's settings are: the
+    block's attribute `format`, `pic.diagrams.<id>.format`, the
+    variable or metadata field `pic-format`, the map `pic`. A value
+    other than `svg` or `png` is warned about and the next place
+    looked at.
+
+72. **Drawn by groff, not mppic** (2026-12-02). The picture is drawn as
+    ms's PDF draws it, so it looks the same in both and its troff
+    text (decision 64) means the same: `groff -p -Tpdf` on `.PS` ...
+    `.PE` (decision 63's form); Ghostscript's `bbox` device finds the
+    picture, and `gs -sDEVICE=pdfwrite` with `-dFIXEDMEDIA` and a
+    `PageOffset` crops the page to it, with 4 points of margin;
+    `pdftocairo -svg` or `-png -transp` makes the image. Tried on
+    atla, 2026-12-02 (groff 1.25.0): both crop cleanly.
+    `pdftocairo`'s own `-x -y -W -H` crop PNG but not SVG or PDF, so
+    the crop is Ghostscript's. mppic's `--mpost` and MetaPost's SVG
+    stay in "Later": its text would be TeX's or troff's translated,
+    and it needs MetaPost.
+73. **SVG by default** (2026-12-02). It scales, and is what mermaid
+    blocks get. pdftocairo draws text as outlines, so the SVG needs
+    no fonts but its text cannot be selected.
+74. **PNG resolution** (2026-12-02). A setting `dpi`, looked up as
+    `format` (`pic-dpi`, ...), 192 by default (twice CSS's 96, sharp
+    on high-density screens). So that the PNG shows at the
+    picture's size, the image gets a `width` attribute in `px`,
+    its width in points times 96/72, unless the block gives `width`
+    (as decision 52 keeps it for the image).
+75. **File names** (2026-12-02). `pic-images/<sha1>.svg` or `.png`
+    beside the document, named as decisions 49 and 54 name mermaid's:
+    the SHA-1 of the block's text, and of its settings when it has
+    any (`format` and `dpi` among them); a file already there is used
+    as it is. The block becomes a paragraph with the image, keeping
+    its identifier and its attributes but `format` and `dpi`.
+76. **Programs and failure** (2026-12-02). Needs groff, Ghostscript
+    (`gs`) and pdftocairo, looked for once (`command -v`). One
+    missing: one warning naming it, and the blocks stay code blocks;
+    a program that fails: its messages, a warning, and that block
+    stays a code block (decision 50). Only HTML needs
+    them; ms, mom and ConTeXt need none, as now.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2529,11 +2575,59 @@ the PATH.
 - AGENTS.md's Status and reference table (mppic).
 - `make test` on the BSDs, where the stand-in serves.
 
+## Phase 30: pic diagrams as SVG and PNG in HTML
+
+Scheduled 2026-12-02 at the user's request (decisions 70 to 76; the
+user accepted 72 to 76 as proposed): `PdPic` draws pic blocks for HTML output only as
+SVG or PNG images, with groff, Ghostscript and pdftocairo, as
+`PdMermaid` gives mermaid blocks SVG images. Markdown and the other
+formats keep pic blocks as code blocks, as now (decision 70).
+
+### Phase 30.1: SVG
+
+- **`PdPic`**: for HTML, each pic block is written to a temporary directory (`PdRun.MakeTempDir`,
+  removed afterwards) in decision 63's troff form and drawn: `groff
+  -p -Tpdf`; `gs -sDEVICE=bbox` (its `%%HiResBoundingBox`); `gs
+  -sDEVICE=pdfwrite -dFIXEDMEDIA` with the box's size plus margins
+  and `<</PageOffset [-x -y]>> setpagedevice`; `pdftocairo -svg`
+  (decision 72). A picture with nothing drawn (no box) is warned
+  about and stays a code block.
+- The image goes to `pic-images/<sha1>.svg` (decision 75), and the
+  block becomes a paragraph with it, as `PdMermaid` does. Share the
+  file naming and the paragraph with `PdMermaid`, through
+  `PdDiagram`, if it can be done simply.
+- The programs are looked for once, and only for HTML; failures as
+  decision 76.
+- **Tests**: `tools/runpic`, with stand-ins for `groff`, `gs` and
+  `pdftocairo` in `test/pic/bin`, as for mppic, so that `make test`
+  needs none of them: HTML, markdown and plain left as code blocks
+  with no program run or looked for, the file made once and
+  reused, settings in the name, a program missing, one failing, an
+  empty picture. Where the real programs are installed, a check
+  (skipped otherwise) that the SVG's size is the picture's.
+
+### Phase 30.2: PNG and the settings
+
+- The setting `format` (decision 71) and `dpi` (decision 74), with
+  decision 52's lookup (`PdDiagram`), and bad values warned about.
+- PNG: `pdftocairo -png -singlefile -transp -r <dpi>`; the image's
+  `width` attribute in `px`, unless the block gives one.
+- **Tests**: `format` from each place, a bad `format`, `dpi`, the
+  width attribute, and the block's own `width`.
+
+### Phase 30.3: Documentation and other systems
+
+- docs/user/podoc.md's "pic diagrams": the formats, `format`, `dpi`,
+  the programs and failures; the requirements list (groff, `gs`,
+  pdftocairo for pic images).
+- AGENTS.md's Status.
+- `make test` on the BSDs, where the stand-ins serve; on one, with
+  groff, Ghostscript and poppler installed, the real check.
+
 ## Later, not scheduled
 
-- pic diagrams in HTML and the other formats, as SVG (decision 63):
-  through `mppic --mpost` and MetaPost's own SVG output, or through
-  groff `-p` and `mutool` or `pdftocairo`, as pomermaid does.
+- pic diagrams drawn through `mppic --mpost` and MetaPost's own SVG
+  output (decision 72), instead of groff.
 - An rST writer, `-t rst` (decision 19).
 - An Org writer, `-t org` (decision 59).
 - A BBCode writer, `-t bbcode` and pandoc's five other flavours
@@ -4795,3 +4889,11 @@ the PATH.
   i386 (cymoril): the unit tests, 453 case tests, 23 round trips, 20
   mermaid tests and 14 pic tests on each, with 9 image tests (7 on
   the OpenBSDs).
+- 2026-12-02: Phase 30, pic diagrams as SVG and PNG in HTML, planned
+  at the user's request (decisions 70 to 76): with `-F mppic`, HTML
+  output gets each pic block as an image, drawn by `groff -p -Tpdf`,
+  cropped with Ghostscript and made SVG (the default) or PNG by
+  pdftocairo, chosen with the setting `format`; markdown and the
+  other formats keep the code block. The pipeline was tried by hand
+  on atla (groff 1.25.0): both formats crop cleanly. Nothing built
+  yet.
