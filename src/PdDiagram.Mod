@@ -13,7 +13,7 @@ MODULE PdDiagram;
    3. the field key of the metadata map PREFIX. *)
 
 IMPORT SYSTEM, Platform, Ropes, PdIO, R := PdRun, A := PdAst, T := PdTemplate,
-  L := PdLayout, C := PdContext, PdShared;
+  L := PdLayout, C := PdTemplateContext, PdShared;
 
 CONST
   Places* = 4; (* the places a setting is looked for in, 0 .. 3 *)

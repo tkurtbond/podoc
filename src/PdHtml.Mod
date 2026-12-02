@@ -9,8 +9,8 @@ MODULE PdHtml;
    into sections (PdShared.MakeSections) before it is written, and the
    notes are gathered and written at its end. *)
 
-IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate, C := PdContext,
-  Sh := PdShared, PdMime, PdIO, PdCode, PdCodeAlign;
+IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
+  C := PdTemplateContext, Sh := PdShared, PdMime, PdIO, PdCode, PdCodeAlign;
 
 TYPE
   Rope = Ropes.Rope;
@@ -1340,7 +1340,7 @@ BEGIN
   RETURN r
 END Blocks;
 
-(* The writers PdContext takes, for metadata *)
+(* The writers PdTemplateContext takes, for metadata *)
 
 PROCEDURE BlockDoc*(b: A.Block): L.Doc;
 BEGIN

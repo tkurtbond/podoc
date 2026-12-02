@@ -258,5 +258,9 @@ each new code there.
 - **Scope:** add a feature when the user's documents or filters need
   it, or the plan schedules it. Everything else goes to PLAN.md's
   "Later".
+- **No file names that differ only in case.** macOS's default file
+  system ignores case, so two such files cannot both be checked out
+  there. This holds for module names too, since a module's file is
+  named after it. `git ls-files | sort -f | uniq -di` lists any.
 - **Style:** as the other Oberon projects under `~/Repos/Oberon`: one
   module per file, `src/<Module>.Mod`, exported procedures commented.

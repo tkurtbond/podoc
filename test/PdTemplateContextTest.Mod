@@ -1,11 +1,11 @@
-MODULE PdContextTest;
-(* Tests of PdContext: variables, metadata in the context, and finding
+MODULE PdTemplateContextTest;
+(* Tests of PdTemplateContext: variables, metadata in the context, and finding
    templates. Metadata is written by a plain writer: a Str is its text,
    a Space " ", a SoftBreak "|", and blocks are their inlines, each
    followed by "/". *)
 
 IMPORT Out, Ropes, PdIO, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdContext;
+  C := PdTemplateContext;
 
 VAR
   failures: INTEGER;
@@ -190,4 +190,4 @@ BEGIN
   Run;
   IF failures = 0 THEN Out.String("all passed") ELSE Out.Int(failures, 0); Out.String(" failed") END;
   Out.Ln
-END PdContextTest.
+END PdTemplateContextTest.

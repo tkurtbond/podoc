@@ -22,7 +22,7 @@ MODULE podoc;
    megabytes PODOC_HEAP_LIMIT gives. *)
 
 IMPORT SYSTEM, GarbageCollectedHeap, Platform, PdIO, PdSource, A := PdAst, PdMarkdown, PdRst, PdOrg, PdJson,
-  T := PdTemplate, C := PdContext, PdHtml, PdMs, PdMom, PdConTeXt, PdMdWriter,
+  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdConTeXt, PdMdWriter,
   PdInclude, PdFilters, PdMermaid, PdPic, PdPdf, PdImages, O := PdOptions, Sh := PdShared, PdCodeAlign, PdKeywords;
 
 CONST

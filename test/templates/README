@@ -14,6 +14,6 @@ Changed for podoc:
   and its expected output, "   I. a" and "  II. b", becomes "I. a" and
   "II. b".
 
-Added for podoc, for PdContextTest: ctx.html, and data/, a user data
+Added for podoc, for PdTemplateContextTest: ctx.html, and data/, a user data
 directory, with data/templates/ctxpart.html, indata.html and
 default.ms.

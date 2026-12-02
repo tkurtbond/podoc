@@ -10,8 +10,8 @@ MODULE PdMs;
    written, the fonts, small caps) changes as pandoc's does, in the
    same order. *)
 
-IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate, C := PdContext,
-  Sh := PdShared, Ro := PdRoff, PdIO, PdCode, PdCodeAlign;
+IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdIO, PdCode, PdCodeAlign;
 
 TYPE
   Rope = Ropes.Rope;

@@ -629,7 +629,7 @@ JSON AST compared byte for byte.
   - `PdIdent`: automatic identifiers.
   - `PdLayout`: doclayout's `Doc`, rendered at a width.
   - `PdTemplate`: the doctemplates language.
-  - `PdContext`: a template's context, the variables, and finding
+  - `PdTemplateContext`: a template's context, the variables, and finding
     templates; `PdDefaults`, written by `tools/mktemplates`, holds
     the built-in templates.
   - `PdHtml`, `PdMs`, `PdConTeXt`, `PdMdWriter`: the writers, with
@@ -855,7 +855,7 @@ The table is kept in AGENTS.md as codes are assigned.
 - `-H`/`--include-in-header`, `-B`, `-A`.
 
 The writer's own variables (`body`, `toc`, `pagetitle`, `lang`, ...)
-are set by each writer, through `PdContext.DefField` and
+are set by each writer, through `PdTemplateContext.DefField` and
 `ResetField`, in Phases 7 to 10. Templates are looked for in pandoc's
 user data directory (`$XDG_DATA_HOME/pandoc`, or `~/.pandoc` when only
 that exists), which on the user's machine is `~/.pandoc`.
@@ -2722,7 +2722,7 @@ the PATH.
   conditionals with `elseif`, loops with separators, `it`, nesting
   with `$^$`, reflow with `$~$`, comments, partials and partials
   applied to values, and every pipe but `left`, `right` and `center`,
-  which are compile errors). `PdContext`: `-V` as pandoc's
+  which are compile errors). `PdTemplateContext`: `-V` as pandoc's
   `setVariable`, metadata in the context through a writer's block and
   inline procedures (a metadata string as `Builder.text` makes it),
   variables over metadata, `defField` and `resetField`, and templates
@@ -2741,7 +2741,7 @@ the PATH.
   with the expected output), `PdTemplateTest` (doctemplates'
   21 golden tests that fit, pad.test left out and pipes.test adapted,
   and 12 more checks, among them error positions inside partials, as
-  doctemplates gives them), `PdContextTest` (18 checks) and three
+  doctemplates gives them), `PdTemplateContextTest` (18 checks) and three
   cases for a missing template (97), a template that does not compile
   (5) and a missing `-H` file (99), with pandoc's messages but for its
   data directory path. Phase 7 next.
@@ -4781,3 +4781,11 @@ the PATH.
   mom's size. `make test` passes under `-O2` and `-OC`: 453 case
   tests, 23 round trips, 10 image tests, 20 mermaid tests and 15 pic
   tests.
+- 2026-12-01: `PdContext` renamed `PdTemplateContext` (with its test,
+  `PdTemplateContextTest`), as its file differed from `PdConTeXt`'s
+  only in case, which macOS's default file system cannot hold.
+  AGENTS.md's Conventions now forbid file names that differ only in
+  case; `git ls-files | sort -f | uniq -di` lists none. `make test`
+  passes under `-O2` and `-OC` (after `make clean`): the unit tests,
+  453 case tests, 23 round trips, 10 image tests, 20 mermaid tests
+  and 15 pic tests.

@@ -19,7 +19,7 @@ MODULE PdPdf;
    PDF is copied to the output, and the directory is removed. *)
 
 IMPORT Err, Ropes, A := PdAst, T := PdTemplate, L := PdLayout,
-  C := PdContext, O := PdOptions, PdIO, R := PdRun, PdImages;
+  C := PdTemplateContext, O := PdOptions, PdIO, R := PdRun, PdImages;
 
 TYPE
   Rope = Ropes.Rope;

@@ -16,8 +16,8 @@ MODULE PdMdWriter;
    contents, the body and the notes. *)
 
 IMPORT Ropes, Utf8, Unicode, Utf8Strings, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdContext, Sh := PdShared, I := PdMdInline, B := PdMdBase, PdWords,
-  PdHtml, PdIO;
+  C := PdTemplateContext, Sh := PdShared, I := PdMdInline, B := PdMdBase,
+  PdWords, PdHtml, PdIO;
 
 CONST
   IdBuckets = 4093; (* hash buckets for the identifiers used: a prime, as

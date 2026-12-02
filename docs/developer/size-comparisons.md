@@ -25,7 +25,7 @@ most of the pandoc files counted also implement things podoc doesn't.
 | Markdown reader | PdMarkdown, PdMdBase, PdMdInline, PdGridTable, PdSource | 6,138 / 5,102 | Readers/Markdown, Parsing + Parsing/*, Sources, App/Input, Asciify | 5,108 / 4,075 | 1.25 |
 | YAML metadata | PdYaml | 1,078 / 901 | Readers/Metadata, yaml, libyaml (Haskell binding only) | 2,763 / 1,998 | 0.45 |
 | AST and JSON | PdAst, PdJson | 1,546 / 1,217 | pandoc-types | 2,583 / 1,559 | 0.78 |
-| Templates | PdTemplate, PdContext | 1,807 / 1,476 | doctemplates, Templates | 1,535 / 894 | 1.65 |
+| Templates | PdTemplate, PdTemplateContext | 1,807 / 1,476 | doctemplates, Templates | 1,535 / 894 | 1.65 |
 | Layout and wrapping | PdLayout, PdWidth | 1,456 / 1,208 | doclayout | 1,576 / 1,165 | 1.04 |
 | Shared writer code | PdShared | 735 / 620 | Shared, Writers/Shared | 1,828 / 1,356 | 0.46 |
 | HTML writer | PdHtml | 1,640 / 1,432 | Writers/HTML | 1,834 / 1,644 | 0.87 |

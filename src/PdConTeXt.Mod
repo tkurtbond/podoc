@@ -9,8 +9,8 @@ MODULE PdConTeXt;
    references) changes as pandoc's does, in the same order: the
    metadata first, then the body. *)
 
-IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate, C := PdContext,
-  Sh := PdShared, PdWords, PdIO, PdCode, PdCodeAlign;
+IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
+  C := PdTemplateContext, Sh := PdShared, PdWords, PdIO, PdCode, PdCodeAlign;
 
 TYPE
   Rope = Ropes.Rope;

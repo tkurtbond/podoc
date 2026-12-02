@@ -17,7 +17,7 @@ MODULE PdOptions;
    Filters (--lua-filter, -F/--filter) are kept in command-line order,
    for the built-in filters that replace them. *)
 
-IMPORT ArgParser, PdIO, A := PdAst, C := PdContext;
+IMPORT ArgParser, PdIO, A := PdAst, C := PdTemplateContext;
 
 CONST
   (* filter kinds *)

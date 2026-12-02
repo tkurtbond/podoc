@@ -11,8 +11,9 @@ MODULE PdMom;
    links are written as their text, and notes are dropped with a
    warning. *)
 
-IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate, C := PdContext,
-  Sh := PdShared, Ro := PdRoff, PdIO, PdImages, Run := PdRun, PdCode, PdCodeAlign;
+IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdIO, PdImages,
+  Run := PdRun, PdCode, PdCodeAlign;
 
 TYPE
   Rope = Ropes.Rope;

@@ -1,5 +1,5 @@
-MODULE PdContext;
-(* PdContext: a template's context, as pandoc builds it
+MODULE PdTemplateContext;
+(* PdTemplateContext: a template's context, as pandoc builds it
    (Text.Pandoc.Writers.Shared, Text.Pandoc.App.OutputSettings), and
    finding and compiling the template (Text.Pandoc.Templates).
 
@@ -328,4 +328,4 @@ END GetDefault;
 BEGIN
   variables := T.NewMap();
   DefaultDataDir
-END PdContext.
+END PdTemplateContext.

@@ -105,7 +105,7 @@ def main(tmp):
      ("YAML metadata", pd("PdYaml"),
       hs("Readers/Metadata") + hsdir(pkg["yaml"]) + hsdir(pkg["libyaml"])),
      ("AST and JSON", pd("PdAst", "PdJson"), hsdir(pkg["pandoc-types"])),
-     ("Templates", pd("PdTemplate", "PdContext"),
+     ("Templates", pd("PdTemplate", "PdTemplateContext"),
       hs("Templates") + hsdir(DT)),
      ("Layout and wrapping", pd("PdLayout", "PdWidth"),
       hsdir(pkg["doclayout"])),
