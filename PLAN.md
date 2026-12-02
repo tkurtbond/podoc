@@ -612,7 +612,10 @@ Made by the user on 2026-11-20, on the questions of §15.
     on high-density screens). So that the PNG shows at the
     picture's size, the image gets a `width` attribute in `px`,
     its width in points times 96/72, unless the block gives `width`
-    (as decision 52 keeps it for the image).
+    (as decision 52 keeps it for the image) or `height` (2026-12-02:
+    a width beside the block's height would distort the picture). A
+    `dpi` is a whole number from 1 to 2400 (2026-12-02), so that a
+    mistyped one does not ask for a PNG too large to draw.
 75. **File names** (2026-12-02). `pic-images/<sha1>.svg` or `.png`
     beside the document, named as decisions 49 and 54 name mermaid's:
     the SHA-1 of the block's text, and of its settings when it has
@@ -2620,7 +2623,7 @@ formats keep pic blocks as code blocks, as now (decision 70).
   empty picture. Where the real programs are installed, a check
   (skipped otherwise) that the SVG's size is the picture's.
 
-### Phase 30.2: PNG and the settings
+### Phase 30.2: PNG and the settings [done]
 
 - The setting `format` (decision 71) and `dpi` (decision 74), with
   decision 52's lookup (`PdDiagram`), and bad values warned about.
@@ -4942,3 +4945,40 @@ formats keep pic blocks as code blocks, as now (decision 70).
   passes under `-O2` and `-OC` on atla: the unit tests, 453 case
   tests, 23 round trips, 10 image tests, 20 mermaid tests and 22 pic
   tests. The user documentation is Phase 30.3's.
+- 2026-12-02: Phase 30.2 done. `PdPic` looks up `format` (`svg`, the
+  default, or `png`; decision 71) and, for PNG only, `dpi` (192 by
+  default; decision 74) as decision 52 says, warning of a bad value
+  and taking the next place. A `dpi` must be a whole number from 1 to
+  2400, against a PNG too large to draw (decision 74, accepted by
+  the user). A PNG is `pic-images/<sha1>.png`,
+  the SHA-1 of the block's text, a new line and `format png dpi N`
+  (so the same picture at another resolution is another file), drawn
+  with `pdftocairo -png -singlefile -transp -r N`. Its `width`, in
+  px, is read from the PNG's header (pixels × 96 / dpi, rounded), so
+  that an image found from an earlier run gets it too; the HTML
+  writer writes `width="205"`, as pandoc writes a `px` width. No
+  width is added when the block gives `width` or `height` (decision
+  74, accepted by the user, so that a height alone does not distort
+  the picture).
+  `PdDiagram.ImagePara` takes the width (`""` for none; `PdMermaid`
+  passes none). Decision 77: a block with a `.PS` line holding `<`,
+  the word `copy` or a line starting `.so` is drawn on every run,
+  written over its image. Tests: the stand-in `pdftocairo` writes a
+  PNG header, 410 by 200 pixels, for `-png`; `tools/runpic` shows a
+  PNG's first 24 bytes in hexadecimal and adds `png`
+  (`test/pic/png.md`: the map `pic`, `pic.diagrams.<id>`, the
+  block's `width` and `height`, a bad `format`, three bad `dpi`s,
+  `dpi` ignored for SVG), `png-cached` (widths from the files, no
+  program), `png-vars` (`-V pic-format=png -V pic-dpi=96`), `redraw`
+  and `redraw-again` (`test/pic/redraw.md`: the images of a second
+  run made stale; only the ordinary block's is kept, and `.PS
+  <file`, `copy "file"`, `.so` and a string with "copy" are drawn
+  again); `html-cached` now shows `.PS <fig.pic` drawn again, which
+  without the programs stays a code block, with their warnings.
+  `png-real`, where groff, gs and pdftocairo are installed, checks a
+  2 by 1 inch box: 206 px shown, about 411 pixels (it passed). Tried
+  by hand with the real programs under both models: each setting's
+  place, the warnings, PNGs at 96 and 192 dpi with the right sizes
+  and widths, the temporary directory left empty. `make test` passes
+  under `-O2` and `-OC` on atla: the unit tests, 453 case tests, 23
+  round trips, 10 image tests, 20 mermaid tests and 28 pic tests.

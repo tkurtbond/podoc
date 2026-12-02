@@ -1,0 +1,69 @@
+== redraw.md -t html -F mppic
+<h1 id="pictures-drawn-every-time">Pictures drawn every time</h1>
+<p>A block whose image is there already uses it:</p>
+<p><img src="pic-images/a57d8e10083b38a1888c915ace9b89858de7e2cc.svg" /></p>
+<p>Blocks that may read a file are drawn every time (decision 77): a <code>.PS &lt;file</code> line,</p>
+<p><img src="pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg" /></p>
+<p>pic’s <code>copy "file"</code>,</p>
+<p><img src="pic-images/e6a707e4104a87932c222436a7e2a74ebdd12268.svg" /></p>
+<p>a line that starts with <code>.so</code>,</p>
+<p><img src="pic-images/d1bcc80fdc1c750ac1eae43203d93459040624b8.svg" /></p>
+<p>and, by mistake, the word copy in a string:</p>
+<p><img src="pic-images/6fe1cd676505da11ba0a933535df8fea0602e230.svg" /></p>
+== warnings
+status 0
+== files
+./pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg
+./pic-images/6fe1cd676505da11ba0a933535df8fea0602e230.svg
+./pic-images/a57d8e10083b38a1888c915ace9b89858de7e2cc.svg
+./pic-images/d1bcc80fdc1c750ac1eae43203d93459040624b8.svg
+./pic-images/e6a707e4104a87932c222436a7e2a74ebdd12268.svg
+== pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 1
+.PS <fig.pic
+--></svg>
+== pic-images/6fe1cd676505da11ba0a933535df8fea0602e230.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "a copy"
+.PE
+--></svg>
+== pic-images/a57d8e10083b38a1888c915ace9b89858de7e2cc.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "reused"
+.PE
+--></svg>
+== pic-images/d1bcc80fdc1c750ac1eae43203d93459040624b8.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+.so part.pic
+box "so"
+.PE
+--></svg>
+== pic-images/e6a707e4104a87932c222436a7e2a74ebdd12268.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+copy "part.pic"
+.PE
+--></svg>

@@ -1,0 +1,98 @@
+== doc.md -t html -F mppic -V pic-format=png -V pic-dpi=96
+<h1 id="pictures">Pictures</h1>
+<p>A picture without <code>.PS</code>:</p>
+<p><img src="pic-images/f5ce36b9fb0189abcd71178312eeb6520b78c40b.png" width="410" /></p>
+<p>One with <code>.PS</code> and a size:</p>
+<p><img src="pic-images/cf4d37941e136fc1b02802c6fad329927eb03091.png" id="sized" width="410" /></p>
+<p>One read from a file, which holds its own <code>.PS</code> and <code>.PE</code>:</p>
+<p><img src="pic-images/f7399c8321ada53d85579d85a7177e43b932873a.png" width="410" /></p>
+<p>A line that only starts with <code>.PS</code> is not a <code>.PS</code> line:</p>
+<p><img src="pic-images/7b47a0bf537d4d03eefb8a95b410dabe73b9dc9f.png" width="410" /></p>
+<p>Other code is left alone:</p>
+<pre class="python"><code>print(&quot;.PS&quot;)</code></pre>
+<h2 id="right-after-a-heading">Right after a heading</h2>
+<p><img src="pic-images/8330b2b75d966fd1b0e1b5887ac0834d99271264.png" width="410" /></p>
+<blockquote>
+<h3 id="in-a-quote">In a quote</h3>
+<p><img src="pic-images/0553f28212dca476d4e6558adbb4c9e549cb6808.png" width="410" /></p>
+</blockquote>
+== warnings
+status 0
+== files
+./pic-images/0553f28212dca476d4e6558adbb4c9e549cb6808.png
+./pic-images/7b47a0bf537d4d03eefb8a95b410dabe73b9dc9f.png
+./pic-images/8330b2b75d966fd1b0e1b5887ac0834d99271264.png
+./pic-images/cf4d37941e136fc1b02802c6fad329927eb03091.png
+./pic-images/f5ce36b9fb0189abcd71178312eeb6520b78c40b.png
+./pic-images/f7399c8321ada53d85579d85a7177e43b932873a.png
+== pic-images/0553f28212dca476d4e6558adbb4c9e549cb6808.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "quoted"
+.PE
+== pic-images/7b47a0bf537d4d03eefb8a95b410dabe73b9dc9f.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+.PSX
+line
+.PE
+== pic-images/8330b2b75d966fd1b0e1b5887ac0834d99271264.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "after"
+.PE
+== pic-images/cf4d37941e136fc1b02802c6fad329927eb03091.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 1
+.PS 2
+box "sized"
+.PE
+== pic-images/f5ce36b9fb0189abcd71178312eeb6520b78c40b.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "A"; arrow; circle "B"
+.PE
+== pic-images/f7399c8321ada53d85579d85a7177e43b932873a.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 1
+.PS <fig.pic

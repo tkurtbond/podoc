@@ -5,7 +5,7 @@
 <p>One with <code>.PS</code> and a size:</p>
 <p><img src="pic-images/9408de76a6c66fdcb158ff89eb6eafcfff07a6b5.svg" id="sized" /></p>
 <p>One read from a file, which holds its own <code>.PS</code> and <code>.PE</code>:</p>
-<p><img src="pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg" /></p>
+<pre class="pic"><code>.PS &lt;fig.pic</code></pre>
 <p>A line that only starts with <code>.PS</code> is not a <code>.PS</code> line:</p>
 <p><img src="pic-images/7cb683c5a8f4bced55693bd648bfcdeb87005a7b.svg" /></p>
 <p>Other code is left alone:</p>
@@ -17,6 +17,9 @@
 <p><img src="pic-images/5247946102f2c40108c05e837ea1a3c74c24d830.svg" /></p>
 </blockquote>
 == warnings
+podoc: [WARNING] Could not convert pic diagrams: check that groff is in path.
+podoc: [WARNING] Could not convert pic diagrams: check that gs is in path.
+podoc: [WARNING] Could not convert pic diagrams: check that pdftocairo is in path.
 status 0
 == files
 ./pic-images/1ab670a01557c1393a433681619b52723befac9b.svg

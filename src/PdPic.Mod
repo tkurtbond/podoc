@@ -1,6 +1,6 @@
 MODULE PdPic;
 (* PdPic: the document's pic code blocks (Phase 29, decisions 62 to
-   66, and 67 to 69; Phase 30, decisions 70 to 76), drawn when the filter mppic is given with --filter (-F). Without
+   66, and 67 to 69; Phase 30, decisions 70 to 77), drawn when the filter mppic is given with --filter (-F). Without
    it they stay code blocks.
 
    Each CodeBlock with the class pic becomes, for the writer to:
@@ -27,15 +27,22 @@ MODULE PdPic;
              \startalignment[middle], \dontleavehmode and
              \stopalignment, so that it is centred, as groff's .PS
              centres a picture (decision 67).
-   html      a paragraph of an image, pic-images/SHA1.svg, where SHA1
-             is the SHA-1 of the block's text, made unless it is there
-             already, with the block's identifier and attributes
-             (decisions 70 to 76). The text, in the troff form above,
+   html      a paragraph of an image, pic-images/SHA1.svg or .png,
+             where SHA1 is the SHA-1 of the block's text, and for a PNG
+             of "format png dpi N" after it, with the block's
+             identifier and attributes but text, format and dpi
+             (decisions 70 to 76). It is made unless it is there
+             already, and made every time for a block that may read a
+             file (decision 77): one with a .PS line with <, the word
+             copy or a line that starts with .so. A PNG is given a
+             width, in px, at which it shows at the picture's size,
+             from its header, unless the block has a width or a
+             height. The text, in the troff form above,
              is drawn by groff -p -Tpdf on a page 100 inches square, so
              that no picture is cut off; Ghostscript's bbox device
              finds the picture, and its pdfwrite device crops the page
-             to it, with Margin points around it; pdftocairo -svg
-             makes the SVG. groff is run in podoc's directory, so that
+             to it, with Margin points around it; pdftocairo -svg, or
+             -png -singlefile -transp -r N, makes the image. groff is run in podoc's directory, so that
              a .PS <file line finds its file as in ms, with the text on
              its standard input and a .lf line before it, so that its
              messages give the block's own line numbers.
@@ -50,7 +57,10 @@ MODULE PdPic;
    tex (the text is TeX), comes from the first of the block's attribute
    text, pic.diagrams.ID.text, the variable or metadata field pic-text,
    and the field text of the map pic, as PdDiagram looks it up; a value
-   that is neither is warned of, and the next is taken.
+   that is neither is warned of, and the next is taken. The settings
+   format, svg (the default) or png (decision 71), and dpi, for a PNG, a
+   whole number from 1 to MaxDpi, DefaultDpi by default (decision 74),
+   are looked up the same way.
 
    mppic is looked for once; if it is not found, there is one warning,
    and the blocks stay code blocks. What mppic writes to its standard
@@ -72,6 +82,7 @@ CONST
   ImageDir = "pic-images";
   Own = "text format dpi"; (* the settings not copied to the image *)
   Margin = 4; (* points around a picture drawn for html *)
+  DefaultDpi = 192; MaxDpi = 2400; (* a PNG's resolution *)
   Start = "\startuseMPgraphic{";
   Centre = "\startalignment[middle]";
   Uncentre = "\stopalignment";
@@ -402,16 +413,19 @@ BEGIN
   R.AppendInt(s, n)
 END AppendSigned;
 
-(* Draws b as SVG into the file out of w's temporary directory; returns
-   whether it did, with warnings if not *)
-PROCEDURE DrawSvg(w: Walker; b: A.CodeBlk; VAR out: ARRAY OF CHAR): BOOLEAN;
-  VAR c: R.Command; in, pdf, box, crop, err, o: R.Path; x0, y0, x1, y1: LONGINT;
+(* Draws b, as PNG at dpi dots per inch if dpi > 0 and else as SVG,
+   into the file out of w's temporary directory; returns whether it
+   did, with warnings if not *)
+PROCEDURE DrawImage(w: Walker; b: A.CodeBlk; dpi: LONGINT; VAR out: ARRAY OF CHAR): BOOLEAN;
+  VAR c: R.Command; in, pdf, box, crop, err, o, base: R.Path; x0, y0, x1, y1: LONGINT;
     s: ARRAY 100 OF CHAR; lf: ARRAY 8 OF CHAR;
 BEGIN
   IF ~TempDir(w) THEN RETURN FALSE END;
   TempFile(w, "picture.roff", in); TempFile(w, "picture.pdf", pdf);
   TempFile(w, "box", box); TempFile(w, "cropped.pdf", crop);
-  TempFile(w, "errors", err); TempFile(w, "picture.svg", out);
+  TempFile(w, "errors", err); TempFile(w, "picture", base);
+  COPY(base, out);
+  IF dpi > 0 THEN R.Append(out, ".png") ELSE R.Append(out, ".svg") END;
   (* .lf so that pic's messages give the block's own line numbers: 0
      for the .PS line added before it *)
   IF HasPs(b.text) THEN lf := ".lf 1" ELSE lf := ".lf 0" END;
@@ -446,20 +460,123 @@ BEGIN
   AppendSigned(s, -y0); R.Append(s, "]>> setpagedevice");
   R.Add(c, "-c"); R.Add(c, s); R.Add(c, "-f"); R.Add(c, pdf);
   IF ~RunStep(c, "gs", TRUE, err) THEN RETURN FALSE END;
-  c := R.New(); R.Add(c, "pdftocairo"); R.Add(c, "-svg"); R.Add(c, crop); R.Add(c, out);
-  RETURN RunStep(c, "pdftocairo", TRUE, err)
-END DrawSvg;
-
-(* b drawn as an image, in pic-images, or b if it cannot be *)
-PROCEDURE ImageBlock(w: Walker; b: A.CodeBlk): A.Block;
-  VAR path, out: R.Path;
-BEGIN
-  D.ImageName(b.text, ImageDir, "svg", path);
-  IF PdIO.Exists(path) THEN RETURN D.ImagePara(b, path, Own) END;
-  IF ~FoundImage(w) OR ~DrawSvg(w, b, out) OR ~D.Place(out, path, ImageDir, "pic") THEN
-    RETURN b
+  c := R.New(); R.Add(c, "pdftocairo");
+  IF dpi > 0 THEN
+    (* pdftocairo adds .png to base *)
+    R.Add(c, "-png"); R.Add(c, "-singlefile"); R.Add(c, "-transp");
+    R.Add(c, "-r"); s := ""; R.AppendInt(s, dpi); R.Add(c, s);
+    R.Add(c, crop); R.Add(c, base)
+  ELSE R.Add(c, "-svg"); R.Add(c, crop); R.Add(c, out)
   END;
-  RETURN D.ImagePara(b, path, Own)
+  RETURN RunStep(c, "pdftocairo", TRUE, err)
+END DrawImage;
+
+(* Whether b is to be drawn as PNG: its setting format, the first good
+   one, svg (the default) or png; warns of each one that is neither,
+   and takes the next (decision 71) *)
+PROCEDURE PngSetting(w: Walker; b: A.CodeBlk): BOOLEAN;
+  VAR level: INTEGER; s: ARRAY 64 OF CHAR;
+BEGIN
+  level := 0;
+  LOOP
+    D.Lookup(w.doc, b, "pic", "format", TRUE, level, s);
+    IF (s = "") OR (s = "svg") THEN RETURN FALSE
+    ELSIF s = "png" THEN RETURN TRUE
+    END;
+    D.Ignore("pic", "format", s, "svg or png")
+  END
+END PngSetting;
+
+(* b's setting dpi, the first good one, a whole number from 1 to MaxDpi,
+   or DefaultDpi; warns of each one that is not, and takes the next
+   (decision 74) *)
+PROCEDURE DpiSetting(w: Walker; b: A.CodeBlk): LONGINT;
+  VAR level: INTEGER; s, m: ARRAY 64 OF CHAR; i, n: LONGINT;
+BEGIN
+  level := 0;
+  LOOP
+    D.Lookup(w.doc, b, "pic", "dpi", TRUE, level, s);
+    IF s = "" THEN RETURN DefaultDpi END;
+    i := 0; n := 0;
+    WHILE (s[i] >= "0") & (s[i] <= "9") & (n <= MaxDpi) DO
+      n := n * 10 + ORD(s[i]) - ORD("0"); INC(i)
+    END;
+    IF (s[i] = 0X) & (n >= 1) & (n <= MaxDpi) THEN RETURN n END;
+    m := "a whole number from 1 to "; R.AppendInt(m, MaxDpi);
+    D.Ignore("pic", "dpi", s, m)
+  END
+END DpiSetting;
+
+(* Whether the text r may read a file, so that its picture can change
+   when its text does not (decision 77): it has a .PS line with <, the
+   word copy (pic's copy "file") or a line that starts with .so. A plain
+   search: a text it takes by mistake is only drawn again. *)
+PROCEDURE ReadsFile(r: Rope): BOOLEAN;
+  VAR i, len, e: LONGINT;
+BEGIN
+  IF Ropes.Find(r, "copy", 0) >= 0 THEN RETURN TRUE END;
+  len := Ropes.Length(r); i := 0;
+  WHILE i < len DO
+    e := Ropes.IndexChar(r, 0AX, i);
+    IF e < 0 THEN e := len END;
+    IF PsAt(r, i, len) & (Ropes.IndexChar(r, "<", i) >= 0)
+        & (Ropes.IndexChar(r, "<", i) < e) THEN
+      RETURN TRUE
+    END;
+    IF (e - i >= 3) & (Ropes.Fetch(r, i) = ".") & (Ropes.Fetch(r, i + 1) = "s")
+        & (Ropes.Fetch(r, i + 2) = "o") THEN
+      RETURN TRUE
+    END;
+    i := e + 1
+  END;
+  RETURN FALSE
+END ReadsFile;
+
+(* Sets width to the width at which the PNG file path, drawn at dpi
+   dots per inch, shows at its picture's size, in CSS's px, 96 to the
+   inch, from its IHDR; to "" if it cannot be read *)
+PROCEDURE PngWidth(VAR path: ARRAY OF CHAR; dpi: LONGINT; VAR width: ARRAY OF CHAR);
+  VAR t: PdIO.Text; len, n, i: LONGINT;
+BEGIN
+  width[0] := 0X;
+  PdIO.ReadFile(path, t, len);
+  IF (len >= 24) & (t[1] = "P") & (t[2] = "N") & (t[3] = "G") & (t[12] = "I")
+      & (t[13] = "H") & (t[14] = "D") & (t[15] = "R") THEN
+    n := 0;
+    FOR i := 16 TO 19 DO n := n * 256 + ORD(t[i]) END;
+    R.AppendInt(width, (n * 96 + dpi DIV 2) DIV dpi); R.Append(width, "px")
+  END
+END PngWidth;
+
+(* b drawn as an image, in pic-images, or b if it cannot be: drawn
+   unless its file is there already and it reads no file (decisions 75
+   and 77) *)
+PROCEDURE ImageBlock(w: Walker; b: A.CodeBlk): A.Block;
+  VAR path, out: R.Path; dpi: LONGINT; r: Rope; found: BOOLEAN;
+    s: ARRAY 64 OF CHAR; width: ARRAY 32 OF CHAR;
+BEGIN
+  r := b.text;
+  IF PngSetting(w, b) THEN
+    dpi := DpiSetting(w, b);
+    (* the settings are part of the name *)
+    s := "format png dpi "; R.AppendInt(s, dpi);
+    r := Ropes.Cat(Ropes.AppendChar(r, 0AX), A.S(s));
+    D.ImageName(r, ImageDir, "png", path)
+  ELSE dpi := 0; D.ImageName(r, ImageDir, "svg", path)
+  END;
+  IF ~PdIO.Exists(path) OR ReadsFile(b.text) THEN
+    IF ~FoundImage(w) OR ~DrawImage(w, b, dpi, out)
+        OR ~D.Place(out, path, ImageDir, "pic") THEN
+      RETURN b
+    END
+  END;
+  width := "";
+  IF dpi > 0 THEN
+    r := A.GetKeyVal(b.attr, "width", found);
+    IF ~found THEN r := A.GetKeyVal(b.attr, "height", found) END;
+    IF ~found THEN PngWidth(path, dpi, width) END
+  END;
+  RETURN D.ImagePara(b, path, Own, width)
 END ImageBlock;
 
 PROCEDURE (w: Walker) Block*(b: A.Block): A.Block;

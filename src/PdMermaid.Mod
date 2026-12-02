@@ -288,11 +288,11 @@ BEGIN
     r := Ropes.Cat(Ropes.AppendChar(r, 0AX), A.S(opts))
   END;
   D.ImageName(r, ImageDir, "svg", path);
-  IF PdIO.Exists(path) THEN RETURN D.ImagePara(b, path, Own) END;
+  IF PdIO.Exists(path) THEN RETURN D.ImagePara(b, path, Own, "") END;
   IF ~Found(w) OR ~Run(w, b, o, out) OR ~D.Place(out, path, ImageDir, "mermaid") THEN
     RETURN b
   END;
-  RETURN D.ImagePara(b, path, Own)
+  RETURN D.ImagePara(b, path, Own, "")
 END SvgBlock;
 
 PROCEDURE (w: Walker) Block*(b: A.Block): A.Block;

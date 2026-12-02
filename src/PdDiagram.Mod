@@ -203,8 +203,8 @@ END Dropped;
 
 (* A paragraph of the image at path, with b's identifier and attributes
    but those named in drop, separated by blanks: the filter's own
-   settings *)
-PROCEDURE ImagePara*(b: A.CodeBlk; VAR path: ARRAY OF CHAR; drop: ARRAY OF CHAR): A.Block;
+   settings; and the attribute width, unless it is "" *)
+PROCEDURE ImagePara*(b: A.CodeBlk; VAR path: ARRAY OF CHAR; drop, width: ARRAY OF CHAR): A.Block;
   VAR attr: A.Attr; p: A.KeyVal;
 BEGIN
   attr := A.NewAttr(b.attr.id); p := b.attr.attrs;
@@ -212,6 +212,7 @@ BEGIN
     IF ~Dropped(p.key, drop) THEN A.AddKeyVal(attr, p.key, p.value) END;
     p := p.next
   END;
+  IF width # "" THEN A.AddKeyVal(attr, A.S("width"), A.S(width)) END;
   RETURN A.NewInlinesBlock(A.Para,
     A.NewLink(A.Image, attr, NIL, A.S(path), A.S("")))
 END ImagePara;

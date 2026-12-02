@@ -1,0 +1,139 @@
+== png.md -t html -F mppic
+<h1 id="png">PNG</h1>
+<p>The map <code>pic</code> makes every picture a PNG, at 192 dots per inch; its width is 410 pixels (the stand-in’s), so 205 px:</p>
+<p><img src="pic-images/1072869d98817f50f4954f1beae8f676031f8983.png" width="205" /></p>
+<p><code>pic.diagrams.lower.dpi</code>, 96 dots per inch, so 410 px:</p>
+<p><img src="pic-images/36d6405ed31a22895152f674988e4e3e61ced2a0.png" id="lower" width="410" /></p>
+<p>The block’s own width or height is kept, and none added:</p>
+<p><img src="pic-images/c548b516684ee47628032e993ba741d02301ed98.png" style="width:50.0%" /></p>
+<p><img src="pic-images/7a531aa68aaadc89de31bc4567eca136fa19686f.png" style="height:1in" /></p>
+<p>A bad format, and the next place, the map’s, is taken:</p>
+<p><img src="pic-images/ea48a3d66035f839480bb4c5e8c4e950443b3f68.png" width="205" /></p>
+<p>Bad resolutions, and the default is taken:</p>
+<p><img src="pic-images/93fb53bf84c088aeed362f61dd55eea3240e7844.png" width="205" /></p>
+<p><img src="pic-images/96fdaa87c078d335446abcc5e947f35824a9c76f.png" width="205" /></p>
+<p><img src="pic-images/d09384f3d8b93dbd30b8ec4d2a17b2dec74c1b42.png" width="205" /></p>
+<p>SVG, given on the block: <code>dpi</code> means nothing, and is not looked at:</p>
+<p><img src="pic-images/ccf6504e7b9811275383eef4a849bc605e824014.svg" /></p>
+== warnings
+podoc: [WARNING] podoc ignores pic format 'jpeg': it is not svg or png
+podoc: [WARNING] podoc ignores pic dpi '0': it is not a whole number from 1 to 2400
+podoc: [WARNING] podoc ignores pic dpi '2401': it is not a whole number from 1 to 2400
+podoc: [WARNING] podoc ignores pic dpi '96x': it is not a whole number from 1 to 2400
+status 0
+== files
+./pic-images/1072869d98817f50f4954f1beae8f676031f8983.png
+./pic-images/36d6405ed31a22895152f674988e4e3e61ced2a0.png
+./pic-images/7a531aa68aaadc89de31bc4567eca136fa19686f.png
+./pic-images/93fb53bf84c088aeed362f61dd55eea3240e7844.png
+./pic-images/96fdaa87c078d335446abcc5e947f35824a9c76f.png
+./pic-images/c548b516684ee47628032e993ba741d02301ed98.png
+./pic-images/ccf6504e7b9811275383eef4a849bc605e824014.svg
+./pic-images/d09384f3d8b93dbd30b8ec4d2a17b2dec74c1b42.png
+./pic-images/ea48a3d66035f839480bb4c5e8c4e950443b3f68.png
+== pic-images/1072869d98817f50f4954f1beae8f676031f8983.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "map"
+.PE
+== pic-images/36d6405ed31a22895152f674988e4e3e61ced2a0.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 96
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "lower"
+.PE
+== pic-images/7a531aa68aaadc89de31bc4567eca136fa19686f.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "height"
+.PE
+== pic-images/93fb53bf84c088aeed362f61dd55eea3240e7844.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "zero"
+.PE
+== pic-images/96fdaa87c078d335446abcc5e947f35824a9c76f.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "too many"
+.PE
+== pic-images/c548b516684ee47628032e993ba741d02301ed98.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "width"
+.PE
+== pic-images/ccf6504e7b9811275383eef4a849bc605e824014.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "svg"
+.PE
+--></svg>
+== pic-images/d09384f3d8b93dbd30b8ec4d2a17b2dec74c1b42.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "not a number"
+.PE
+== pic-images/ea48a3d66035f839480bb4c5e8c4e950443b3f68.png
+ 89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52
+ 00 00 01 9a 00 00 00 c8
+
+% pdftocairo stub: -png -singlefile -transp -r 192
+% gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
+% groff stub: -p -Tpdf -P-p100i,100i
+.pl 100i
+.lf 0
+.PS
+box "jpeg"
+.PE
