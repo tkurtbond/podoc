@@ -618,13 +618,27 @@ Made by the user on 2026-11-20, on the questions of §15.
     the SHA-1 of the block's text, and of its settings when it has
     any (`format` and `dpi` among them); a file already there is used
     as it is. The block becomes a paragraph with the image, keeping
-    its identifier and its attributes but `format` and `dpi`.
+    its identifier and its attributes but pic's own settings: `text`,
+    `format` and `dpi` (`text`, decision 64's, since 2026-12-02: it
+    means nothing to groff, and mermaid's image drops mermaid's
+    settings likewise).
 76. **Programs and failure** (2026-12-02). Needs groff, Ghostscript
     (`gs`) and pdftocairo, looked for once (`command -v`). One
     missing: one warning naming it, and the blocks stay code blocks;
     a program that fails: its messages, a warning, and that block
     stays a code block (decision 50). Only HTML needs
     them; ms, mom and ConTeXt need none, as now.
+77. **A block that may read a file is drawn every time** (2026-12-02).
+    Its name is the SHA-1 of its own text (decision 75), which does
+    not change when a file it reads does, so a file already there
+    could be a stale picture. A block with a `.PS <` line, the word
+    `copy` (pic's `copy "file"`) or a line starting `.so` is drawn on
+    every run, its image written over the one of that name. The test
+    is a plain search, not a parse: a block it takes by mistake is
+    only drawn again. Other blocks reuse their file as decision 75
+    says. Putting the file's contents into the name would cover
+    `.PS <file` only; leaving it to the user (removing `pic-images`)
+    gives no warning of a stale picture.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2612,8 +2626,11 @@ formats keep pic blocks as code blocks, as now (decision 70).
   decision 52's lookup (`PdDiagram`), and bad values warned about.
 - PNG: `pdftocairo -png -singlefile -transp -r <dpi>`; the image's
   `width` attribute in `px`, unless the block gives one.
+- Blocks that may read a file drawn every time (decision 77).
 - **Tests**: `format` from each place, a bad `format`, `dpi`, the
-  width attribute, and the block's own `width`.
+  width attribute, and the block's own `width`; a `.PS <file`,
+  `copy` and `.so` block redrawn over an existing image, and an
+  ordinary block's image reused.
 
 ### Phase 30.3: Documentation and other systems
 
