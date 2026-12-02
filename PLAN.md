@@ -2635,7 +2635,7 @@ formats keep pic blocks as code blocks, as now (decision 70).
   `copy` and `.so` block redrawn over an existing image, and an
   ordinary block's image reused.
 
-### Phase 30.3: Documentation and other systems
+### Phase 30.3: Documentation and other systems [done]
 
 - docs/user/podoc.md's "pic diagrams": the formats, `format`, `dpi`,
   the programs and failures; the requirements list (groff, `gs`,
@@ -4982,3 +4982,24 @@ formats keep pic blocks as code blocks, as now (decision 70).
   and widths, the temporary directory left empty. `make test` passes
   under `-O2` and `-OC` on atla: the unit tests, 453 case tests, 23
   round trips, 10 image tests, 20 mermaid tests and 28 pic tests.
+- 2026-12-02: Phase 30.3 done, and with it Phase 30. docs/user/podoc.md:
+  the requirements list names groff with `gropdf`, Ghostscript and
+  `pdftocairo` for pic diagrams in HTML; "pic diagrams" gains HTML
+  among the formats and a section "Images for HTML" (the programs,
+  `format` and `dpi` with a table and an example, the width, the
+  images' names and their reuse, decision 77's blocks drawn again,
+  the settings dropped from the image, the failures);
+  docs/user/differences.md's mppic entry says HTML gets SVG or PNG
+  images. AGENTS.md's Status says Phase 30 is done. `tools/runpic`
+  now squeezes `od`'s blanks, since FreeBSD's and OpenBSD's `od` pad
+  its columns differently from GNU's. `make test` passes under `-O2`
+  and `-OC` on alerik and rackhir (FreeBSD 15.1, amd64 and arm64),
+  artos and yishana (NetBSD 11.0, amd64 and i386) and jherek and
+  cymoril (OpenBSD 7.9, amd64 and i386): the unit tests, 453 case
+  tests, 23 round trips, 9 image tests (7 on the OpenBSDs, with no
+  pdfmom of groff 1.23 or later), 20 mermaid tests and 27 pic tests
+  (`pdf-context` skipped: no ConTeXt). `svg-real` and `png-real`
+  ran and passed on all six, with their groff, Ghostscript and
+  poppler. On the NetBSDs, `/usr/pkg/bin` must come before
+  `/usr/bin` in the PATH: base groff 1.19.2 has no `-k`, and a first
+  run with it failed the image test `pdf-eps` with status 43.

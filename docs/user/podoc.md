@@ -45,6 +45,8 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
   `rsvg-convert` for.
 - For EPS and PostScript images in PDF made with `groff`, and in mom
   output: Ghostscript (`gs`), optionally.
+- For pic diagrams in HTML (`-F mppic`), optionally: groff, with
+  `gropdf`, Ghostscript (`gs`) and `pdftocairo` (poppler).
 
 podoc is built and tested on Linux (Fedora), FreeBSD, NetBSD and
 OpenBSD.
@@ -213,7 +215,7 @@ given with the option pandoc uses for that filter:
 | `-L toc-columns.lua` | a two-column table of contents, for ConTeXt |
 | `-L combine-docs.lua` | the files listed in `combine` metadata, combined as one digest |
 | `-F pandoc-mermaid-selenium-filter` or `-F pomermaid` | draws the `mermaid` code blocks with pomermaid (see mermaid diagrams) |
-| `-F mppic` | draws the `pic` code blocks, with groff's pic or mppic (see pic diagrams) |
+| `-F mppic` | draws the `pic` code blocks, with groff's pic or mppic, or as images for HTML (see pic diagrams) |
 
 Any other filter ends podoc with status 83.
 
@@ -305,8 +307,12 @@ box "A"; arrow; circle "B"
   defines but does not draw; podoc places it where its block is, with
   `\useMPgraphic{<figname>}`. The picture is centred, as groff's
   `.PS` centres it.
-- **Every other format** (HTML, markdown, ...): the code block, as it
-  is.
+- **HTML**: an image, SVG by default or PNG, in `pic-images` beside
+  the document, and a paragraph with that image in the block's
+  place, with the block's identifier and attributes (see "Images for
+  HTML" below).
+- **Every other format** (markdown, plain text, ...): the code block,
+  as it is.
 
 `.PS <file` reads the file in that line's place, as groff does: the
 file holds its own `.PS` and `.PE`, and a relative name is found from
@@ -337,13 +343,62 @@ pic:
 
 A value other than `troff` or `tex` is warned about, and the next
 place is looked at. The setting is for ConTeXt only: groff's pic
-always reads troff's text.
+always reads troff's text, so in ms, mom and HTML a picture's TeX
+(`"$x^2$"`) is printed as it is.
+
+#### Images for HTML
+
+For HTML, groff draws the picture, as for ms's PDF, so it looks the
+same and its troff text means the same: `groff -p -Tpdf` on the
+block's text, in the form given to ms, on a page large enough for
+any picture; Ghostscript (`gs`) finds the picture and crops the page
+to it, with 4 points around it; `pdftocairo` makes the image. groff,
+`gs` and `pdftocairo` must be in the PATH; for the other formats
+podoc needs none of them.
+
+Two settings, given in the same places as `text` (the block's
+attribute, `pic.diagrams.<id>`, the variable or metadata field
+`pic-format` or `pic-dpi`, and the map `pic`), choose the image:
+
+| Setting | Meaning |
+|---|---|
+| `format` | `svg`, the default, or `png`. An SVG scales; its text is drawn as outlines, so it needs no fonts, but cannot be selected. |
+| `dpi` | a PNG's resolution, in dots per inch, a whole number from 1 to 2400: 192 by default, twice CSS's 96, sharp on high-density screens. Not looked at for SVG. |
+
+```yaml
+pic:
+  format: png
+  diagrams:
+    flow:
+      dpi: 288
+```
+
+A value podoc cannot use is warned about, and the next place is
+looked at. So that a PNG shows at the picture's size, the image gets
+a `width` in px, its width in pixels times 96 over its `dpi`, unless
+the block gives `width` or `height`.
+
+The image is `pic-images/<sha1>.svg` or `.png`, named by the SHA-1
+of the block's text, and for a PNG of its `dpi` too, so that a
+changed picture or resolution makes a new file. A file that is
+already there is used as it is, and not drawn again, except for a
+block that may read a file, whose picture can change when its text
+does not: one with a `.PS <file` line, the word `copy` (pic's `copy
+"file"`) or a line that starts with `.so`. Such a block is drawn on
+every run, and its image replaced. The attributes `text`, `format`
+and `dpi` are not copied to the image; the others are, `width`
+among them.
 
 If mppic is not found, podoc warns once, and the blocks stay code
 blocks. mppic's messages are passed on as warnings, with the line
 numbers of the block's text; a picture mppic cannot draw stays a code
 block, with a warning. groff's own messages, for ms and mom, come when
-groff runs. Without the filter, pic blocks are code blocks.
+groff runs. For HTML, if groff, `gs` or `pdftocairo` is not found,
+podoc warns once, naming it, and the blocks stay code blocks; groff's
+messages are passed on as warnings, with the line numbers of the
+block's text, and a picture a program fails on, or that draws
+nothing, stays a code block, with a warning. Without the filter, pic
+blocks are code blocks.
 
 ### Substitutions
 

@@ -67,7 +67,8 @@ run() {
       echo "== ${f#$w/}"
       case $f in
         *.png)
-          dd if="$f" bs=24 count=1 2>/dev/null | od -An -tx1
+          dd if="$f" bs=24 count=1 2>/dev/null | od -An -tx1 \
+            | tr -s " " | sed "s/ *$//"
           dd if="$f" bs=24 skip=1 2>/dev/null ;;
         *) cat "$f" ;;
       esac
