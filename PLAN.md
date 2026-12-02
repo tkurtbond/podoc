@@ -5003,3 +5003,7 @@ formats keep pic blocks as code blocks, as now (decision 70).
   poppler. On the NetBSDs, `/usr/pkg/bin` must come before
   `/usr/bin` in the PATH: base groff 1.19.2 has no `-k`, and a first
   run with it failed the image test `pdf-eps` with status 43.
+- 2026-12-02: version 0.2.0, after Phase 30. `--version` says `podoc
+  0.2.0`. `make test` passes under `-O2` and `-OC` on atla: 453 case
+  tests, 23 round trips, 10 image tests, 20 mermaid tests and 28 pic
+  tests.
