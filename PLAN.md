@@ -4789,3 +4789,9 @@ the PATH.
   passes under `-O2` and `-OC` (after `make clean`): the unit tests,
   453 case tests, 23 round trips, 10 image tests, 20 mermaid tests
   and 15 pic tests.
+  `make test` (from a `git archive` of e66d8f2) passes under `-O2`
+  and `-OC` on FreeBSD amd64 (alerik) and arm64 (rackhir), NetBSD
+  amd64 (artos) and i386 (yishana), and OpenBSD amd64 (jherek) and
+  i386 (cymoril): the unit tests, 453 case tests, 23 round trips, 20
+  mermaid tests and 14 pic tests on each, with 9 image tests (7 on
+  the OpenBSDs).
