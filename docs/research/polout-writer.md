@@ -18,9 +18,12 @@ Sources:
   were only read.
 - The installed polout (`~/.local/bin/polout`) and its library
   (`~/.local/lib/polout`: `include/doc`, `include/docf`,
-  `include/dsf`, `maps/*.LCM`), and the installed C lout 3.41
-  (`/usr/bin/lout`), for one timing.
-- pandoc 3.14, the program (`--list-output-formats`).
+  `include/dsf`, `maps/*.LCM`; for §5.7, `include/report`,
+  `include/book`, `include/reportf` and `include/bookf`), and the
+  installed C lout 3.41 (`/usr/bin/lout`), for one timing and E15's
+  comparison.
+- pandoc 3.14, the program (`--list-output-formats`, `--help`), and
+  its MANUAL.txt on `--top-level-division`.
 - podoc at 3fdb5a6: `PdPdf`, `PdMs`, `PdMom`, `PdImages`, PLAN.md and
   `docs/research/pdfmom-backend.md`, whose shape this note follows.
 - The user's three Lout files, found by name under `~/Repos` and
@@ -29,8 +32,10 @@ Sources:
   `Scenarios/Akim/Lout/Akim.lout`. These were only read.
 
 Section 4 lists the experiments. They were run in
-`/usr/local/sw/tmp/claude-podoc-polout`, which has since been
-removed.
+`/usr/local/sw/tmp/claude-podoc-polout`, and E15 in
+`/usr/local/sw/tmp/claude-podoc-loutfmt`; both have since been
+removed. Section 5.7, on Lout's report and book formats, was added
+the same day.
 
 ## 1. Summary
 
@@ -72,15 +77,22 @@ removed.
   - `'` and `` ` `` are set as ’ and ‘ in every font, Courier too, and
     `@Char quotesingle` is dropped, so code cannot show a straight
     quote with Lout's default mappings (§8, R3).
-  - Only three heading levels exist, they must nest without skipping,
-    and `@Report` allows no text before its first section.
+  - Only three heading levels exist (four in a book), they must nest
+    without skipping, and `@Report` and `@Book` allow no text before
+    their first section or chapter.
   - polout exits 0 after errors that drop text, such as an image too
     wide for the page, which it deletes (it exits 1 on a fatal
     error).
 - **The main risks** (§8): no oracle; Lout's strict document
   structure against pandoc's free one; characters missing from the
   default PostScript fonts, set as spaces; straight quotes in code;
-  cross references that take several runs; polout's exit status.
+  cross references that take several runs; polout's exit status;
+  a book with four levels, which polout cannot yet make (R12).
+- **Report and book** (§5.7): Lout's three document formats differ
+  in the body the writer writes, not only in the setup the template
+  writes, so one setting has to choose both. Templates for each are
+  possible; pandoc's `--top-level-division` and `documentclass`
+  give the setting.
 
 ## 2. Lout and polout
 
@@ -303,6 +315,29 @@ with `polout -8 -PDF` (or `-p`) two to four times, and read back with
   warned 60 times "object too high for -0.0c space; will try
   elsewhere" (footnotes near a page's foot), which is Lout's normal
   chatter.
+- **E15. Report and book.** Small documents in `@Report` and `@Book`,
+  each run twice:
+  - `@Book` with a paragraph before its first `@Chapter`: fatal, "no
+    current font at word Before", as `@Report` (E7).
+  - `@Book` with a `@Preface`, then a `@Chapter` with `@PartNumber {
+    I } @PartTitle { First part }` holding `@BeginSections`, a
+    `@Section`, a `@SubSection`, then a second `@Chapter`: the title
+    page, "Preface", a part page ("I", "First part"), "Chapter 1. One"
+    with 1.1 and 1.1.1, "Chapter 2. Two" and an index page. Only
+    "unresolved cross reference @Runner&&following" remained after
+    the second run.
+  - The same book with a `@SubSubSection` inside the `@SubSection`
+    (four levels): polout stopped on the first run with "fatal error:
+    too many error messages" and exit status 1, the same with `-r3`,
+    with `-a` or not and with `-8` or not. The C lout ran the same
+    file with about 140 "unresolved cross reference" messages and
+    exit status 0. polout holds at most 20 messages at once
+    (`maxHeld` in `src/LoutDiag.Mod`) and makes the 21st fatal; the
+    first run's cross references fill it (§8, R12).
+  - `@Report` with `@CoverSheet { No }` and `@Abstract { ... }`, then
+    a `@Section`: the title, the author, "Abstract" and its text, and
+    "1. One", with unresolved cross references after the first run
+    only.
 
 ## 5. The writer
 
@@ -437,6 +472,70 @@ Two ways, to be decided (§9, Q6):
 
 Something like the mom work (Phase 23: five steps).
 
+### 5.7 Doc, report and book
+
+Lout has three document formats, each a setup file: `doc`, `report`
+and `book`. They share `langdefs`, `bsf` (`@BasicSetup`) and `dsf`
+(`@DocumentSetup`), and differ in one file and one `@Use` clause:
+`docf` and `@OrdinarySetup`, `reportf` and `@ReportSetup`, `bookf`
+and `@BookSetup`. That much is the template's. The rest is the
+body's, and so the writer's:
+
+| | `@Doc` | `@Report` | `@Book` |
+|---|---|---|---|
+| Text before the first heading | allowed | fatal (E7) | fatal (E15) |
+| The body | `@Doc @Text @Begin`, `@BeginSections` ... `@EndSections`, `@End @Text` | `@Report` with its options, `//`, then `@Section`s standing alone (`@BeginSections` is unknown) | `@Book` with its options, `//`, then `@Chapter`s, each holding its own `@BeginSections` |
+| Levels | 3: section, subsection, subsubsection | 3, the same | 4: chapter, then the same 3 |
+| The title | none: the template's displays | `@Title`, `@Author`, `@Institution`, `@DateLine`, `@Abstract`; a cover sheet unless `@CoverSheet { No }` | `@Title`, `@Author`, `@Edition`, `@Publisher` on a title page, or the template's `@OnTitlePage` |
+| Other divisions | `@Appendix` | `@Appendix` | `@Preface`, `@Abbreviations`, `@Introduction`, `@Appendix`, `@Colophon`; parts |
+
+What this means for the writer:
+
+- **The headers' mapping depends on the format.** In a doc or a
+  report a level-1 header is a `@Section`; in a book it is a
+  `@Chapter`, and a fourth level is a `@SubSubSection`, so §5.1's
+  heading past the last level starts one level deeper. pandoc's
+  `--top-level-division=default|section|chapter|part` says what a
+  level-1 header is, in LaTeX, ConTeXt, DocBook and TEI, and by
+  default takes `chapter` when the `documentclass` variable is
+  `report`, `book` or `memoir`. podoc has no
+  `--top-level-division` yet; ConTeXt would take it too.
+- **Text before the first header** has to go somewhere in a report
+  or a book. In a book, a `@Preface` worked (E15); `@Introduction` is
+  the other choice, not tried. A report has no such division; an
+  unnumbered `@Section` with an empty title might do, not tried.
+  Or the writer refuses, with a message, as Lout does.
+- **Parts are not divisions** in Lout: a part is `@PartNumber`,
+  `@PartTitle` and `@PartText` on the chapter that follows it (E15).
+  Under `--top-level-division=part` the writer would fold each
+  level-1 header, and any text under it, into its first chapter; a
+  part with no chapter has nowhere to go.
+- **Metadata** maps to options in a report or a book: `title`,
+  `author`, `date` to `@DateLine`, `institute` to `@Institution`,
+  `abstract` to `@Abstract`; for a book, two variables of podoc's own,
+  `edition` and `publisher`. In a doc, the template makes the title
+  (§5.2).
+- **Unnumbered headers** (`-` and `unnumbered`) and pandoc's classes
+  could pick a book's front matter: a level-1 `{.preface}`,
+  `{.introduction}` or `{.appendix}` header as `@Preface`,
+  `@Introduction` or `@Appendix`. pandoc has no such classes; this
+  would be podoc's own, if wanted.
+
+**Templates.** One `default.lout` with the three setups behind
+template conditionals, or three templates. podoc's templates, like
+doctemplates, test whether a variable is set, not what it holds, so
+the writer, which reads the setting, sets one variable for each
+format (`lout-report`, `lout-book`, or plain `report` and `book`)
+for the template to test. Then the body and the setup cannot
+disagree. A user's own `--template` must still use the same format
+as the setting; a doc body in a book's setup is a fatal error.
+
+The setting itself (§9, Q13): pandoc's `-V documentclass=book`, as
+for LaTeX, with `--top-level-division` defaulting from it; or a
+variable of podoc's own; or `-t lout`, `-t lout-report` and
+`-t lout-book` as output formats, which pandoc's names for formats do
+not allow (`-` takes an extension away).
+
 ## 6. PDF through polout
 
 - **The command:** `polout -8 -a -PDF -o output.pdf input.lout`, run
@@ -490,8 +589,9 @@ They show the user writes Lout by hand for game material, and that
   files are podoc's own, and tests can check only that polout accepts
   the output and that the text survives. Mistakes in escaping (E2,
   E3, E5) lose text silently.
-- **R2. Lout's structure is strict.** Three section levels, nested,
-  not skipped; `@Report` with nothing before its sections; a section's
+- **R2. Lout's structure is strict.** Three section levels (four in
+  a book), nested, not skipped; `@Report` and `@Book` with nothing
+  before their sections or chapters (E7, E15); a section's
   text all before its subsections (pandoc's AST gives this). The
   writer has to rebuild the tree from a flat list and decide what to
   do with deeper or skipped levels (E7). A mistake is a fatal error,
@@ -551,6 +651,15 @@ They show the user writes Lout by hand for game material, and that
   polout's PDF draws (E11). podoc's documentation would say so.
 - **R11. Reproducible PDF.** polout writes the date into each PDF and
   reads no `SOURCE_DATE_EPOCH` (E8), so PDF tests must ignore it.
+- **R12. polout's message limit.** polout makes the 21st message it
+  holds at once a fatal error, "too many error messages" (E15). The
+  first run's unresolved cross references can reach it: a small book
+  with four levels stopped with exit status 1 where the C lout ran
+  to the end. E14's 180-page doc did not reach it; which other
+  documents do was not tried. This is
+  polout's to fix (R8), by holding messages as lout does; until then,
+  a book with four levels cannot be made. Reported to the user for
+  the polout session on 2026-12-05.
 
 ## 9. Questions for the user
 
@@ -561,11 +670,10 @@ They show the user writes Lout by hand for game material, and that
   `--pdf-engine=polout`, the default for lout, always with `-8`.
   `-o x.pdf` with no `-t` stays ms. `--pdf-engine=lout` refused with
   status 6. Recommended as stated.
-- **Q3. The template.** `@Doc` with the setup written in the document
-  and a title made of displays (recommended; E7, §7), or `@Report`
-  (title page and abstract, but no text before the first section)?
-  And include the user's `mydefs`, from the input's directory, or
-  not?
+- **Q3. The template.** `@Doc` by default, with the setup written in
+  the document and a title made of displays (recommended; E7, §7),
+  with report and book as Q13 to Q15 choose? And include the user's
+  `mydefs`, from the input's directory, or not?
 - **Q4. Headings past three levels.** A bold run-in or display
   heading, unnumbered and not in the contents (recommended); or a
   warning and the level clamped to three?
@@ -588,3 +696,16 @@ They show the user writes Lout by hand for game material, and that
   only when the document has raw `lout`?
 - **Q12. Fonts (R4).** `mainfont` and `monofont` for OpenType fonts
   in the first version, or later?
+- **Q13. Report and book (§5.7).** Offer them, in the first version
+  or later? Chosen by `-V documentclass=doc|report|book`, as pandoc's
+  LaTeX (recommended), by a variable of podoc's own, or by output
+  formats of their own? With `--top-level-division` implemented in
+  podoc, for Lout (and ConTeXt), defaulting from `documentclass`?
+  One template with conditionals (recommended) or three?
+- **Q14. Text before the first header** in a report or a book: a
+  book's `@Preface` (recommended) or `@Introduction`; for a report, an
+  unnumbered section with no title, if it works; or an error?
+- **Q15. A book's divisions.** Parts (`--top-level-division=part`)
+  folded into their first chapter, as Lout has them? Classes of
+  podoc's own (`.preface`, `.introduction`, `.appendix`) for a book's
+  front and back matter, or not?
