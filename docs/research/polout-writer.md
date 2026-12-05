@@ -22,6 +22,13 @@ Sources:
   `include/book`, `include/reportf` and `include/bookf`), and the
   installed C lout 3.41 (`/usr/bin/lout`), for one timing and E15's
   comparison.
+- For E16, polout at 4736782, after two changes made the same day
+  in answer to this note: acc0eda (polout bug 4, R12) and 4736782
+  (Phase 14.7, polout's decision 42, R3). Their commits,
+  `docs/developer/POLOUT-BUGS.md`, PLAN.md, NEWS.md and
+  `docs/user/{utf8,programs,differences}.md` were read, and a clean
+  copy (`git archive`) was built and installed in a scratch
+  directory, since the installed polout predates both.
 - pandoc 3.14, the program (`--list-output-formats`, `--help`), and
   its MANUAL.txt on `--top-level-division`.
 - podoc at 3fdb5a6: `PdPdf`, `PdMs`, `PdMom`, `PdImages`, PLAN.md and
@@ -35,7 +42,9 @@ Section 4 lists the experiments. They were run in
 `/usr/local/sw/tmp/claude-podoc-polout`, and E15 in
 `/usr/local/sw/tmp/claude-podoc-loutfmt`; both have since been
 removed. Section 5.7, on Lout's report and book formats, was added
-the same day.
+the same day, and later E16, in
+`/usr/local/sw/tmp/claude-podoc-polout2`, also removed, with what
+polout's two changes of that afternoon settle (R3, R12).
 
 ## 1. Summary
 
@@ -74,9 +83,11 @@ the same day.
   - Under Lout's default spacing, white space counts: indentation
     after a newline widens the gap. Paragraph text must not be
     indented.
-  - `'` and `` ` `` are set as ’ and ‘ in every font, Courier too, and
-    `@Char quotesingle` is dropped, so code cannot show a straight
-    quote with Lout's default mappings (§8, R3).
+  - `'` and `` ` `` are set as ’ and ‘ in every font, Courier too.
+    polout 0.1.0 dropped `@Char quotesingle`, so code could not show
+    a straight quote; since 4736782, under `-8`, `@Char quotesingle`
+    and `@Char grave` set the font's straight quote and grave, and
+    the writer writes them for `'` and `` ` `` (E16; §8, R3).
   - Only three heading levels exist (four in a book), they must nest
     without skipping, and `@Report` and `@Book` allow no text before
     their first section or chapter.
@@ -86,8 +97,10 @@ the same day.
 - **The main risks** (§8): no oracle; Lout's strict document
   structure against pandoc's free one; characters missing from the
   default PostScript fonts, set as spaces; straight quotes in code;
-  cross references that take several runs; polout's exit status;
-  a book with four levels, which polout cannot yet make (R12).
+  cross references that take several runs; polout's exit status.
+  Two risks found here were fixed in polout the same day: straight
+  quotes (R3) and a book with four levels (R12). Both fixes are
+  after polout 0.1.0, so podoc needs a later polout (R8).
 - **Report and book** (§5.7): Lout's three document formats differ
   in the body the writer writes, not only in the setup the template
   writes, so one setting has to choose both. Templates for each are
@@ -333,11 +346,33 @@ with `polout -8 -PDF` (or `-p`) two to four times, and read back with
     file with about 140 "unresolved cross reference" messages and
     exit status 0. polout holds at most 20 messages at once
     (`maxHeld` in `src/LoutDiag.Mod`) and makes the 21st fatal; the
-    first run's cross references fill it (§8, R12).
+    first run's cross references fill it (§8, R12). Fixed in polout
+    since (E16).
   - `@Report` with `@CoverSheet { No }` and `@Abstract { ... }`, then
     a `@Section`: the title, the author, "Abstract" and its text, and
     "1. One", with unresolved cross references after the first run
     only.
+- **E16. polout at 4736782**, built from a clean copy, after polout's
+  fixes for R12 and R3:
+  - E15's four-level book: exit status 0 on both runs, 158 messages
+    on the first (unresolved cross references) and one on the second
+    (`@Runner&&following`); the PDF has "1.1.1.1. SSS" after 1.1.1.
+  - Code as the writer would write it, quoted words with `@Char`
+    between them in an `@F lines @Break` display:
+    `"char c = "{@Char quotesingle}"a"{@Char quotesingle}";  /*
+    it"{@Char quotesingle}"s */"` and `"s := "{@Char grave}"b"{@Char
+    grave}`, under `-8`, gave `char c = 'a';  /* it's */` and
+    `` s := `b` ``, straight, in the PDF (pdftotext gave byte 39 and
+    96, and the double space survived) and in plain text (`-p`). The
+    PDF uses a second Courier resource, the page that holds the two
+    glyphs. In Times, `don{@Char quotesingle}t` was straight and
+    `don't` curly.
+  - `@CP straightquotes { Yes }` with poprg2lout on `PATH`: `char c =
+    '\'';   /* it's */`, straight. With `-S`, "safe execution
+    prohibiting command: poprg2lout -r -lC -q ...", as for any
+    program package.
+  - polout still says "Version 0.1.0" (`-V`); NEWS.md lists both
+    changes under "Unreleased".
 
 ## 5. The writer
 
@@ -352,7 +387,12 @@ Its parts:
 - **Words.** Each `Str` is written as it is if it holds none of
   `" # & / @ \ ^ { | } ~`, no `--`, no ` `` ` or `''` and does not
   start with `@`; otherwise it is written as one quoted word, with `\"`
-  and `\\` (E2, E3). `'` and `` ` `` need a decision (§8, R3).
+  and `\\` (E2, E3). A `'` or `` ` `` in a `Str` ends the quoted
+  word and is written as `{@Char quotesingle}` or `{@Char grave}`
+  with no space around it, so that it joins its neighbours (E16).
+  pandoc's `smart` extension has already turned the text's quotes
+  into `Quoted` or `’`, so a `'` left in a `Str` is one the other
+  writers keep straight (§8, R3).
 - **Spaces.** One space between words, a newline for `SoftBreak`, and
   no indentation inside a paragraph, under any `--wrap` (E6).
   `LineBreak` is a line break inside the paragraph (`//1vx`, or the
@@ -459,7 +499,14 @@ Two ways, to be decided (§9, Q6):
 - **Lout's program packages** (`cprint`, `python`, `oberon` and the
   rest), which run poprg2lout through `@Filter`: only the languages
   Lout has, poprg2lout must be on `PATH`, and polout must run without
-  `-S`.
+  `-S`. Straight quotes need the packages' `straightquotes { Yes }`
+  (polout's decision 42), which the template can set in each
+  package's setup.
+
+Either way code keeps straight quotes under `-8` (E16). With podoc's
+own highlighting, each `'` and `` ` `` in a code token is written as
+`{@Char quotesingle}` or `{@Char grave}` between the token's quoted
+pieces, inside its font and colour.
 
 ### 5.6 Effort
 
@@ -596,32 +643,24 @@ They show the user writes Lout by hand for game material, and that
   writer has to rebuild the tree from a flat list and decide what to
   do with deeper or skipped levels (E7). A mistake is a fatal error,
   not a bad page.
-- **R3. Straight quotes.** `'` and `` ` `` come out curly in every
-  font under `LtLatin1.LCM`, code included, and `@Char quotesingle`
-  is dropped (E4). Code with `'` (C, Oberon, shell) would look wrong.
-  `@Char grave` works already (`LtLatin1.LCM` gives `grave` code
-  145); only `quotesingle` is missing. Ways out, all outside podoc's
-  writer alone:
-  - polout, under `-8`, lets `@Char` reach any glyph its font has, by
-    name, as Phase 14.5 does for characters in words, through the
-    extra font pages of polout's decisions 35 and 36 (recommended).
-    The polout session proposed this on 2026-12-05. Nothing changes
-    without `-8`, so polout's comparisons with lout still hold, and
-    podoc always passes `-8`. The writer then writes `@Char
-    quotesingle` for each `'` and `@Char grave` for each `` ` `` in
-    code, which rules out `@Verbatim` for code blocks (its body is
-    not read as Lout). Code written as quoted words in a `lines
-    @Break` display, as §5.5's first way does, has no such problem.
-    It does the same in text when the `smart` extension is off, so
-    that the straight quote the other writers keep is kept. The same
-    proposal gives poprg2lout an option to write `@Char quotesingle`
-    for `'`, off by default so that its output still matches
-    prg2lout's; that matters to podoc only if Q6 chooses Lout's
-    program packages;
-  - or a mapping in which 39 is `quotesingle` and 96 `grave`, for
-    the code font, with podoc's template giving Courier a `@FontDef`
-    that uses it;
-  - or code in a font defined with `Std.LCM`.
+- **R3. Straight quotes** (settled in polout, 2026-12-05). `'` and
+  `` ` `` come out curly in every font under `LtLatin1.LCM`, code
+  included, and polout 0.1.0 drops `@Char quotesingle` (E4). The
+  polout session proposed that, under `-8`, `@Char` reach any glyph
+  the font has by name; the user chose it as polout's decision 42,
+  and polout's Phase 14.7 (4736782) made it, with poprg2lout's `-q`
+  and the program packages' `straightquotes` option. Without `-8`
+  nothing changes, so polout's comparisons with lout still hold; podoc
+  always passes `-8`. E16 checked it: the writer writes `{@Char
+  quotesingle}` and `{@Char grave}` for `'` and `` ` `` in code, and
+  for a `'` left in text (§5.1), between quoted words. This rules out
+  `@Verbatim` for code blocks, whose body is not read as Lout; code
+  in a `lines @Break` display of quoted words, as §5.5 has it, is
+  fine. What is left: the fix is after polout 0.1.0 (R8), and a font
+  with no `quotesingle` glyph drops it with warning 8.32 (the base
+  fonts have one; an OpenType font of Q12 might not). The other ways
+  out, a mapping of podoc's own or code in a `Std.LCM` font, are no
+  longer needed.
 - **R4. Characters the fonts lack** are set as spaces, with a warning
   and status 0 (E1). Times, Helvetica and Courier cover Latin-1 and a
   little more; Greek, Cyrillic, `€` and most of Latin Extended need
@@ -642,7 +681,12 @@ They show the user writes Lout by hand for game material, and that
   the 32-bit BSD VMs were not tried.
 - **R8. polout is young.** 0.1.0, finished 2026-12-03, with UTF-8
   input from 2026-12-04. A podoc writer would find polout's bugs; they
-  are fixed in polout, not worked around in podoc (as for poc).
+  are fixed in polout, not worked around in podoc (as for poc). This
+  note found two, fixed the same day (R3, R12), so the writer needs a
+  polout after 0.1.0: at least 4736782, which still calls itself
+  0.1.0 (E16). podoc cannot tell the two apart by `polout -V`; a
+  polout release after these fixes, named in podoc's documentation as
+  the least it needs, would settle it (§9, Q16).
 - **R9. Raw Lout and programs.** Raw `lout` can run commands through
   `@Filter` unless polout runs with `-S`; and `@Filter` is how Lout's
   program packages work (§5.5, §6).
@@ -651,15 +695,16 @@ They show the user writes Lout by hand for game material, and that
   polout's PDF draws (E11). podoc's documentation would say so.
 - **R11. Reproducible PDF.** polout writes the date into each PDF and
   reads no `SOURCE_DATE_EPOCH` (E8), so PDF tests must ignore it.
-- **R12. polout's message limit.** polout makes the 21st message it
-  holds at once a fatal error, "too many error messages" (E15). The
-  first run's unresolved cross references can reach it: a small book
-  with four levels stopped with exit status 1 where the C lout ran
-  to the end. E14's 180-page doc did not reach it; which other
-  documents do was not tried. This is
-  polout's to fix (R8), by holding messages as lout does; until then,
-  a book with four levels cannot be made. Reported to the user for
-  the polout session on 2026-12-05.
+- **R12. polout's message limit** (fixed in polout, 2026-12-05). A
+  small book with four levels stopped polout's first run with "fatal
+  error: too many error messages" and exit status 1, where the C lout
+  ran to the end (E15). The cause was polout's own: `@Bookmark`
+  (polout's decision 39) set each heading's title again inside an
+  error block that holds at most twenty messages, and a
+  sub-subsection's number gave more than twenty unresolved cross
+  references on a first run. polout bug 4, fixed in acc0eda: those
+  messages are now dropped, not held, so no limit applies. E16 ran
+  the book to the end. Like R3's fix, it is after polout 0.1.0 (R8).
 
 ## 9. Questions for the user
 
@@ -677,13 +722,14 @@ They show the user writes Lout by hand for game material, and that
 - **Q4. Headings past three levels.** A bold run-in or display
   heading, unnumbered and not in the contents (recommended); or a
   warning and the level clamped to three?
-- **Q5. Straight quotes (R3).** Change polout so that, under `-8`,
-  `@Char` reaches any glyph the font has, by name (the polout
-  session's proposal of 2026-12-05; recommended; to be recorded in
-  polout's PLAN.md), or a mapping of podoc's own for code?
+- **Q5. Straight quotes (R3).** Settled in polout (its decision 42,
+  2026-12-05): under `-8`, `@Char quotesingle` and `@Char grave`. Left
+  for podoc: write them in code and for a `'` left in text (§5.1,
+  recommended), or in code only?
 - **Q6. Code.** podoc's own highlighting (`PdCode`; recommended), or
   Lout's program packages through poprg2lout (§5.5)? With the
-  packages, straight quotes need poprg2lout's proposed option (R3).
+  packages, straight quotes need their `straightquotes { Yes }`
+  (R3).
   With podoc's own, podoc never runs poprg2lout.
 - **Q7. Figures.** Placed where they are written (recommended, as
   ms), or Lout's floating `@Figure`?
@@ -709,3 +755,7 @@ They show the user writes Lout by hand for game material, and that
   folded into their first chapter, as Lout has them? Classes of
   podoc's own (`.preface`, `.introduction`, `.appendix`) for a book's
   front and back matter, or not?
+- **Q16. The polout podoc needs (R8).** The first polout release
+  after 0.1.0, which has both of E16's fixes, named as the least
+  podoc's writer needs (recommended); or no stated version, with
+  `docs/user/podoc.md` naming the fixes?
