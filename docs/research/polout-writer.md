@@ -499,10 +499,25 @@ They show the user writes Lout by hand for game material, and that
 - **R3. Straight quotes.** `'` and `` ` `` come out curly in every
   font under `LtLatin1.LCM`, code included, and `@Char quotesingle`
   is dropped (E4). Code with `'` (C, Oberon, shell) would look wrong.
-  Ways out, all outside podoc's writer alone:
-  - polout sets `@Char` of a glyph its font has but its mapping
-    lacks, as it sets typed characters since Phase 14.5 (a polout
-    change; recommended);
+  `@Char grave` works already (`LtLatin1.LCM` gives `grave` code
+  145); only `quotesingle` is missing. Ways out, all outside podoc's
+  writer alone:
+  - polout, under `-8`, lets `@Char` reach any glyph its font has, by
+    name, as Phase 14.5 does for characters in words, through the
+    extra font pages of polout's decisions 35 and 36 (recommended).
+    The polout session proposed this on 2026-12-05. Nothing changes
+    without `-8`, so polout's comparisons with lout still hold, and
+    podoc always passes `-8`. The writer then writes `@Char
+    quotesingle` for each `'` and `@Char grave` for each `` ` `` in
+    code, which rules out `@Verbatim` for code blocks (its body is
+    not read as Lout). Code written as quoted words in a `lines
+    @Break` display, as §5.5's first way does, has no such problem.
+    It does the same in text when the `smart` extension is off, so
+    that the straight quote the other writers keep is kept. The same
+    proposal gives poprg2lout an option to write `@Char quotesingle`
+    for `'`, off by default so that its output still matches
+    prg2lout's; that matters to podoc only if Q6 chooses Lout's
+    program packages;
   - or a mapping in which 39 is `quotesingle` and 96 `grave`, for
     the code font, with podoc's template giving Courier a `@FontDef`
     that uses it;
@@ -554,11 +569,14 @@ They show the user writes Lout by hand for game material, and that
 - **Q4. Headings past three levels.** A bold run-in or display
   heading, unnumbered and not in the contents (recommended); or a
   warning and the level clamped to three?
-- **Q5. Straight quotes (R3).** Change polout so that `@Char` reaches
-  the font's own glyphs (recommended; recorded in polout's PLAN.md),
-  or a mapping of podoc's own for code?
+- **Q5. Straight quotes (R3).** Change polout so that, under `-8`,
+  `@Char` reaches any glyph the font has, by name (the polout
+  session's proposal of 2026-12-05; recommended; to be recorded in
+  polout's PLAN.md), or a mapping of podoc's own for code?
 - **Q6. Code.** podoc's own highlighting (`PdCode`; recommended), or
-  Lout's program packages through poprg2lout (§5.5)?
+  Lout's program packages through poprg2lout (§5.5)? With the
+  packages, straight quotes need poprg2lout's proposed option (R3).
+  With podoc's own, podoc never runs poprg2lout.
 - **Q7. Figures.** Placed where they are written (recommended, as
   ms), or Lout's floating `@Figure`?
 - **Q8. Math.** TeX as text, as ms (recommended), or `@Eq` later?
