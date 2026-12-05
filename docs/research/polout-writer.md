@@ -75,7 +75,8 @@ removed.
   - Only three heading levels exist, they must nest without skipping,
     and `@Report` allows no text before its first section.
   - polout exits 0 after errors that drop text, such as an image too
-    wide for the page, which it deletes.
+    wide for the page, which it deletes (it exits 1 on a fatal
+    error).
 - **The main risks** (§8): no oracle; Lout's strict document
   structure against pandoc's free one; characters missing from the
   default PostScript fonts, set as spaces; straight quotes in code;
