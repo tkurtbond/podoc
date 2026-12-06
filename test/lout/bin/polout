@@ -1,0 +1,46 @@
+#!/bin/sh
+# A stand-in for polout in tools/runlout's tests, so they do not depend
+# on an installed polout. Run in podoc's temporary directory, it counts
+# its runs in the file polout-runs there, and prints messages that the
+# input asks for, in raw Lout comments, as polout -a does:
+#   # polout-run N: TEXT   TEXT in run N
+#   # polout-all: TEXT     TEXT in every run
+#   # polout-fail: TEXT    TEXT, then status 1
+# It writes to the -o file a stand-in PDF: each run's arguments, and
+# the input's lines that name a database, a font or an image, with the
+# temporary directory's path replaced by TMP.
+out= in= args=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o) out=$2; args="$args -o $2"; shift 2 ;;
+    -I) args="$args -I $2"; shift 2 ;;
+    -*) args="$args $1"; shift ;;
+    *) in=$1; args="$args $1"; shift ;;
+  esac
+done
+n=1
+[ -f polout-runs ] && n=$(($(cat polout-runs) + 1))
+echo $n > polout-runs
+echo "run $n:$args" >> polout-args
+dir=$(pwd)
+grep -n -e '^# polout-' "$in" | while IFS= read -r l; do
+  line=${l%%:*}
+  rest=${l#*:# polout-}
+  case $rest in
+    "run $n: "*) echo "$in:$line:1: ${rest#run $n: }" ;;
+    "all: "*) echo "$in:$line:1: ${rest#all: }" ;;
+    "fail: "*) echo "$in:$line:1: ${rest#fail: }" ;;
+  esac
+done
+if grep -q -e '^# polout-fail: ' "$in"; then exit 1; fi
+{
+  echo "%PDF stand-in"
+  cat polout-args
+  grep -e '@Database' -e '@InitialFont' -e '@IncludeGraphic' "$in" |
+    while IFS= read -r l; do
+      case $l in
+        *"$dir"*) printf '%s%s%s\n' "${l%%"$dir"*}" TMP "${l#*"$dir"}" ;;
+        *) printf '%s\n' "$l" ;;
+      esac
+    done
+} > "$out"

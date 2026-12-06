@@ -41,6 +41,7 @@ IMAGES := $(shell find test/images test/images-expected -type f)
 MERMAID := $(shell find test/mermaid test/mermaid-expected -type f)
 PIC := $(shell find test/pic test/pic-expected -type f)
 FONTS := $(shell find test/fonts test/fonts-expected -type f)
+LOUT := $(shell find test/lout test/lout-expected -type f) $(wildcard test/cases/*.lout)
 
 .PHONY: all test test-o2 test-oc compare install uninstall clean FORCE
 .SECONDEXPANSION:
@@ -70,10 +71,12 @@ compare: $(BUILD)/OC/podoc
 
 test-o2: $(TESTS:%=$(BUILD)/O2/test/%.passed) $(BUILD)/O2/cases.passed \
   $(BUILD)/O2/roundtrip.passed $(BUILD)/O2/images.passed \
-  $(BUILD)/O2/mermaid.passed $(BUILD)/O2/pic.passed $(BUILD)/O2/fonts.passed
+  $(BUILD)/O2/mermaid.passed $(BUILD)/O2/pic.passed $(BUILD)/O2/fonts.passed \
+  $(BUILD)/O2/lout.passed
 test-oc: $(TESTS:%=$(BUILD)/OC/test/%.passed) $(BUILD)/OC/cases.passed \
   $(BUILD)/OC/roundtrip.passed $(BUILD)/OC/images.passed \
-  $(BUILD)/OC/mermaid.passed $(BUILD)/OC/pic.passed $(BUILD)/OC/fonts.passed
+  $(BUILD)/OC/mermaid.passed $(BUILD)/OC/pic.passed $(BUILD)/OC/fonts.passed \
+  $(BUILD)/OC/lout.passed
 
 # $* is <model>/test/<Test>. A test is built from the sources, in its own
 # directory.
@@ -111,6 +114,12 @@ $(BUILD)/%/pic.passed: $(BUILD)/%/podoc $(PIC) tools/runpic
 # Lout's fonts, mainfont and monofont, with stand-in fonts (tools/runfonts)
 $(BUILD)/%/fonts.passed: $(BUILD)/%/podoc $(FONTS) tools/runfonts
 	tools/runfonts $(BUILD)/$*/podoc $(BUILD)/$*/fonts
+	touch $@
+
+# PDF through polout, with a stand-in polout, and with the real one
+# where it is installed (tools/runlout)
+$(BUILD)/%/lout.passed: $(BUILD)/%/podoc $(LOUT) tools/runlout
+	tools/runlout $(BUILD)/$*/podoc $(BUILD)/$*/lout
 	touch $@
 
 # the markdown writer's round trip (tools/roundtrip)

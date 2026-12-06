@@ -1,0 +1,11 @@
+== change.md -t lout -o change.pdf
+== warnings
+status 0
+== files
+./change.pdf
+== change.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 2: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 3: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 4: -8 -a -PDF -S -I WORK -o output.pdf input.lout

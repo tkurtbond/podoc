@@ -1,0 +1,5 @@
+== doc.md -t lout -o doc.pdf
+== warnings
+podoc: 'polout' not found. Please select a different --pdf-engine or install 'polout'
+status 47
+== files

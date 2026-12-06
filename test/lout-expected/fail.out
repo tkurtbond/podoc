@@ -1,0 +1,8 @@
+== fail.md -t lout -o fail.pdf
+== warnings
+podoc: Error producing PDF.
+input.lout:33:1: unresolved cross reference @PageOf { a }
+input.lout:34:1: internal error: @Database symbol out of place
+
+status 43
+== files

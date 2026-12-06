@@ -1,7 +1,8 @@
 MODULE PdPdf;
 (* PdPdf: PDF output, as pandoc 3.10's makePDF (Text.Pandoc.PDF) makes
    it with pdfroff, groff or context, and with pdfmom, which pandoc
-   does not have, for podoc's mom writer (decision 27).
+   does not have, for podoc's mom writer (decision 27), and with
+   polout for podoc's Lout writer (Phase 31.6, decisions 86 to 88).
 
    Prepare makes a temporary directory, copies the document's local
    images into it and points the images at the copies (fillMediaBag and
@@ -16,10 +17,24 @@ MODULE PdPdf;
    standard input and the PDF from their standard output; pdfmom, which
    reads its input more than once, on the source's path; context in
    the temporary directory, on input.tex, which makes input.pdf. The
-   PDF is copied to the output, and the directory is removed. *)
+   PDF is copied to the output, and the directory is removed.
 
-IMPORT Err, Ropes, A := PdAst, T := PdTemplate, L := PdLayout,
-  C := PdTemplateContext, O := PdOptions, PdIO, R := PdRun, PdImages;
+   polout runs in the temporary directory too, on input.lout, so that
+   its cross references (lout.li, input.lout.ld) and the fonts'
+   database (PdLoutFonts) are made there; images it cannot show are
+   converted to PNG. It is run again while its messages change from
+   one run to the next, at most four times or lout-runs (decision 87),
+   in safe mode, -S, unless lout-code is packages (decision 88). The
+   last run's messages that mean text was lost are passed on as
+   warnings, the others under --verbose (decision 86). *)
+
+IMPORT Err, Platform, Ropes, A := PdAst, T := PdTemplate, L := PdLayout,
+  C := PdTemplateContext, O := PdOptions, PdIO, R := PdRun, PdImages,
+  PdDiagram;
+
+CONST
+  LoutRuns = 4; (* the most polout runs, by default (decision 87) *)
+  MaxLoutRuns = 99; (* the most lout-runs may give *)
 
 TYPE
   Rope = Ropes.Rope;
@@ -43,6 +58,9 @@ VAR
   gropdf: BOOLEAN; (* whether the engine is groff or pdfmom, which run
     groff -Tpdf *)
   mom: BOOLEAN; (* whether the engine is pdfmom *)
+  lout: BOOLEAN; (* whether the engine is polout *)
+  safe: BOOLEAN; (* whether polout runs with -S *)
+  runs: INTEGER; (* the most polout runs *)
   seen: Seen;
   images: LONGINT; (* the number of the next image copied *)
 
@@ -110,7 +128,8 @@ END TempName;
    directory, or NIL if it cannot be read. For ConTeXt an SVG image is
    converted to PDF, for groff and pdfroff any image they cannot show
    (decision 23), and for groff an EPS or PostScript image (decision
-   26); one that cannot be converted keeps its copy. *)
+   26), and for polout any image but PNG and JPEG is converted to PNG;
+   one that cannot be converted keeps its copy. *)
 PROCEDURE Fetch(src: Rope): Rope;
   VAR s: Seen; url, path, ext, pdf: Path; r: Rope;
 BEGIN
@@ -126,6 +145,12 @@ BEGIN
     PdImages.Extension(url, ext);
     TempName(path, ext);
     IF ~R.Copy(url, path) THEN r := NIL
+    ELSIF lout THEN
+      IF PdImages.ForPng(path) THEN
+        TempName(pdf, ".png");
+        IF PdImages.ConvertPng(path, pdf) THEN COPY(pdf, path) END
+      END;
+      r := Ropes.FromString(path)
     ELSE
       IF tex & PdImages.IsExt(ext, ".svg") OR ~tex & PdImages.Convertible(path)
           OR gropdf & PdImages.PostScript(path) THEN
@@ -156,16 +181,41 @@ END Inline;
 
 (* Making the PDF *)
 
+(* Sets safe and runs from d's settings lout-code and lout-runs, the
+   variables or the metadata fields *)
+PROCEDURE LoutSettings(d: A.Doc);
+  VAR s: ARRAY 64 OF CHAR; m: ARRAY 160 OF CHAR; i, n: INTEGER;
+BEGIN
+  PdDiagram.Setting(d, "lout-code", s);
+  safe := s # "packages";
+  PdDiagram.Setting(d, "lout-runs", s);
+  runs := LoutRuns;
+  IF s # "" THEN
+    i := 0; n := 0;
+    WHILE (s[i] >= "0") & (s[i] <= "9") & (n <= MaxLoutRuns) DO
+      n := n * 10 + ORD(s[i]) - ORD("0"); INC(i)
+    END;
+    IF (s[i] = 0X) & (n >= 1) & (n <= MaxLoutRuns) THEN runs := n
+    ELSE
+      m := "lout-runs: "; R.Append(m, s);
+      R.Append(m, " is not a number of runs from 1 to 99; 4 is used");
+      PdIO.Warn(m)
+    END
+  END
+END LoutSettings;
+
 (* Makes the temporary directory and handles the images of d for the
-   engine: context when context is TRUE, else pdfroff, groff or
-   pdfmom. *)
+   engine: context when context is TRUE, else pdfroff, groff, pdfmom
+   or polout. *)
 PROCEDURE Prepare*(d: A.Doc; context: BOOLEAN);
   VAR ok: BOOLEAN; w: Walker; prog, base: Path;
 BEGIN
   tex := context; seen := NIL; images := 0;
   COPY(O.pdfEngine, prog); BaseName(prog, base);
-  gropdf := ~tex & (base # "pdfroff");
+  lout := ~tex & (base = "polout");
+  gropdf := ~tex & ~lout & (base # "pdfroff");
   mom := ~tex & (base = "pdfmom");
+  IF lout THEN LoutSettings(d) END;
   R.MakeTempDir(tmp, ok);
   IF ~ok THEN tmp := ""; PdIO.Fail("", "cannot make a temporary directory", PdIO.IOError) END;
   NEW(w);
@@ -179,6 +229,7 @@ BEGIN
   COPY(tmp, name);
   IF tex THEN R.Append(name, "/input.tex")
   ELSIF mom THEN R.Append(name, "/input.mom")
+  ELSIF lout THEN R.Append(name, "/input.lout")
   ELSE R.Append(name, "/input.ms")
   END
 END Source;
@@ -328,6 +379,99 @@ BEGIN
   Deliver(pdf)
 END ConTeXt;
 
+(* Sets dir to the absolute path of the first input file's directory,
+   or the working directory for standard input *)
+PROCEDURE InputDir(VAR dir: ARRAY OF CHAR);
+  VAR name: Path; i, last: LONGINT;
+BEGIN
+  IF (O.files = NIL) OR (O.files.name^ = "-") THEN COPY(Platform.CWD, dir)
+  ELSE
+    COPY(O.files.name^, name);
+    i := 0; last := -1;
+    WHILE name[i] # 0X DO IF name[i] = "/" THEN last := i END; INC(i) END;
+    IF last = 0 THEN COPY("/", dir)
+    ELSIF last > 0 THEN name[last] := 0X;
+      IF name[0] = "/" THEN COPY(name, dir)
+      ELSE COPY(Platform.CWD, dir); R.Append(dir, "/"); R.Append(dir, name)
+      END
+    ELSE COPY(Platform.CWD, dir)
+    END
+  END
+END InputDir;
+
+(* Whether the bytes a[0 .. alen-1] are b[0 .. blen-1] *)
+PROCEDURE Same(a: PdIO.Text; alen: LONGINT; b: PdIO.Text; blen: LONGINT): BOOLEAN;
+  VAR i: LONGINT;
+BEGIN
+  IF alen # blen THEN RETURN FALSE END;
+  i := 0; WHILE (i < alen) & (a[i] = b[i]) DO INC(i) END;
+  RETURN i = alen
+END Same;
+
+(* Whether polout's message m means that text was lost: something
+   deleted or replaced by a space or an empty object, an EPS file
+   ignored, a page that overflows, or a glyph with no ink *)
+PROCEDURE Lost(VAR m: ARRAY OF CHAR): BOOLEAN;
+  VAR t: PdIO.Text; n: LONGINT;
+BEGIN
+  n := 0; WHILE m[n] # 0X DO INC(n) END;
+  NEW(t, n + 1); COPY(m, t^);
+  RETURN Contains(t, n, " deleted (") OR Contains(t, n, " deleted from here")
+    OR Contains(t, n, "replaced by space") OR Contains(t, n, "replacing with empty object")
+    OR Contains(t, n, "EPS file ignored") OR Contains(t, n, "page will overflow")
+    OR Contains(t, n, "so has no ink")
+END Lost;
+
+(* Passes polout's messages t[0 .. len-1], a line each, on: those that
+   mean text was lost as warnings, the others under --verbose *)
+PROCEDURE LoutMessages(t: PdIO.Text; len: LONGINT);
+  VAR m: ARRAY 4096 OF CHAR; i, k: LONGINT;
+BEGIN
+  i := 0;
+  WHILE i < len DO
+    k := 0;
+    WHILE (i < len) & (t[i] # 0AX) DO
+      IF k < LEN(m) - 1 THEN m[k] := t[i]; INC(k) END;
+      INC(i)
+    END;
+    m[k] := 0X; INC(i);
+    IF k > 0 THEN
+      IF Lost(m) THEN PdIO.Warn(m) ELSE PdIO.Info(m) END
+    END
+  END
+END LoutMessages;
+
+(* Runs polout on input.lout in the temporary directory, again while
+   its messages change, at most runs times *)
+PROCEDURE Lout(VAR prog: ARRAY OF CHAR);
+  VAR c: R.Command; log, pdf, dir: Path; t, prev: PdIO.Text; len, plen: LONGINT;
+    n: INTEGER; settled: BOOLEAN; m: ARRAY 64 OF CHAR;
+BEGIN
+  COPY(tmp, log); R.Append(log, "/podoc-polout.log");
+  COPY(tmp, pdf); R.Append(pdf, "/output.pdf");
+  InputDir(dir);
+  prev := NIL; plen := 0; n := 0;
+  REPEAT
+    INC(n);
+    m := "polout run "; R.AppendInt(m, n); PdIO.Info(m);
+    c := R.New(); R.AddText(c, "cd"); R.Add(c, tmp); R.AddText(c, " && ");
+    R.Add(c, prog); R.Add(c, "-8"); R.Add(c, "-a"); R.Add(c, "-PDF");
+    IF safe THEN R.Add(c, "-S") END;
+    R.Add(c, "-I"); R.Add(c, dir); AddOpts(c);
+    R.Add(c, "-o"); R.Add(c, "output.pdf"); R.Add(c, "input.lout");
+    R.AddText(c, " </dev/null >"); R.Add(c, log); R.AddText(c, " 2>&1");
+    IF R.Run(c) # 0 THEN
+      PdIO.ReadFile(log, t, len);
+      Failed(t, len)
+    END;
+    PdIO.ReadFile(log, t, len);
+    settled := Same(t, len, prev, plen);
+    prev := t; plen := len
+  UNTIL settled OR (n >= runs);
+  LoutMessages(t, len);
+  Deliver(pdf)
+END Lout;
+
 (* Runs the engine, --pdf-engine, on the source written to Source, and
    writes the PDF to the output; an engine that fails ends the program
    with its message and PDFError. *)
@@ -338,6 +482,7 @@ BEGIN
   IF ~R.Found(prog) THEN NotFound(prog) END;
   IF tex THEN ConTeXt(prog)
   ELSIF mom THEN Mom(prog)
+  ELSIF lout THEN Lout(prog)
   ELSE Roff(prog, base)
   END
 END Make;
@@ -354,5 +499,6 @@ BEGIN
 END CheckTerminal;
 
 BEGIN
-  tmp := ""; tex := FALSE; gropdf := FALSE; mom := FALSE; seen := NIL; images := 0
+  tmp := ""; tex := FALSE; gropdf := FALSE; mom := FALSE; lout := FALSE;
+  safe := TRUE; runs := LoutRuns; seen := NIL; images := 0
 END PdPdf.

@@ -1,0 +1,21 @@
+== messages.md -t lout -o messages.pdf --verbose
+== warnings
+podoc: [INFO] polout run 1
+podoc: [INFO] polout run 2
+podoc: [WARNING] input.lout:33:1: word "x" deleted (too wide for 1i paragraph)
+podoc: [WARNING] input.lout:34:1: paragraph deleted from here (too wide)
+podoc: [WARNING] input.lout:35:1: unknown or misspelt symbol @Foo replaced by space
+podoc: [WARNING] input.lout:36:1: @Graphic replacing with empty object
+podoc: [WARNING] input.lout:37:1: EPS file ignored (PDF)
+podoc: [WARNING] input.lout:38:1: page will overflow by 2.0c
+podoc: [WARNING] input.lout:39:1: character "x" in font Times Base so has no ink
+podoc: [INFO] input.lout:40:1: object too high for 9.0i space; @Scale inserted
+podoc: [INFO] input.lout:41:1: cannot open file "nosuch.lt"
+podoc: [INFO] input.lout:42:1: unresolved cross reference @PageOf { x }
+status 0
+== files
+./messages.pdf
+== messages.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 2: -8 -a -PDF -S -I WORK -o output.pdf input.lout

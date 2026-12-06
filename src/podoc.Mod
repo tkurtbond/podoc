@@ -256,8 +256,11 @@ BEGIN
     PdMom.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "lout" THEN
     PdLout.SetOptions(O.wrap = "preserve", O.toc, O.numberSections, O.topLevelDivision);
-    IF O.files = NIL THEN PdLoutFonts.SetFiles("-", O.output)
-    ELSE PdLoutFonts.SetFiles(O.files.name^, O.output)
+    (* the fonts' database beside the output, or under PDF the source
+       in the temporary directory (decision 116) *)
+    IF ~O.pdf THEN COPY(O.output, src) END;
+    IF O.files = NIL THEN PdLoutFonts.SetFiles("-", src)
+    ELSE PdLoutFonts.SetFiles(O.files.name^, src)
     END;
     IF O.wrap = "auto" THEN PdLout.SetWidth(O.columns) ELSE PdLout.SetWidth(0) END;
     PdLout.WriteDoc(Doc(text, len), tmpl)

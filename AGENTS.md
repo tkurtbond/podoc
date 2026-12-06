@@ -115,10 +115,11 @@ podoc's highlighting, aligned as `fixed`, and `lout-code: packages`)
 and 31.4 (`default.lout`, `documentclass` doc, report or book,
 `--top-level-division`, parts, leading text) and 31.5 (`mainfont`
 and `monofont` as font files, `PdLoutFonts`, its tests
-`tools/runfonts` with stand-in fonts from `tools/mktestfonts`) are
-done. Phase 32, `@Eq` blocks as images for the other formats
+`tools/runfonts` with stand-in fonts from `tools/mktestfonts`) and
+31.6 (`--pdf-engine=polout`, `PdPdf`; its tests `tools/runlout`,
+with a stand-in polout in `test/lout/bin`) are done. Phase 32, `@Eq` blocks as images for the other formats
 (`-F polout-eq`, decisions 94 to 97), is planned and not started.
-`--pdf-engine=polout` (31.6) is always `-8`; polout 0.3.0 or later,
+`--pdf-engine=polout` is always `-8`; polout 0.3.0 or later,
 `~/.local/bin`. Read
 `docs/research/polout-writer.md` first.
 See PLAN.md's State.
@@ -213,7 +214,10 @@ reinstall after upgrading poc.
   tests (`tools/runmermaid`, from `test/mermaid` against
   `test/mermaid-expected`), the pic tests (`tools/runpic`, from
   `test/pic` against `test/pic-expected`), and the font tests
-  (`tools/runfonts`, from `test/fonts` against `test/fonts-expected`), under both models.
+  (`tools/runfonts`, from `test/fonts` against `test/fonts-expected`),
+and the Lout PDF tests (`tools/runlout`, from `test/lout` against
+`test/lout-expected`, and with the real polout where it is
+installed), under both models.
   It must not need pandoc. Expected JSON
   is pandoc 3.10's (not yet re-checked against 3.14); the writers' expected files start as pandoc's
   `--wrap=none` output and may be replaced by podoc's equivalent

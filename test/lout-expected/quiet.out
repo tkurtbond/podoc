@@ -1,0 +1,8 @@
+== quiet.md -t lout -o quiet.pdf
+== warnings
+status 0
+== files
+./quiet.pdf
+== quiet.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout

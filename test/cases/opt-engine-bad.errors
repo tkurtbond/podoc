@@ -3,3 +3,4 @@ podoc: 	groff
 podoc: 	pdfroff
 podoc: 	context
 podoc: 	pdfmom
+podoc: 	polout

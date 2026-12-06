@@ -1,0 +1,148 @@
+#!/bin/sh
+# runlout PODOC OUTDIR
+#
+# Tests PDF output through polout (Phase 31.6, decisions 86 to 88). A
+# stand-in polout in test/lout/bin takes the real one's place, so the
+# results do not depend on what is installed: it prints the messages
+# the input's raw Lout asks for and writes a stand-in PDF that shows
+# each run's arguments. Copies test/lout to OUTDIR/<test>, runs PODOC
+# there, and compares its output, warnings and status, and the files
+# it made, with test/lout-expected/<test>.out, the copy's path replaced
+# by WORK. TMPDIR is OUTDIR/<test>/tmp, which must be empty afterwards.
+# Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
+# failed.
+#
+# Then, where the real polout and pdftotext are in the PATH, it makes a
+# PDF with polout from each case with Lout output (test/cases/*.lout),
+# and compares with test/lout-expected/real.out the warnings polout
+# gave and the words of the case's plain text that are not in the
+# PDF's text; skipped otherwise. (polout -p's text is not used: its
+# single run and character widths lose text the PDF has.)
+
+if [ $# -ne 2 ]; then
+  echo "usage: runlout PODOC OUTDIR" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+expected=$(pwd)/test/lout-expected
+stub=$(pwd)/test/lout/bin
+rm -rf "$outdir"
+mkdir -p "$outdir/bin" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+# the commands podoc's and the stand-in's shell commands need (printf
+# is not built into OpenBSD's sh)
+for c in mkdir rm cp cat head printf grep; do
+  p=$(command -v $c) || { echo "runlout: no $c" >&2; exit 2; }
+  ln -s "$p" "$outdir/bin/$c"
+done
+bin=$outdir/bin
+
+failed=0
+total=0
+
+# run NAME PATH ARGS...: runs podoc ARGS in OUTDIR/NAME, a fresh copy
+# of test/lout, with PATH, and compares the results
+run() {
+  name=$1; path=$2; shift 2
+  total=$((total + 1))
+  w=$outdir/$name
+  mkdir -p "$w/tmp" && cp test/lout/*.* "$w/" || exit 2
+  (cd "$w" && TMPDIR=$w/tmp PATH=$path "$podoc" "$@" > stdout 2> stderr
+   echo "status $?" > status)
+  {
+    echo "== $*"; cat "$w/stdout"
+    echo "== warnings"; cat "$w/stderr"
+    cat "$w/status"
+    echo "== files"
+    (cd "$w" && find . -type f ! -name '*.md' ! -name '*.png' ! -name '*.svg' \
+       ! -name '*.ttf' ! -name stdout ! -name stderr ! -name status \
+       ! -name result ! -name diff | sort)
+    for f in "$w"/*.pdf; do
+      [ -f "$f" ] || continue
+      echo "== ${f#$w/}"; cat "$f"
+    done
+  } | sed -e "s|$w/tmp/podoc[0-9]*-[0-9]*|TMP|g" -e "s|$w|WORK|g" > "$w/result"
+  if diff -u "$expected/$name.out" "$w/result" > "$w/diff"; then
+    echo "ok   - lout $name"
+  else
+    echo "FAIL - lout $name"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+}
+
+# runs until the messages settle: the note's reference is resolved in
+# run 2, and run 3 gives the same messages
+run doc "$stub:$bin" doc.md -t lout -o doc.pdf
+run verbose "$stub:$bin" doc.md -t lout -o doc.pdf --verbose
+# the engine names the writer; options are passed on
+run engine "$stub:$bin" doc.md --pdf-engine=polout --pdf-engine-opt=-r3 -o doc.pdf
+# a silent first run is the last
+run quiet "$stub:$bin" quiet.md -t lout -o quiet.pdf
+# at most four runs, or lout-runs
+run change "$stub:$bin" change.md -t lout -o change.pdf
+run runs-1 "$stub:$bin" change.md -t lout -o change.pdf -V lout-runs=1 --verbose
+run runs-6 "$stub:$bin" change.md -t lout -o change.pdf -M lout-runs=6
+run runs-bad "$stub:$bin" change.md -t lout -o change.pdf -V lout-runs=0
+run runs-word "$stub:$bin" change.md -t lout -o change.pdf -V lout-runs=two
+# the messages kept as warnings, and the others under --verbose
+run messages "$stub:$bin" messages.md -t lout -o messages.pdf
+run messages-verbose "$stub:$bin" messages.md -t lout -o messages.pdf --verbose
+# -S, unless lout-code is packages (decision 88)
+run packages "$stub:$bin" quiet.md -t lout -o quiet.pdf -V lout-code=packages
+# images copied to the temporary directory; an SVG, with no converter,
+# kept with a warning
+run images "$stub:$bin" images.md -t lout -o images.pdf
+# the fonts' database in the temporary directory (decision 116)
+run fonts "$stub:$bin" fonts.md -t lout -o fonts.pdf
+# polout fails, or is missing
+run fail "$stub:$bin" fail.md -t lout -o fail.pdf
+run missing "$bin" doc.md -t lout -o doc.pdf
+
+# Each case's Lout with the real polout
+have() { command -v "$1" > /dev/null 2>&1; }
+if have polout && have pdftotext; then
+  total=$((total + 1))
+  w=$outdir/real
+  mkdir -p "$w/tmp" || exit 2
+  podoc_real() { (cd test/cases && TMPDIR=$w/tmp "$podoc" "$@"); }
+  for f in test/cases/*.lout; do
+    n=${f#test/cases/}; n=${n%.lout}
+    [ -f "test/cases/$n.md" ] || continue
+    [ "$(cat "test/cases/$n.status" 2>/dev/null || echo 0)" = 0 ] || continue
+    a=$(cat "test/cases/$n.args" 2>/dev/null)
+    # shellcheck disable=SC2086
+    podoc_real "$n.md" -t lout $a -o "$w/$n.pdf" 2> "$w/$n.err" ||
+      echo "$n: status $?"
+    # polout's warnings, without their places
+    sed -n 's/^podoc: \[WARNING\] input\.lout:[0-9]*:[0-9]*: //p' "$w/$n.err" |
+      sort | uniq -c | sed "s/^ *\([0-9]*\) /$n: warning (\1): /"
+    # the words of the plain text that are not in the PDF's
+    # shellcheck disable=SC2086
+    podoc_real "$n.md" -t plain $a 2> /dev/null | sed 's/₂/2/g; s/²/2/g' |
+      tr -cs '[:alnum:]' '\n' | sort -u > "$w/words"
+    # with each word hyphenated at a line's end also joined
+    pdftotext -layout "$w/$n.pdf" - 2> /dev/null | awk '
+      { if (h != "") { l = $0; sub(/^ */, "", l); print h l; h = "" }
+        print
+        if ($0 ~ /[[:alpha:]]-$/) { h = $NF; sub(/-$/, "", h) } }' |
+      tr -cs '[:alnum:]' '\n' | sort -u > "$w/pdfwords"
+    x=$(comm -23 "$w/words" "$w/pdfwords" | tr '\n' ' ')
+    x=${x% }; [ -n "${x# }" ] && echo "$n: missing ${x# }"
+  done > "$w/result"
+  if [ -n "$(ls "$w/tmp")" ]; then echo "tmp not empty" >> "$w/result"; fi
+  if diff -u "$expected/real.out" "$w/result" > "$w/diff"; then
+    echo "ok   - lout real"
+  else
+    echo "FAIL - lout real"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+else
+  echo "skip - lout real: no polout or pdftotext"
+fi
+
+echo "$((total - failed)) of $total lout tests passed"
+[ $failed -eq 0 ]

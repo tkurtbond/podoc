@@ -2968,7 +2968,7 @@ runs under polout without unexpected messages.
   `tools/mktestfonts`, and, where polout is installed, a PDF that
   uses them (by hand: PDF through polout is 31.6's).
 
-### Phase 31.6: PDF through polout
+### Phase 31.6: PDF through polout [done]
 
 - **`PdPdf`**: `polout -8 -a -PDF -o output.pdf input.lout` in
   podoc's temporary directory, the document's images fetched into
@@ -2989,7 +2989,8 @@ runs under polout without unexpected messages.
   `-S` and its absence, a failure, polout missing. Where polout is
   installed, a check (skipped otherwise) that every case's Lout runs
   under `polout -8 -PDF` with only the messages expected, and that
-  its text survives (`polout -8 -p`).
+  its text survives (in the PDF's text, from pdftotext: `polout -8
+  -p`, a single run with character widths, loses text the PDF has).
 
 ### Phase 31.7: Documentation and other systems
 
@@ -5586,3 +5587,46 @@ sharing `PdDiagram`.
   embedded, and the page was looked at. Lout's Times gave
   Times-BoldItalic for `@BI`. With `mainfont: DejaVuSans.ttf` the
   task-list boxes ☐ and ☒ show (decision 106).
+- 2026-12-05: Phase 31.6 done. `-t lout -o x.pdf`, or
+  `--pdf-engine=polout`, runs `polout -8 -a -PDF [-S] -I <the
+  input's directory> [--pdf-engine-opt ...] -o output.pdf input.lout`
+  in podoc's temporary directory (`PdPdf`), with the fonts' database
+  written there too (decision 116), and images other than PNG and
+  JPEG converted to PNG (`PdImages.ConvertPng`); `-S` unless
+  `lout-code: packages`. It runs again while the messages differ
+  from the previous run's (before the first, none), at most 4 times
+  or `lout-runs` (1 to 99; anything else warned about and 4 used).
+  Tried with polout 0.3.0: a document with contents and a note took
+  3 runs (run 2's messages repeat in run 3, and the contents appear
+  in run 3); `lout-parts`' book gave messages in run 1, none in run
+  2, messages again in run 3, and none in run 4, so stopping at the
+  first silent run would stop too early. The last run's messages are
+  passed on: those that mean text was lost as warnings (" deleted
+  (", " deleted from here", "replaced by space", "replacing with
+  empty object", "EPS file ignored", "page will overflow", "so has
+  no ink"), the others under `--verbose` (among them "unresolved
+  cross reference", "@Scale inserted", "cannot open file"). polout's
+  status 1 gives "Error producing PDF.", its messages and status 43;
+  polout missing, status 47. The ": undefined symbol in database file
+  lout.li" message comes from a lout.li left by another document
+  with other packages (a doc's, read by a book): podoc's fresh
+  temporary directory cannot give it. Tests: `tools/runlout`, 16 with
+  a stand-in polout (`test/lout/bin/polout`) that prints the messages
+  the input's raw Lout asks for and records each run's arguments:
+  the runs settling, `--verbose`, `--pdf-engine=polout` with
+  `--pdf-engine-opt`, a silent first run, at most 4 runs,
+  `lout-runs` 1, 6, 0 and `two`, the messages kept and dropped, `-S`'s
+  absence with `lout-code: packages`, images, the fonts' database in
+  the temporary directory, a failure and polout missing; and one with
+  the real polout and pdftotext: every case with a `.lout` (status
+  0) made into a PDF, its polout warnings and the plain text's words
+  missing from the PDF's text compared with
+  `test/lout-expected/real.out`. Only `lists` (☐ and ☒ have no
+  glyph in Times, decision 106) and `lout-wide-table` (its narrow
+  columns' paragraphs deleted) give warnings; the words missing are
+  `lout-eq`'s equations' source, `lout-tables`' `{#tbl:aligned}`,
+  `lout-template`'s template text and the wide table's deleted
+  columns. `opt-engine-bad`'s list of engines now has polout. `make
+  test` passes under `-O2` and `-OC` on atla: 495 case tests, the
+  round trips, 13 image tests, 20 mermaid tests, 28 pic tests, 6
+  font tests and 17 Lout tests.

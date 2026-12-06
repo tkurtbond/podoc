@@ -1,0 +1,12 @@
+== change.md -t lout -o change.pdf -V lout-runs=two
+== warnings
+podoc: [WARNING] lout-runs: two is not a number of runs from 1 to 99; 4 is used
+status 0
+== files
+./change.pdf
+== change.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 2: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 3: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 4: -8 -a -PDF -S -I WORK -o output.pdf input.lout

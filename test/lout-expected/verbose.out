@@ -1,0 +1,14 @@
+== doc.md -t lout -o doc.pdf --verbose
+== warnings
+podoc: [INFO] polout run 1
+podoc: [INFO] polout run 2
+podoc: [INFO] polout run 3
+podoc: [WARNING] input.lout:41:1: word "Supercalifragilistic" deleted (too wide for 4.5i paragraph)
+status 0
+== files
+./doc.pdf
+== doc.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 2: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+run 3: -8 -a -PDF -S -I WORK -o output.pdf input.lout

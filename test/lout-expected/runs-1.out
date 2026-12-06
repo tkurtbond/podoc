@@ -1,0 +1,10 @@
+== change.md -t lout -o change.pdf -V lout-runs=1 --verbose
+== warnings
+podoc: [INFO] polout run 1
+podoc: [INFO] input.lout:33:1: unresolved cross reference @PageOf { a }
+status 0
+== files
+./change.pdf
+== change.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout

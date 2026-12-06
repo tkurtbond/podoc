@@ -1,0 +1,13 @@
+== images.md -t lout -o images.pdf
+== warnings
+podoc: [WARNING] Could not convert image TMP/img1.svg: check that rsvg-convert is in path.
+podoc: [WARNING] Could not fetch resource nosuch.png: replacing image with description
+status 0
+== files
+./images.pdf
+== images.pdf
+%PDF stand-in
+run 1: -8 -a -PDF -S -I WORK -o output.pdf input.lout
+{@IncludeGraphic "TMP/img0.png"}
+{@IncludeGraphic "TMP/img1.svg"}
+{@IncludeGraphic "TMP/img0.png"}
