@@ -1,0 +1,11 @@
+@PP
+A paragraph whose lines are broken
+here and here, with a hard
+@LLP
+break and @I { emphasis
+across } a line.
+@DP
+@RawLeftDisplay lines @Break {
+a line block
+kept as it is
+}

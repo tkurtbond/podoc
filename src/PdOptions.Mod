@@ -210,6 +210,7 @@ BEGIN
      OR (e = ".txt") THEN COPY("markdown", fmt)
   ELSIF e = ".markua" THEN COPY("markua", fmt)
   ELSIF e = ".mom" THEN COPY("mom", fmt) (* podoc's; pandoc has no mom *)
+  ELSIF e = ".lout" THEN COPY("lout", fmt) (* podoc's; pandoc has no lout *)
   ELSIF (e = ".ms") OR (e = ".roff") THEN COPY("ms", fmt)
   ELSIF e = ".muse" THEN COPY("muse", fmt)
   ELSIF e = ".native" THEN COPY("native", fmt)
@@ -570,6 +571,11 @@ PROCEDURE SetPdfEngine(VAR arg: ARRAY OF CHAR): BOOLEAN;
   VAR b: String;
 BEGIN
   BaseName(arg, b);
+  IF b = "lout" THEN
+    (* decision 79: C lout reads UTF-8 as Latin-1 *)
+    PdIO.Message("--pdf-engine=lout: lout reads UTF-8 input as Latin-1; use --pdf-engine=polout");
+    PdIO.Exit(PdIO.OptionError)
+  END;
   IF (b # "groff") & (b # "pdfroff") & (b # "context") & (b # "pdfmom") THEN
     PdIO.Message("Argument of --pdf-engine must be one of");
     PdIO.Message("	groff"); PdIO.Message("	pdfroff"); PdIO.Message("	context");
@@ -628,7 +634,7 @@ BEGIN
   parser.AddOption(ArgParser.MakeStringOption("r", "read",
     "The same as --from.", SetFrom));
   parser.AddOption(ArgParser.MakeStringOption("t", "to",
-    "The output format: html, html5, ms, mom, context, markdown, plain, json or pdf.", SetTo));
+    "The output format: html, html5, ms, mom, lout, context, markdown, plain, json or pdf.", SetTo));
   parser.AddOption(ArgParser.MakeStringOption("w", "write",
     "The same as --to.", SetTo));
   parser.AddOption(ArgParser.MakeStringOption("o", "output",
@@ -977,7 +983,8 @@ BEGIN
   COPY(to, filterFormat);
   IF to = "html5" THEN to := "html" END;
   IF (to # "source") & (to # "json") & (to # "html") & (to # "ms")
-     & (to # "mom") & (to # "context") & (to # "markdown") & (to # "plain") THEN
+     & (to # "mom") & (to # "lout") & (to # "context") & (to # "markdown")
+     & (to # "plain") THEN
     PdIO.Message3("Unknown output format '", to, "'");
     PdIO.Exit(PdIO.UnknownWriter)
   END;

@@ -1,0 +1,13 @@
+@PP
+Text t s a n p bi r g b f c ap none two @I { em }.
+@DP @RawLeftDisplay @Box {
+Boxed n.
+@DP @RawLeftDisplay @OneRow {
+Kept inside.
+}
+}
+@DP @RawLeftDisplay @OneRow {
+Kept.
+}
+@PP
+r2

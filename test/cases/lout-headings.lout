@@ -1,0 +1,81 @@
+@BeginSections
+@Section
+@Title { One }
+@Tag { "first" }
+@Begin
+@PP
+Text in one, see {"two" @CrossLink { two }} and {"deep" @CrossLink { the
+deep one }}.
+@BeginSubSections
+@SubSection
+@Title { One.one }
+@Tag { "one.one" }
+@Begin
+@BeginSubSubSections
+@SubSubSection
+@Title { One.one.one }
+@Tag { "one.one.one" }
+@Begin
+@DP
+@BI { Four } @PageMark { "deep" }
+@PP
+@FootNote {
+A note in a heading.
+}Text after four.
+@DP
+@B { Five } @PageMark { "five" }
+@DP
+@I { Six } @PageMark { "six" }
+@PP
+Text after six.
+@End @SubSubSection
+@EndSubSubSections
+@End @SubSection
+@EndSubSections
+@End @Section
+@Section
+@Title { Two }
+@Tag { "two" }
+@BypassNumber {}
+@Begin
+@BeginSubSections
+@SubSection
+@Title { Two.one }
+@Tag { "two.onet" }
+@Begin
+@BeginSubSubSections
+@SubSubSection
+@Title { Two.one.one }
+@Tag { "two.one.one" }
+@Begin
+@PP
+@FootNote {
+A note in a section’s title.
+}@PageMark { "div-id" }In a div with an id.
+@BulletList
+@ListItem { item }
+@RawEndList
+@End @SubSubSection
+@EndSubSubSections
+@End @SubSection
+@SubSection
+@Title { In a div }
+@Tag { "in-a-div" }
+@Begin
+@PP
+@PageMark { "after" }Last.
+@BeginSubSubSections
+@SubSubSection
+@Title { Level three after two }
+@Tag { "level-three-after-two" }
+@BypassNumber {}
+@Begin
+@DP
+@BI { Four after an unnumbered three }
+@PageMark { "four-after-an-unnumbered-three" }
+@End @SubSubSection
+@EndSubSubSections
+@End @SubSection
+@EndSubSections
+@End @Section
+@EndSections

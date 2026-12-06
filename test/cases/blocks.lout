@@ -1,0 +1,58 @@
+@BeginSections
+@Section
+@Title { A heading }
+@Tag { "a-heading" }
+@Begin
+@PP
+Some text here over two lines.
+@BeginSubSections
+@SubSection
+@Title { Another heading }
+@Tag { "own" }
+@Begin
+@End @SubSection
+@EndSubSections
+@End @Section
+@Section
+@Title { A heading }
+@Tag { "a-heading-1" }
+@Begin
+@BeginSubSections
+@SubSection
+@Title { A heading }
+@Tag { "a-heading-2" }
+@Begin
+@DP
+@RawIndentedDisplay @F lines @Break {
+indented code
+  more
+
+after blank
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+main = print 1
+}
+@PageMark { "c" }
+@DP
+@RawIndentedDisplay @F lines @Break {
+x = 1
+}
+@DP
+@RawQuotedDisplay { A quote continued lazily and more
+@PP
+second para }
+@DP
+@RawLeftDisplay lines @Break {
+line one
+   indented line
+continued here
+}
+@DP
+@FullWidthRule
+@PP
+plain para
+@End @SubSection
+@EndSubSections
+@End @Section
+@EndSections

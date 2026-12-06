@@ -1,0 +1,13 @@
+@PP
+@I { emph } @B { strong } @B { @I { both } } @I { u } @B { uu } strike
+H{} @Sub { 2 }O x{} @Sup { 2 } @F { code } “double” and ‘single’ quotes
+– dashes — and… ellipses, it’s. $x + y$ and "$$\\int" f$$ and $5 and
+*not* and a
+@LLP
+hard break, raw html, and . @F { a {@Char grave} b } and and
+@S { smallcaps } and an emoji-free line with intraword_under_scores and
+3{}@I { 4 }5.
+@BulletList
+@ListItem {  }
+@ListItem { item after an empty one }
+@RawEndList

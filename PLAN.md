@@ -760,6 +760,32 @@ Made by the user on 2026-11-20, on the questions of §15.
 97. **Blocks only, at first** (2026-12-05). Inline `@Eq` (inline code
     with `{.eq}`) goes to "Later": as an image in another format it
     would sit on the baseline and look wrong.
+98. **Strikeout as plain text in Lout** (2026-12-05), as Lout has no
+    strikeout.
+99. **`LineBreak` as `@LLP`** in Lout (2026-12-05).
+100. **Unnumbered sections with `@BypassNumber {}`** (2026-12-05),
+     though their subsections then number from "1." rather than
+     "N.1".
+101. **Held notes and ids go to the next paragraph** (2026-12-05):
+     a note or id before a display waits for the next paragraph, even
+     one in the next section.
+102. **Raw displays and lists, so gaps are not doubled** (2026-12-05).
+     Displays are Lout's raw forms after `@DP`, lists end with
+     `@RawEndList` (and start raw when first in a container), and the
+     next `@PP` gives the gap; so adjacent lists show no extra gap.
+103. **No-break spaces as `~`** (2026-12-05): `{}~` when not after a
+     word, a space in a line block, as Times Base has no U+00A0.
+104. **Tables and images wait for Phase 31.2** (2026-12-05): until
+     then a table is left out with a warning, and an image is its
+     description, so a figure's caption shows twice.
+105. **The general filter in Lout** (2026-12-05): `box` shrinks to its
+     content, not the full width; its Span classes report
+     "unimplemented" for lout, as for an unknown format.
+106. **Task-list boxes are a font matter** (2026-12-05): ☐ and ☒
+     (U+2610, U+2612) are missing from Times; left to Phase 31.5's
+     fonts.
+107. **Footnotes need three polout runs** (2026-12-05), which decision
+     87's runs until the messages settle must allow for in Phase 31.5.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2775,7 +2801,7 @@ is no oracle: the case tests hold podoc's own output, checked by hand
 when made, and a check, where polout is installed, that the output
 runs under polout without unexpected messages.
 
-### Phase 31.1: Blocks and inlines
+### Phase 31.1: Blocks and inlines [done]
 
 - **`PdOptions`**: `-t lout`, `.lout` for `-o`; `--pdf-engine=lout`
   refused with status 6 (decision 79).
@@ -5336,3 +5362,25 @@ sharing `PdDiagram`.
   31 points), which `pdftocairo` makes into a clean SVG and PNG; a
   lone `@Eq` with only `bsf`'s setup fails ("initial font must have
   family, face and size").
+- 2026-12-05: Phase 31.1 done. `PdLout` writes `-t lout` (no
+  template until 31.4, so `-s -t lout` ends with status 97);
+  `PdOptions` takes `.lout` for `-o` and refuses
+  `--pdf-engine=lout` with status 6; the general filter's `box` and
+  `keep` are `@DP @RawLeftDisplay @Box` and `@OneRow` for lout, and
+  its `for-format` knows lout. Displays are written raw
+  (`@RawIndentedDisplay`, `@RawLeftDisplay`, `@RawQuotedDisplay`)
+  after `@DP`, and lists end with `@RawEndList` (and start raw when
+  first in a container), so that no gap is doubled by the next
+  `@PP`; a no-break space is `~` (`{}~` when not after a word, a
+  space in a line block), as Times Base has no U+00A0; ids and links
+  are quoted tags, `@PageMark` and `@CrossLink`. Tables (warned
+  about) and images (their description) wait for 31.2. `make test`
+  passes under `-O2` and `-OC` on atla: 463 case tests (new: the
+  `.lout` of inlines, blocks, lists, links and edges, and
+  lout-words, lout-headings, lout-blocks, lout-wrap and
+  filter-general-lout), the round trips, 10 image tests, 20 mermaid
+  tests and 28 pic tests. Every `.lout` case was set by polout 0.3.0
+  (`-8 -PDF`, three runs, inside `@Doc @Text`) and looked at: no
+  warnings except the task-list boxes (U+2610, U+2612), which Times
+  lacks (fonts are 31.5's). The user accepted
+  the writer's choices as decisions 98 to 107.

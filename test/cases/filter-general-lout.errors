@@ -1,0 +1,23 @@
+Format "lout" name, money, room unimplemented.
+Format "lout" title-ref unimplemented.
+Format "lout" skill, att, spell, power, edge unimplemented.
+Format "lout" skill, att, spell, power, edge unimplemented.
+Format "lout" name, money, room unimplemented.
+Format "lout" name, money, room unimplemented.
+Format "lout" bi unimplemented.
+Format "lout" red unimplemented.
+Format "lout" green unimplemented.
+Format "lout" blue unimplemented.
+Format "lout" file unimplemented.
+Format "lout" file unimplemented.
+Format "lout" file unimplemented.
+Format "lout" name, money, room unimplemented.
+Format "lout" name, money, room unimplemented.
+Format "lout" name, money, room unimplemented.
+Format "lout" name, money, room unimplemented.
+Format "lout" skill, att, spell, power, edge unimplemented.
+Format "lout" red unimplemented.
+Something is missing here in format "lout".
+Something is missing here in format "lout".
+Something is missing here in format "lout".
+podoc: [WARNING] lout: tables are not written yet (Phase 31.2); left out

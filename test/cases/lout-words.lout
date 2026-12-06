@@ -1,0 +1,20 @@
+@PP
+Plain words: def named import export body macro into begin end left
+right precedence.
+@PP
+Specials: a”b "#hash" "a&b" "a/b" "@at" "a\\b" "x^y" "{brace}" "a|b"
+"~tilde," and dashes a–b, a—b and a-b-c.
+@PP
+Quotes: it’s ‘single’ and @F { {@Char grave}back{@Char grave} } and
+a{@Char grave}b, “double” and ‘twice’’.
+@PP
+No-break spaces: 10~km, a~{}~b, and~{}~{}~three.
+@PP
+Symbols after words: H{} @Sub { 2 }O, x{} @Sup { 2 }, a{}@I { b }c,
+a{}@B { b }c, seest, and x{}@FootNote {
+A note’s text, with “quotes” and "@at."
+}.
+@PP
+Code:
+@F { "a{b}c" "\"q\"" "\\" "@x" {@Char quotesingle}y{@Char quotesingle} }
+and @F { {@Char grave} }.

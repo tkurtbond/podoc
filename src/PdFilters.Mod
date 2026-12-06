@@ -232,6 +232,7 @@ BEGIN
         RETURN Around(w, ".sp 0.2v|.B1", ".sp 0.2v|.B2|.sp 0.2v", b)
       ELSIF w.format = "mom" THEN
         RETURN Around(w, ".BOX OUTLINED black INSET 4p", ".BOX OFF", b)
+      ELSIF w.format = "lout" THEN RETURN Around(w, "@DP @RawLeftDisplay @Box {", "}", b)
       ELSIF w.format = "context" THEN
         RETURN Around(w,
           "\startframedtext[width=broad,rulethickness=0.75pt,offset=3pt,aligned=yes]",
@@ -242,6 +243,7 @@ BEGIN
     ELSIF A.HasClass(a, "keep") THEN
       IF w.format = "ms" THEN RETURN Around(w, ".KS|", ".KE|", b)
       ELSIF w.format = "mom" THEN RETURN Around(w, ".FLOAT FORCE", ".FLOAT OFF", b)
+      ELSIF w.format = "lout" THEN RETURN Around(w, "@DP @RawLeftDisplay @OneRow {", "}", b)
       END
     END
   ELSIF (b.kind = A.Table) & (w.format = "ms") THEN
@@ -357,7 +359,7 @@ BEGIN
 END Inline;
 
 (* general.lua, for the writer format, as Lua's FORMAT names it (html,
-   html5, ms, mom, context, json, markdown): Divs of class for-format that do not have
+   html5, ms, mom, lout, context, json, markdown): Divs of class for-format that do not have
    the format as a class are removed, Divs of class box and keep and
    Tables are put between raw blocks, and Spans of the classes
    general.lua knows have their content put between raw inlines, as

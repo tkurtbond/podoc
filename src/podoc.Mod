@@ -22,7 +22,7 @@ MODULE podoc;
    megabytes PODOC_HEAP_LIMIT gives. *)
 
 IMPORT SYSTEM, GarbageCollectedHeap, Platform, PdIO, PdSource, A := PdAst, PdMarkdown, PdRst, PdOrg, PdJson,
-  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdConTeXt, PdMdWriter,
+  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdLout, PdConTeXt, PdMdWriter,
   PdInclude, PdFilters, PdMermaid, PdPic, PdPdf, PdImages, O := PdOptions, Sh := PdShared, PdCodeAlign, PdKeywords;
 
 CONST
@@ -200,6 +200,7 @@ BEGIN
   ELSIF O.standalone & (to = "html") THEN C.GetDefault("html5", tmpl)
   ELSIF O.standalone & (to = "ms") THEN C.GetDefault("ms", tmpl)
   ELSIF O.standalone & (to = "mom") THEN C.GetDefault("mom", tmpl)
+  ELSIF O.standalone & (to = "lout") THEN C.GetDefault("lout", tmpl)
   ELSIF O.standalone & (to = "context") THEN C.GetDefault("context", tmpl)
   ELSIF O.standalone & (to = "markdown") THEN C.GetDefault("markdown", tmpl)
   ELSIF O.standalone & (to = "plain") THEN C.GetDefault("plain", tmpl)
@@ -251,6 +252,10 @@ BEGIN
     PdMom.SetOutput(O.output);
     IF O.wrap = "auto" THEN PdMom.SetWidth(O.columns) ELSE PdMom.SetWidth(0) END;
     PdMom.WriteDoc(Doc(text, len), tmpl)
+  ELSIF to = "lout" THEN
+    PdLout.SetOptions(O.wrap = "preserve");
+    IF O.wrap = "auto" THEN PdLout.SetWidth(O.columns) ELSE PdLout.SetWidth(0) END;
+    PdLout.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "context" THEN
     PdConTeXt.SetOptions(O.numberSections, O.wrap = "preserve", O.toc, O.tocDepth);
     IF O.wrap = "auto" THEN PdConTeXt.SetWidth(O.columns) ELSE PdConTeXt.SetWidth(0) END;
