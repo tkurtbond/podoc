@@ -2,7 +2,7 @@ lists: warning (1): character U+2610 replaced by space (no code for it in font T
 lists: warning (1): character U+2612 replaced by space (no code for it in font Times Base)
 lout-eq: missing over sub sup
 lout-tables: missing aligned tbl
-lout-template: missing A Begin Display doc Doc End Heading numbered SysInclude template user
+lout-template: missing A Begin Display Doc End Heading SysInclude doc numbered template user
 lout-wide-table: warning (14): paragraph deleted (assigned width 0.106c is too narrow)
 lout-wide-table: warning (9): paragraph deleted (assigned width 0.146c is too narrow)
 lout-wide-table: warning (6): paragraph deleted (assigned width 0.190c is too narrow)

@@ -519,6 +519,16 @@ template, `data/templates/default.lout`, podoc's own, includes.
   (decision 117). A file is looked for in the current and the input's
   directories and the usual font directories; one not found is warned
   about and Lout's Times or Courier kept (decision 118).
+- PDF is made with `--pdf-engine=polout`, which `-t lout` implies
+  (decisions 86 to 88); `--pdf-engine=lout` is refused with status 6,
+  as C Lout reads UTF-8 as Latin-1 (decision 79). polout runs in
+  podoc's temporary directory with `-8 -a -PDF -S` (no `-S` with
+  `lout-code: packages`) and `-I` the input's directory, again while
+  its messages change, at most four times or `lout-runs`. Of its
+  messages after the last run, those that mean text was lost are
+  warnings, the others shown only with `--verbose`; they name the
+  source as `input.lout`. With `-s`, the fonts' database is written
+  to the temporary directory, not beside the output.
 
 ## The ConTeXt writer
 

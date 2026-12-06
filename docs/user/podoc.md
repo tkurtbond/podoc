@@ -4,9 +4,9 @@ podoc is a small subset of [pandoc](https://pandoc.org) 3.10, written
 in Oberon-2 and built with the Peaseblossom Oberon Compiler (`poc`).
 It reads pandoc markdown with YAML metadata, reStructuredText and
 Emacs Org mode. It writes HTML, groff
-`ms`, ConTeXt, markdown, plain text and pandoc's JSON, and groff `mom`,
-which pandoc does not, and it makes PDF with `pdfroff`, `groff`,
-ConTeXt or `pdfmom`. It is for systems where pandoc is too
+`ms`, ConTeXt, markdown, plain text and pandoc's JSON, and groff `mom`
+and Lout, which pandoc does not, and it makes PDF with `pdfroff`,
+`groff`, ConTeXt, `pdfmom` or polout. It is for systems where pandoc is too
 big to install or will not build, and it runs only the parts of pandoc
 that a set of writing builds use. Where it does those things, its
 output is pandoc's, or equivalent to it. Where it knowingly differs,
@@ -37,6 +37,9 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
   - for `context`: ConTeXt LMTX;
   - for `mom`: groff 1.23 or later, with `pdfmom`, and `pdfinfo`
     (poppler) for the sizes of images that give none (see "mom");
+  - for `lout`: polout 0.3.0 or later (an older polout lacks straight
+    quotes, the book's four levels of sections, and sets the rest of
+    the document aside after an object too high for a page);
   - for SVG images in ConTeXt: `rsvg-convert` (optional).
 - For images in ms output (see "Images in ms"), optionally:
   `rsvg-convert` for SVG, and `img2pdf` or ImageMagick (`magick`, or
@@ -45,6 +48,9 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
   `rsvg-convert` for.
 - For EPS and PostScript images in PDF made with `groff`, and in mom
   output: Ghostscript (`gs`), optionally.
+- For images in Lout output other than PNG, JPEG and EPS, optionally:
+  `rsvg-convert` and `pdftocairo` (poppler) for SVG, `pdftocairo` for
+  PDF, and ImageMagick for other bitmaps (see "Lout").
 - For pic diagrams in HTML (`-F mppic`), optionally: groff, with
   `gropdf`, Ghostscript (`gs`) and `pdftocairo` (poppler).
 
@@ -74,7 +80,7 @@ when no files are named. `podoc --help` lists the options:
 | Option | Meaning |
 |---|---|
 | `-f`, `-r`, `--from`, `--read` | the input format: `markdown`, `rst` or `org` |
-| `-t`, `-w`, `--to`, `--write` | `html` (`html5`), `ms`, `mom`, `context`, `markdown`, `plain`, `json` or `pdf`; `plain+gutenberg` for Project Gutenberg's conventions |
+| `-t`, `-w`, `--to`, `--write` | `html` (`html5`), `ms`, `mom`, `lout`, `context`, `markdown`, `plain`, `json` or `pdf`; `plain+gutenberg` for Project Gutenberg's conventions |
 | `-o FILE` | the output file; with no `-t`, its extension names the format |
 | `-s`, `--standalone` | a whole document, through a template |
 | `--template FILE` | the template (implies `-s`) |
@@ -82,6 +88,7 @@ when no files are named. `podoc --help` lists the options:
 | `-M KEY[=VALUE]`, `--metadata-file FILE` | metadata |
 | `-H`, `-B`, `-A FILE` | text for the header, before the body, after the body |
 | `--toc`, `--toc-depth N`, `-N` | a table of contents; numbered sections |
+| `--top-level-division default\|section\|chapter\|part` | what a level-1 heading is, for `lout` (see "Lout") |
 | `-c URL`, `--id-prefix STRING` | a style sheet and an identifier prefix, for HTML |
 | `--pdf-engine PROGRAM`, `--pdf-engine-opt STRING` | how PDF is made |
 | `--extract-media DIR` | copy the local images into `DIR` and refer to the copies |
@@ -92,15 +99,16 @@ when no files are named. `podoc --help` lists the options:
 | `--wrap auto\|none\|preserve` | wrapping: for `plain`, `markdown`, `ms` and `context`, `auto` (the default) wraps at `--columns`; HTML is not wrapped |
 | `--columns N` | the line length, 72 by default; it also sets table column widths, as in pandoc |
 | `--tab-stop N`, `-p` | tabs |
-| `--verbose` | informative messages: for `rst`, pandoc's `[INFO]` lines for what the reader skips |
+| `--verbose` | informative messages: for `rst`, pandoc's `[INFO]` lines for what the reader skips; for polout, its runs and all its messages |
 | `--unknown warn\|error` | for `rst`, report unknown directives and roles, and options the reader skips; for `org`, unknown keywords, blocks and macros, and LaTeX commands kept raw; as warnings, or stop at the first with status 64 (podoc's own) |
 
 The formats are inferred from the file names as pandoc infers them:
 `-o book.html` writes HTML, and `-o book.pdf` makes PDF. For PDF,
 `--pdf-engine` chooses the engine (`pdfroff` or `groff`, which take
-ms, `context`, or `pdfmom`, which takes mom), and the engine implies
-the writer; `-t ms` alone uses `groff`, as pandoc does, `-t context`
-alone uses `context`, and `-t mom` alone uses `pdfmom`.
+ms, `context`, `pdfmom`, which takes mom, or `polout`, which takes
+Lout), and the engine implies the writer; `-t ms` alone uses `groff`,
+as pandoc does, `-t context` alone uses `context`, `-t mom` alone
+uses `pdfmom`, and `-t lout` alone uses `polout`.
 PDF needs one of these. pandoc's default, LaTeX, is not available.
 
 ### Memory
@@ -121,6 +129,7 @@ can run for minutes before it stops.
     podoc -t ms --pdf-engine=pdfroff -V papersize=letter -o book.pdf book.md
     podoc -t context --pdf-engine=context -o book.pdf book.md
     podoc -t mom --toc -V papersize=a4 -o book.pdf book.md
+    podoc -t lout --toc -V documentclass=book -o book.pdf book.md
     podoc -F pandoc-include -L subs.lua \
       --metadata-file=substitutions.yaml -o whole.md -t markdown book.md
 
@@ -620,21 +629,139 @@ lack; tell groff where Symbola is with `--pdf-engine-opt`:
     podoc -t mom --template=statement.mom --toc \
       --pdf-engine-opt=-F/usr/local/share/groff/site-font -o book.pdf book.rst
 
+## Lout
+
+`-t lout`, or `-o book.lout`, writes Lout, for Lout 3.40 and
+[polout](https://github.com/tkurtbond/polout), the Oberon port of
+Lout; pandoc has no Lout writer. polout makes the PDF:
+
+    podoc -t lout -s --toc -o book.lout book.md
+    polout -8 -PDF -o book.pdf book.lout   # two or three times
+    podoc -t lout --toc -o book.pdf book.md
+
+Run polout with `-8`, since podoc writes UTF-8; C Lout reads its input
+as Latin-1, and `--pdf-engine=lout` is refused for that reason. Run it
+in the output's directory, as converted images' paths are relative to
+it.
+
+- `documentclass` (a variable or metadata) chooses Lout's format: a
+  doc (the default), a `report` or a `book`. A book's level-1
+  headings are chapters, holding four levels of sections; the
+  classes `preface`, `introduction` and `appendix` on one make it
+  Lout's `@Preface`, `@Introduction` or `@Appendix`. In a doc or a
+  report, sections hold three levels. Deeper headings are display
+  headings: bold italic, bold, italic, then small caps.
+- `--top-level-division=part` makes a book's level-1 headings parts:
+  each part's title and text go on the chapter that follows. The
+  default, `chapter` for a book and `section` otherwise, is the only
+  other choice a format takes; another is warned about.
+- The text before the first heading is a book's introduction (or
+  with `lout-leading: preface` its preface), and a report's abstract.
+- Headings are numbered only with `-N`, and `--toc` puts the contents
+  where Lout's format puts them.
+- Notes are footnotes. Raw blocks and inlines for `lout` are passed
+  through as they are; other raw formats are dropped.
+- Tables are `@Tbl`, at most 26 columns (those after the 26th are left
+  out, with a warning), each as wide as its contents.
+- Images are `@IncludeGraphic`, at their natural size or an absolute
+  `width`. polout shows PNG, JPEG and EPS; other local images are
+  converted to PNG (SVG through `rsvg-convert` and `pdftocairo`, PDF
+  through `pdftocairo`, at 192 dpi;
+  others through ImageMagick), in `out-media/` beside `out.lout`, in
+  `DIR` with `--extract-media=DIR`, or for PDF in the temporary
+  directory.
+- A figure of one image is centred, with its caption below it; with
+  `lout-figure-location` set to one of `@Figure`'s locations
+  (`PageTop`, `Display`, ...), it is a numbered, floating `@Figure`.
+- A code block of the class `eq` holds Lout's `@Eq` notation, set as
+  a centred equation. TeX math is written as its TeX.
+- Code is highlighted as "Code highlighting" says, or with
+  `lout-code: packages` by Lout's own program packages.
+- `mainfont` and `monofont` name font files (`.otf` or `.ttf`), not
+  font names: see below.
+
+The default template, `data/templates/default.lout` in podoc's
+source, takes these variables:
+
+| Variable | Gives |
+|---|---|
+| `title`, `subtitle`, `author`, `date` | the title; a report's `@DateLine`, a book's `@Edition` |
+| `abstract` | a doc's or a report's abstract |
+| `institute` | a report's `@Institution` |
+| `edition`, `publisher` | a book's `@Edition` and `@Publisher` |
+| `documentclass` | `doc`, `report` or `book` |
+| `lang` | `@InitialLanguage`, from a BCP 47 tag (`en-GB`, `de`) |
+| `papersize` | `@PageType`: `Letter`, `A4`, ... in any case |
+| `fontsize` | the font size (`11pt`) |
+| `mainfont`, `monofont` | the text's and code's fonts, as files |
+| `mainfontoptions`, `monofontoptions` | their faces: `BoldFont=`, `ItalicFont=`, `BoldItalicFont=` |
+| `toc`, `numbersections` | as `--toc` and `-N` |
+| `lout-coversheet` | a report's cover sheet |
+| `header-includes`, `include-before`, `include-after` | as in pandoc's templates |
+
+podoc's settings for Lout, as variables or metadata (a variable
+first):
+
+| Setting | Gives |
+|---|---|
+| `lout-code` | `packages`: code in Lout's program packages, which polout runs only without `-S` |
+| `lout-figure-location` | figures as `@Figure`s at this location |
+| `lout-leading` | `preface`: a book's leading text is its preface |
+| `lout-runs` | the most polout runs for PDF, 1 to 99 (4 by default) |
+
+### Fonts
+
+`mainfont` and `monofont` name OpenType or TrueType font files. podoc
+looks for each in the current directory, the input's directory and
+the usual font directories (`~/.fonts`, `~/.local/share/fonts`,
+`/usr/share/fonts`, `/usr/local/share/fonts`, ...), reads its
+PostScript name, and writes Lout's font definitions for it to
+`book-fonts.ld` beside `book.lout`, which the template reads. Its
+bold, italic and bold italic faces come from `mainfontoptions` or
+`monofontoptions`, or else from the file's name (`Font-Regular.ttf`
+giving `Font-Bold.ttf`, `Font-Italic.ttf` or `Font-Oblique.ttf`, and
+`Font-BoldItalic.ttf`); a face not found is the regular one, with a
+warning. A font not found is warned about, and Lout's Times or Courier
+kept.
+
+    podoc -t lout -V mainfont=NotoSerif-Regular.ttf \
+      -V monofont=DejaVuSansMono.ttf -o book.pdf book.md
+
+### PDF through polout
+
+For PDF, podoc runs `polout -8 -a -PDF -S -I DIR` in its temporary
+directory, with `DIR` the input's directory, for `@Include` and
+`@IncludeGraphic` paths relative to it. `-S`, polout's safe mode,
+which lets no filter run, is left out with `lout-code: packages`.
+Lout resolves cross references and the contents over several runs:
+podoc runs polout again while its messages change, at most four
+times, or `lout-runs` times.
+
+polout's messages after the last run name the source as `input.lout`,
+the file in the temporary directory. Those that mean text was lost
+(a word or paragraph deleted, a character with no glyph replaced by a
+space, an EPS file ignored, a page overflowing) are passed on as
+warnings; the others, such as unresolved cross references, only with
+`--verbose`. To see a message's place in the source, write it with
+`-t lout -s -o book.lout` and run polout on that.
+
 ## PDF output
 
-podoc writes the ms, mom or ConTeXt source into a temporary directory under
+podoc writes the ms, mom, Lout or ConTeXt source into a temporary directory under
 `TMPDIR` (or `/tmp`) and runs the engine there, with pandoc's
 arguments.
 
 - `-V papersize=a4` (or `letter`, and so on) sets the paper size for
   ms; add an `l` (`a4l`) for landscape. For mom the template sets it.
 - For mom, podoc runs `pdfmom -t -k -KUTF-8` on the source's path.
+- For Lout, podoc runs polout as "PDF through polout" says.
 - `--pdf-engine-opt` passes an option to the engine.
 - An image that cannot be found is replaced by its description, with a
   warning. Images are copied into the temporary directory. For
   ConTeXt, SVG images are converted to PDF with `rsvg-convert`; for
   ms, every image groff cannot show is converted to PDF (see "Images
-  in ms").
+  in ms"); for Lout, every image polout cannot show is converted to
+  PNG.
 - When the engine fails, podoc shows its output, or for ConTeXt the
   first `tex error` line of its log, and ends with status 43.
 

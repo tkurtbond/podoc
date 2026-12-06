@@ -118,18 +118,19 @@ if have polout && have pdftotext; then
       echo "$n: status $?"
     # polout's warnings, without their places
     sed -n 's/^podoc: \[WARNING\] input\.lout:[0-9]*:[0-9]*: //p' "$w/$n.err" |
-      sort | uniq -c | sed "s/^ *\([0-9]*\) /$n: warning (\1): /"
-    # the words of the plain text that are not in the PDF's
+      LC_ALL=C sort | uniq -c | sed "s/^ *\([0-9]*\) /$n: warning (\1): /"
+    # the words of the plain text that are not in the PDF's, sorted
+    # bytewise, as sort's order depends on the locale
     # shellcheck disable=SC2086
     podoc_real "$n.md" -t plain $a 2> /dev/null | sed 's/₂/2/g; s/²/2/g' |
-      tr -cs '[:alnum:]' '\n' | sort -u > "$w/words"
+      tr -cs '[:alnum:]' '\n' | LC_ALL=C sort -u > "$w/words"
     # with each word hyphenated at a line's end also joined
     pdftotext -layout "$w/$n.pdf" - 2> /dev/null | awk '
       { if (h != "") { l = $0; sub(/^ */, "", l); print h l; h = "" }
         print
         if ($0 ~ /[[:alpha:]]-$/) { h = $NF; sub(/-$/, "", h) } }' |
-      tr -cs '[:alnum:]' '\n' | sort -u > "$w/pdfwords"
-    x=$(comm -23 "$w/words" "$w/pdfwords" | tr '\n' ' ')
+      tr -cs '[:alnum:]' '\n' | LC_ALL=C sort -u > "$w/pdfwords"
+    x=$(LC_ALL=C comm -23 "$w/words" "$w/pdfwords" | tr '\n' ' ')
     x=${x% }; [ -n "${x# }" ] && echo "$n: missing ${x# }"
   done > "$w/result"
   if [ -n "$(ls "$w/tmp")" ]; then echo "tmp not empty" >> "$w/result"; fi

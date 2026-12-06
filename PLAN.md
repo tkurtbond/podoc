@@ -2992,7 +2992,7 @@ runs under polout without unexpected messages.
   its text survives (in the PDF's text, from pdftotext: `polout -8
   -p`, a single run with character widths, loses text the PDF has).
 
-### Phase 31.7: Documentation and other systems
+### Phase 31.7: Documentation and other systems [done]
 
 - docs/user/podoc.md: a "Lout" section (the formats, the settings
   `lout-code`, `lout-figure-location`, `lout-leading` and
@@ -5630,3 +5630,28 @@ sharing `PdDiagram`.
   test` passes under `-O2` and `-OC` on atla: 495 case tests, the
   round trips, 13 image tests, 20 mermaid tests, 28 pic tests, 6
   font tests and 17 Lout tests.
+- 2026-12-05: Phase 31.7 done, and with it Phase 31.
+  docs/user/podoc.md has a "Lout" section (the formats and headings,
+  parts, leading text, tables, images, figures, `eq` blocks, code, the
+  template's variables, the settings `lout-code`,
+  `lout-figure-location`, `lout-leading` and `lout-runs`, fonts, and
+  PDF through polout with its messages), polout 0.3.0 or later in the
+  requirements, `-t lout` and `--top-level-division` among the
+  options, and `--extract-media`'s place for converted images checked
+  by running podoc. docs/user/differences.md gains PDF through polout.
+  AGENTS.md's reference table names polout. The real check in
+  `tools/runlout` now sorts and compares its words in the C locale:
+  FreeBSD's collation ordered `doc` and `Doc` differently from
+  Fedora's, the only difference it found; `test/lout-expected/real.out`
+  is updated to match. `make test` passed on atla under `-O2` and
+  `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic, 6
+  font and 17 Lout tests, the real check with polout 0.3.0 among
+  them), and on the six BSD VMs, from a tar of the working tree:
+  alerik, rackhir, artos, yishana, jherek and cymoril, each 495 cases,
+  23 round trips, 20 mermaid, 27 pic, 6 font and 16 Lout tests (the
+  real check skipped: no polout), with 11 image tests (9 on the
+  OpenBSDs). On alerik, polout 0.3.0 (`git archive v0.3.0`) built into
+  a scratch prefix, and with it the real check passed, 17 of 17 Lout
+  tests. rackhir took about an hour to build podoc under the two
+  models (about 13 minutes for everything on 2026-11-26); its tests
+  then took about 8 minutes. Phase 32 next.

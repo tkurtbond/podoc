@@ -108,7 +108,7 @@ the settings `format` and `dpi`, and blocks that read a file drawn
 every time) and 30.3 (the documentation, in `docs/user/podoc.md`'s
 "Images for HTML", and `make test` on the BSDs).
 Phase 31, a Lout writer and PDF through polout (decisions 78 to
-97, 98 to 107, and 108 and 109), is started: 31.1 (blocks and
+97, 98 to 107, and 108 and 109), is done: 31.1 (blocks and
 inlines, `PdLout`, `-t lout`) and 31.2 (tables, images, figures and
 `eq` blocks; images converted to PNG by `PdImages`) and 31.3 (code:
 podoc's highlighting, aligned as `fixed`, and `lout-code: packages`)
@@ -117,7 +117,9 @@ and 31.4 (`default.lout`, `documentclass` doc, report or book,
 and `monofont` as font files, `PdLoutFonts`, its tests
 `tools/runfonts` with stand-in fonts from `tools/mktestfonts`) and
 31.6 (`--pdf-engine=polout`, `PdPdf`; its tests `tools/runlout`,
-with a stand-in polout in `test/lout/bin`) are done. Phase 32, `@Eq` blocks as images for the other formats
+with a stand-in polout in `test/lout/bin`) and 31.7 (the
+documentation, in `docs/user/podoc.md`'s "Lout", and `make test` on
+the BSDs) are done. Phase 32, `@Eq` blocks as images for the other formats
 (`-F polout-eq`, decisions 94 to 97), is planned and not started.
 `--pdf-engine=polout` is always `-8`; polout 0.3.0 or later,
 `~/.local/bin`. Read
@@ -140,6 +142,7 @@ See PLAN.md's State.
 | Installed pandoc (the oracle) | `~/.cabal/bin/pandoc`, 3.14 (was 3.10 until 2026-11-22), with Lua 5.4 |
 | `pandoc-include` | `~/.local/lib/python3.14/site-packages/pandoc_include/main.py` |
 | mppic, pic for MetaPost (`-F mppic`) | `~/Repos/Oberon/mppic`: `mppic(1)`, `docs/user/mppic.md`, `docs/dialect-notes.md`; installed in `~/.local/bin` |
+| polout, Lout in Oberon-2 (`-t lout`, `--pdf-engine=polout`) | `~/Repos/Oberon/polout` (reference only): `README.md`, `docs/user/`, Lout's manuals in `manuals/`; 0.3.0 or later, installed in `~/.local/bin` |
 | The user's filters and templates | `~/.pandoc/filters`, `~/.pandoc/templates` |
 | Markdown projects using pandoc | `~/Repos/RPG/Lost-Worlds`, `~/Repos/RPG/Galactic-Bounty-Hunters` |
 | reStructuredText projects (templates, variables) | `~/Repos/RPG/Red-Planet-Blue-Helmets/2ER`, `~/current/RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version` |
