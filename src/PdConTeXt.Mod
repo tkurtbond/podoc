@@ -1033,8 +1033,21 @@ BEGIN
     L.Cat(Lit("\stopplacetable"), L.BlankLine()))
 END Table;
 
+(* An equation drawn by PdEq (decision 120): its image, centred, as a
+   display, with a reference for its identifier; \dontleavehmode makes
+   it a paragraph, which the alignment centres *)
+PROCEDURE Equation(img: A.LinkInl): L.Doc;
+  VAR d: L.Doc;
+BEGIN
+  d := L.Cat(Lit("\dontleavehmode"), Image(img));
+  IF (img.attr # NIL) & (Len(img.attr.id) > 0) THEN
+    d := Above(L.Literal(CatS(CatC(Cat(R("\reference["), ToLabel(img.attr.id)), "]"), "{}%")), d)
+  END;
+  RETURN Above3(Lit("\startalignment[middle]"), d, L.Cat(Lit("\stopalignment"), L.BlankLine()))
+END Equation;
+
 PROCEDURE Block(b: A.Block): L.Doc;
-  VAR d: L.Doc; s: Rope;
+  VAR d: L.Doc; s: Rope; img: A.LinkInl;
 BEGIN
   CASE b.kind OF
     A.Plain: RETURN Inlines(b(A.InlinesBlk).inlines)
@@ -1056,7 +1069,10 @@ BEGIN
   | A.HorizontalRule: RETURN L.Cat(Lit("\thinrule"), L.BlankLine())
   | A.Table: RETURN Table(b(A.TableBlk))
   | A.Figure: RETURN Figure(b(A.FigureBlk))
-  | A.Div: RETURN DivDoc(b(A.DivBlk))
+  | A.Div:
+    img := Sh.EqImage(b);
+    IF img # NIL THEN RETURN Equation(img) END;
+    RETURN DivDoc(b(A.DivBlk))
   END
 END Block;
 

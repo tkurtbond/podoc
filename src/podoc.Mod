@@ -23,7 +23,7 @@ MODULE podoc;
 
 IMPORT SYSTEM, GarbageCollectedHeap, Platform, PdIO, PdSource, A := PdAst, PdMarkdown, PdRst, PdOrg, PdJson,
   T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdLout, PdLoutFonts, PdConTeXt, PdMdWriter,
-  PdInclude, PdFilters, PdMermaid, PdPic, PdPdf, PdImages, O := PdOptions, Sh := PdShared, PdCodeAlign, PdKeywords;
+  PdInclude, PdFilters, PdMermaid, PdPic, PdEq, PdPdf, PdImages, O := PdOptions, Sh := PdShared, PdCodeAlign, PdKeywords;
 
 CONST
   PandocVersion = "3.14"; (* the pandoc podoc follows *)
@@ -87,6 +87,7 @@ BEGIN
     ELSIF (n = "pandoc-mermaid-selenium-filter") OR (n = "pomermaid") THEN
       PdMermaid.Draw(d, O.to)
     ELSIF n = "mppic" THEN PdPic.Draw(d, O.to)
+    ELSIF n = "polout-eq" THEN PdEq.Draw(d, O.to)
     END;
     f := f.next
   END

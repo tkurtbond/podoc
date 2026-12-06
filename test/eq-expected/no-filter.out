@@ -1,0 +1,47 @@
+== doc.md -t ms
+.LP
+Before.
+.IP
+.nf
+\f[CR]
+x sup 2 + y sup 2 = r sup 2
+\f[]
+.fi
+.LP
+Between.
+.IP
+.nf
+\f[CR]
+x sup 2
++ BAD y
+\f[]
+.fi
+.IP
+.nf
+\f[CR]
+EMPTY
+\f[]
+.fi
+.IP
+.nf
+\f[CR]
+FAIL
+\f[]
+.fi
+.IP
+.nf
+\f[CR]
+not an equation
+\f[]
+.fi
+.IP
+.nf
+\f[CR]
+x sup 2 + y sup 2 = r sup 2
+\f[]
+.fi
+.LP
+After.
+== warnings
+status 0
+== files

@@ -855,6 +855,22 @@ Made by the user on 2026-11-20, on the questions of §15.
 119. **`@Name` from the font's own name** (2026-12-05). podoc reads
      the PostScript name (name ID 6) from the font file's `name`
      table, so that polout does not warn (37.31) that they differ.
+120. **An equation is a centred display** (2026-12-05, for Phase
+     32.1; adds to decision 96). A paragraph of the image alone is
+     placed as each writer places a lone image: ms centres it, mom
+     sets it at the left margin, ConTeXt inline, tight under the line
+     before (tried with polout 0.3.0's PDF). So `PdEq` puts the image
+     paragraph in a Div with the class `eq`, and ms, mom and ConTeXt
+     set such a Div holding one image as a centred display. The image
+     stays an `Image`, so that PDF output and `--extract-media` copy
+     it, as a raw block's file would not be; other writers see a Div.
+121. **polout's messages give the block's own lines** (2026-12-05).
+     polout reports against the Lout file podoc writes for the block;
+     its line numbers are made the block's own, as pic blocks' groff
+     messages are (decision 76's `.lf`), naming the block's
+     identifier when it has one. polout's status is 0 even for an
+     error, so a block becomes an image unless polout fails or its PDF
+     is empty.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3012,7 +3028,7 @@ after Phase 31: `eq` code blocks drawn by polout, as Phases 29 and 30
 draw pic blocks, in a module of its own, `PdEq`, beside `PdPic`,
 sharing `PdDiagram`.
 
-### Phase 32.1: The filter, PDF for ms, mom and ConTeXt
+### Phase 32.1: The filter, PDF for ms, mom and ConTeXt [done]
 
 - **`PdOptions`**: `polout-eq` kept as a filter, as `mppic` is.
 - **`PdEq.Draw(d, to)`**, run from `podoc.Mod` in the filter's place
@@ -5655,3 +5671,35 @@ sharing `PdDiagram`.
   tests. rackhir took about an hour to build podoc under the two
   models (about 13 minutes for everything on 2026-11-26); its tests
   then took about 8 minutes. Phase 32 next.
+- 2026-12-05: Phase 32.1 done. `PdEq` (`-F polout-eq`, run in the
+  filter order from `podoc.Mod`; `PdOptions` takes the name as it
+  takes `mppic`) sets each `eq` code block, for ms, mom and ConTeXt,
+  with `polout -8 -a -S -PDF` in a temporary directory, on decision
+  96's `@Illustration { @Eq { ... } }`, into `eq-images/<sha1>.pdf`,
+  made only if it is not there, and makes the block a Div with the
+  class `eq` holding a paragraph of the image (decision 120).
+  `PdShared.EqImage` finds such a Div, and the writers set it as a
+  centred display: ms `.LP` and `.PDFPIC`, with `.pdfhref M` for an
+  identifier when there is a PDF engine; mom `.PDF_IMAGE -C`, with
+  `TARGET`; ConTeXt `\startalignment[middle]` around
+  `\dontleavehmode{\externalfigure[...]}` (without
+  `\dontleavehmode` the figure stayed in vertical mode and was not
+  centred), with `\reference` for an identifier. polout's `-a`
+  messages are rewritten to the block's own line, with its `#id`
+  (decision 121); status not 0, or a missing or empty PDF, leaves a
+  code block with a warning; polout missing, one warning. Checked by
+  hand, with polout 0.3.0: PDFs from ms (groff), mom (pdfmom) and
+  ConTeXt show both equations of a test document centred, at their
+  natural size, between paragraphs; `--extract-media` copies
+  `eq-images/` under its directory and the output names the copies.
+  `tools/runeq`, with stand-ins for polout and (for mom's image size)
+  pdfinfo in `test/eq/bin`, from `test/eq` against
+  `test/eq-expected`: ms, mom, ConTeXt, the images found again with
+  no polout (the blocks that failed still look for it, so one
+  warning), `--extract-media`, markdown, plain, HTML and Lout keeping
+  the blocks, no filter and polout missing; and, where polout and
+  pdfinfo are installed, that x² + y² = r² is a page between 50 and
+  60 by 9 and 15 points. `make test` passed on atla under `-O2` and
+  `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic, 12
+  eq, 6 font and 17 Lout tests; the real eq check among them). Phase
+  32.2 next.

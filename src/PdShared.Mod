@@ -641,6 +641,20 @@ BEGIN
   END
 END BlocksToInlines;
 
+(* The image of an equation drawn by PdEq (decision 120): a Div with
+   the class eq holding only a paragraph of only an image; NIL for any
+   other block *)
+PROCEDURE EqImage*(b: A.Block): A.LinkInl;
+  VAR p: A.Block; i: A.Inline;
+BEGIN
+  IF (b.kind # A.Div) OR ~A.HasClass(b(A.DivBlk).attr, "eq") THEN RETURN NIL END;
+  p := b(A.DivBlk).blocks;
+  IF (p = NIL) OR (p.next # NIL) OR (p.kind # A.Para) & (p.kind # A.Plain) THEN RETURN NIL END;
+  i := p(A.InlinesBlk).inlines;
+  IF (i = NIL) OR (i.next # NIL) OR (i.kind # A.Image) THEN RETURN NIL END;
+  RETURN i(A.LinkInl)
+END EqImage;
+
 (* isTightList: whether each of the items starts with a Plain, is
    empty, or is just a tight list *)
 PROCEDURE IsTightList*(items: A.BlockList): BOOLEAN;

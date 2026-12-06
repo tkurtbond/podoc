@@ -1,0 +1,32 @@
+== doc.md -t markdown -F polout-eq
+Before.
+
+``` eq
+x sup 2 + y sup 2 = r sup 2
+```
+
+Between.
+
+``` {#bad .eq}
+x sup 2
++ BAD y
+```
+
+``` eq
+EMPTY
+```
+
+``` eq
+FAIL
+```
+
+    not an equation
+
+``` {#circle .eq}
+x sup 2 + y sup 2 = r sup 2
+```
+
+After.
+== warnings
+status 0
+== files

@@ -551,6 +551,17 @@ BEGIN
   RETURN Above(Target(AttrId(attr)), Blocks(bs))
 END DivDoc;
 
+(* An equation drawn by PdEq (decision 120): its image, centred, with
+   its identifier as the target; if it is left out, the code it was
+   drawn from cannot be had, so its description *)
+PROCEDURE Equation(img: A.LinkInl): L.Doc;
+  VAR d: L.Doc;
+BEGIN
+  d := PdfImage(img, "-C", NIL, AttrId(img.attr));
+  IF d # NIL THEN RETURN d END;
+  RETURN Above(Target(AttrId(img.attr)), Para(img.content))
+END Equation;
+
 (* A figure: one of only an image is a .PDF_IMAGE with its caption;
    any other, its blocks and caption *)
 PROCEDURE Figure(f: A.FigureBlk): L.Doc;
@@ -599,6 +610,7 @@ BEGIN
 END Quote;
 
 PROCEDURE Block(b: A.Block): L.Doc;
+  VAR img: A.LinkInl;
 BEGIN
   CASE b.kind OF
     A.Plain: RETURN L.SplitSentences(Inlines(b(A.InlinesBlk).inlines))
@@ -619,7 +631,10 @@ BEGIN
     RETURN Above(Lit(".DRH"), Lit(".SP 1v"))
   | A.Table: RETURN Table(b(A.TableBlk))
   | A.Figure: RETURN Figure(b(A.FigureBlk))
-  | A.Div: RETURN DivDoc(b(A.DivBlk).attr, b(A.DivBlk).blocks)
+  | A.Div:
+    img := Sh.EqImage(b);
+    IF img # NIL THEN RETURN Equation(img) END;
+    RETURN DivDoc(b(A.DivBlk).attr, b(A.DivBlk).blocks)
   END
 END Block;
 

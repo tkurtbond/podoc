@@ -1,0 +1,48 @@
+== doc.md -t context -F polout-eq
+Before.
+
+\startalignment[middle]
+\dontleavehmode{\externalfigure[eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf]}
+\stopalignment
+
+Between.
+
+\startalignment[middle]
+\reference[bad]{}%
+\dontleavehmode{\externalfigure[eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.pdf]}
+\stopalignment
+
+\starttyping
+EMPTY
+\stoptyping
+
+\starttyping
+FAIL
+\stoptyping
+
+\starttyping
+not an equation
+\stoptyping
+
+\startalignment[middle]
+\reference[circle]{}%
+\dontleavehmode{\externalfigure[eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf]}
+\stopalignment
+
+After.
+== warnings
+podoc: [WARNING] eq block #bad, line 2, column 3: symbol @Foo unknown or misspelt
+podoc: [WARNING] Could not convert eq block: polout set nothing; it stays a code block
+podoc: [WARNING] polout: stub failure
+podoc: [WARNING] Could not convert eq block: polout ended with status 1; it stays a code block
+status 0
+== files
+./eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.pdf
+./eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf
+== eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.pdf
+%PDF polout stub: -8 -a -S -PDF:
+x sup 2
++ BAD y
+== eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf
+%PDF polout stub: -8 -a -S -PDF:
+x sup 2 + y sup 2 = r sup 2

@@ -612,8 +612,22 @@ BEGIN
   RETURN DivDoc(f.attr, b)
 END Figure;
 
+(* An equation drawn by PdEq (decision 120): its image, centred, as a
+   display, with an anchor for its identifier *)
+PROCEDURE Equation(img: A.LinkInl): L.Doc;
+  VAR anchor, d: L.Doc; id: Rope; cmd: ARRAY 16 OF CHAR;
+BEGIN
+  firstPara := FALSE;
+  id := AttrId(img.attr); anchor := NIL;
+  IF hasEngine & (Len(id) > 0) THEN anchor := Anchor(id) END;
+  PicCmd(img.url, cmd);
+  IF cmd[0] = 0X THEN COPY('\" .IMAGE', cmd) END;
+  d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)));
+  RETURN Above3(Lit(".LP"), anchor, d)
+END Equation;
+
 PROCEDURE Block(b: A.Block): L.Doc;
-  VAR d: L.Doc;
+  VAR d: L.Doc; img: A.LinkInl;
 BEGIN
   CASE b.kind OF
     A.Plain: RETURN PlainDoc(b(A.InlinesBlk).inlines)
@@ -635,7 +649,10 @@ BEGIN
   | A.HorizontalRule: firstPara := FALSE; RETURN Lit(".HLINE")
   | A.Table: RETURN Table(b(A.TableBlk))
   | A.Figure: RETURN Figure(b(A.FigureBlk))
-  | A.Div: RETURN DivDoc(b(A.DivBlk).attr, b(A.DivBlk).blocks)
+  | A.Div:
+    img := Sh.EqImage(b);
+    IF img # NIL THEN RETURN Equation(img) END;
+    RETURN DivDoc(b(A.DivBlk).attr, b(A.DivBlk).blocks)
   END
 END Block;
 

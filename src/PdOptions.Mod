@@ -909,7 +909,8 @@ END CheckWriter;
    combine-docs.lua, given with --lua-filter), runs PdMermaid in place
    of pandoc-mermaid-selenium-filter or pomermaid, given with --filter
    (decision 48), runs PdPic for mppic, given with --filter (decision
-   62), and ends
+   62), runs PdEq for polout-eq, given with --filter (decision 95), and
+   ends
    with pandoc's message and status for a failed filter, 83, at any
    other, or at one of these given with the other option. The filters
    left in filters are those podoc runs. *)
@@ -921,14 +922,14 @@ BEGIN
     next := f.next; f.next := NIL;
     FileName(f.name^, n);
     IF ((n = "pandoc-include") OR (n = "pandoc-mermaid-selenium-filter")
-        OR (n = "pomermaid") OR (n = "mppic")) & (f.kind = JsonFilter)
+        OR (n = "pomermaid") OR (n = "mppic") OR (n = "polout-eq")) & (f.kind = JsonFilter)
        OR ((n = "subs.lua") OR (n = "strip-comments.lua")
            OR (n = "general.lua") OR (n = "toc-columns.lua")
            OR (n = "combine-docs.lua")) & (f.kind = LuaFilter) THEN
       IF filters = NIL THEN filters := f ELSE lastFilter.next := f END;
       lastFilter := f
     ELSIF (n = "pandoc-include") OR (n = "pandoc-mermaid-selenium-filter")
-       OR (n = "pomermaid") OR (n = "mppic") THEN (* given to --lua-filter *)
+       OR (n = "pomermaid") OR (n = "mppic") OR (n = "polout-eq") THEN (* given to --lua-filter *)
       COPY("Error running filter '", m); Append(f.name^, m); Append("':", m);
       PdIO.Message(m);
       COPY("cannot open ", m); Append(n, m);

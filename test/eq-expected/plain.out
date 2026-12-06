@@ -1,0 +1,22 @@
+== doc.md -t plain -F polout-eq
+Before.
+
+    x sup 2 + y sup 2 = r sup 2
+
+Between.
+
+    x sup 2
+    + BAD y
+
+    EMPTY
+
+    FAIL
+
+    not an equation
+
+    x sup 2 + y sup 2 = r sup 2
+
+After.
+== warnings
+status 0
+== files

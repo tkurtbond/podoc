@@ -120,7 +120,10 @@ and `monofont` as font files, `PdLoutFonts`, its tests
 with a stand-in polout in `test/lout/bin`) and 31.7 (the
 documentation, in `docs/user/podoc.md`'s "Lout", and `make test` on
 the BSDs) are done. Phase 32, `@Eq` blocks as images for the other formats
-(`-F polout-eq`, decisions 94 to 97), is planned and not started.
+(`-F polout-eq`, decisions 94 to 97, 120 and 121), is under way:
+32.1 (`PdEq`, PDF for ms, mom and ConTeXt, set as a centred
+display; its tests `tools/runeq`, with a stand-in polout in
+`test/eq/bin`) is done.
 `--pdf-engine=polout` is always `-8`; polout 0.3.0 or later,
 `~/.local/bin`. Read
 `docs/research/polout-writer.md` first.
@@ -216,7 +219,9 @@ reinstall after upgrading poc.
   `test/images` against `test/images-expected`), the mermaid
   tests (`tools/runmermaid`, from `test/mermaid` against
   `test/mermaid-expected`), the pic tests (`tools/runpic`, from
-  `test/pic` against `test/pic-expected`), and the font tests
+  `test/pic` against `test/pic-expected`), the eq tests
+  (`tools/runeq`, from `test/eq` against `test/eq-expected`), and the
+  font tests
   (`tools/runfonts`, from `test/fonts` against `test/fonts-expected`),
 and the Lout PDF tests (`tools/runlout`, from `test/lout` against
 `test/lout-expected`, and with the real polout where it is

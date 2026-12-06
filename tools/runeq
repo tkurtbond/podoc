@@ -1,0 +1,113 @@
+#!/bin/sh
+# runeq PODOC OUTDIR
+#
+# Tests podoc's eq blocks drawn by polout (Phase 32, decisions 94 to
+# 97, 120 and 121), given with -F polout-eq. Stand-ins for polout and,
+# for mom's image size, pdfinfo, in test/eq/bin, take the real ones'
+# place, so the results do not depend on what is installed. Copies
+# test/eq to OUTDIR/<test>, runs PODOC there, and compares its output,
+# warnings and status, and the files it made, with
+# test/eq-expected/<test>.out. TMPDIR is OUTDIR/<test>/tmp, which must
+# be empty afterwards.
+# Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
+# failed.
+#
+# Then, where the real polout and pdfinfo are in the PATH, it checks
+# that an equation's PDF is a page the equation's size; skipped
+# otherwise.
+
+if [ $# -ne 2 ]; then
+  echo "usage: runeq PODOC OUTDIR" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+expected=$(pwd)/test/eq-expected
+stub=$(pwd)/test/eq/bin
+rm -rf "$outdir"
+mkdir -p "$outdir/bin" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+# the commands podoc's shell commands and the stand-ins need (printf is
+# not built into OpenBSD's sh)
+for c in mkdir rm cp cat head printf grep sed; do
+  p=$(command -v $c) || { echo "runeq: no $c" >&2; exit 2; }
+  ln -s "$p" "$outdir/bin/$c"
+done
+bin=$outdir/bin
+
+failed=0
+total=0
+
+# run NAME PATH ARGS...: runs podoc ARGS in OUTDIR/NAME, a copy of
+# test/eq unless it is there already, with PATH, and compares the
+# results
+run() {
+  name=$1; path=$2; shift 2
+  total=$((total + 1))
+  w=$outdir/$name
+  mkdir -p "$w/tmp" && cp test/eq/*.md "$w/" || exit 2
+  (cd "$w" && TMPDIR=$w/tmp PATH=$path "$podoc" "$@" > stdout 2> stderr
+   echo "status $?" > status)
+  {
+    echo "== $*"; cat "$w/stdout"
+    echo "== warnings"; cat "$w/stderr"
+    cat "$w/status"
+    echo "== files"
+    (cd "$w" && find . -type f ! -name '*.md' ! -name stdout \
+       ! -name stderr ! -name status ! -name result ! -name diff | sort)
+    for f in "$w"/eq-images/* "$w"/media/eq-images/*; do
+      [ -f "$f" ] || continue
+      echo "== ${f#$w/}"; cat "$f"
+    done
+  } > "$w/result"
+  if diff -u "$expected/$name.out" "$w/result" > "$w/diff"; then
+    echo "ok   - eq $name"
+  else
+    echo "FAIL - eq $name"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+}
+
+run ms "$stub:$bin" doc.md -t ms -F polout-eq
+run mom "$stub:$bin" doc.md -t mom --filter polout-eq
+run context "$stub:$bin" doc.md -t context -F polout-eq
+# the images are made once: a second run finds them, with no polout
+cp -R "$outdir/context" "$outdir/context-cached" || exit 2
+run context-cached "$bin" doc.md -t context -F polout-eq
+run extract-media "$stub:$bin" doc.md -t ms -F polout-eq --extract-media=media
+# the other writers keep the code blocks, with no polout looked for;
+# Lout sets them itself (decision 94)
+run markdown "$bin" doc.md -t markdown -F polout-eq
+run plain "$bin" doc.md -t plain -F polout-eq
+run html "$bin" doc.md -t html -F polout-eq
+run lout "$bin" doc.md -t lout -F polout-eq
+run no-filter "$stub:$bin" doc.md -t ms
+run missing "$bin" doc.md -t ms -F polout-eq
+
+# The real polout: x sup 2 + y sup 2 = r sup 2 is a page about 55 by
+# 12 points
+have() { command -v "$1" > /dev/null 2>&1; }
+if have polout && have pdfinfo; then
+  total=$((total + 1))
+  w=$outdir/real
+  mkdir -p "$w/tmp" || exit 2
+  printf '```eq\nx sup 2 + y sup 2 = r sup 2\n```\n' > "$w/eq.md"
+  (cd "$w" && TMPDIR=$w/tmp "$podoc" eq.md -t ms -F polout-eq > out 2>&1)
+  size=$(pdfinfo "$(ls "$w"/eq-images/*.pdf 2>/dev/null | head -n 1)" 2>/dev/null |
+    sed -n 's/^Page size: *\([0-9.]*\) x \([0-9.]*\) pts.*/\1 \2/p')
+  if [ -n "$size" ] && echo "$size" |
+      awk '{ exit !($1 >= 50 && $1 <= 60 && $2 >= 9 && $2 <= 15) }' &&
+      [ -z "$(ls "$w/tmp")" ]; then
+    echo "ok   - eq real"
+  else
+    echo "FAIL - eq real: size '$size'"; cat "$w/out"
+    failed=$((failed + 1))
+  fi
+else
+  echo "skip - eq real: no polout or pdfinfo"
+fi
+
+echo "$((total - failed)) of $total eq tests passed"
+[ $failed -eq 0 ]

@@ -1,0 +1,25 @@
+#!/bin/sh
+# A stand-in for polout in tools/runeq's tests, so they do not depend on
+# an installed polout. It reads the file PdEq writes, and writes to the
+# -o file a fixed text naming its options and the equation's text, the
+# file's lines between the third and the last. An equation with the
+# word BAD in it gets a message, as polout -a gives one, on standard
+# error, but a PDF and status 0, as polout's; one with FAIL, status 1;
+# one with EMPTY, or none, an empty file.
+opts= out= in=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift 2 ;;
+    -*) opts="$opts $1"; shift ;;
+    *) in=$1; shift ;;
+  esac
+done
+text=$(sed -e '1,3d' -e '$d' "$in")
+case $text in
+  *FAIL*) echo "polout: stub failure" >&2; exit 1 ;;
+  *BAD*) echo "$in:5:3: symbol @Foo unknown or misspelt" >&2 ;;
+esac
+case $text in
+  ''|*EMPTY*) : > "$out" ;;
+  *) printf '%%PDF polout stub:%s:\n%s\n' "$opts" "$text" > "$out" ;;
+esac

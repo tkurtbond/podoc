@@ -1,0 +1,37 @@
+== doc.md -t lout -F polout-eq
+@PP
+Before.
+@DP
+@RawCentredDisplay @Eq {
+x sup 2 + y sup 2 = r sup 2
+}
+@PP
+Between.
+@PageMark { "bad" }
+@DP
+@RawCentredDisplay @Eq {
+x sup 2
++ BAD y
+}
+@DP
+@RawCentredDisplay @Eq {
+EMPTY
+}
+@DP
+@RawCentredDisplay @Eq {
+FAIL
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+not an equation
+}
+@PageMark { "circle" }
+@DP
+@RawCentredDisplay @Eq {
+x sup 2 + y sup 2 = r sup 2
+}
+@PP
+After.
+== warnings
+status 0
+== files

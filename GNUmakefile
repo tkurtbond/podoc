@@ -40,6 +40,7 @@ CASES := $(wildcard test/cases/*)
 IMAGES := $(shell find test/images test/images-expected -type f)
 MERMAID := $(shell find test/mermaid test/mermaid-expected -type f)
 PIC := $(shell find test/pic test/pic-expected -type f)
+EQ := $(shell find test/eq test/eq-expected -type f)
 FONTS := $(shell find test/fonts test/fonts-expected -type f)
 LOUT := $(shell find test/lout test/lout-expected -type f) $(wildcard test/cases/*.lout)
 
@@ -71,11 +72,13 @@ compare: $(BUILD)/OC/podoc
 
 test-o2: $(TESTS:%=$(BUILD)/O2/test/%.passed) $(BUILD)/O2/cases.passed \
   $(BUILD)/O2/roundtrip.passed $(BUILD)/O2/images.passed \
-  $(BUILD)/O2/mermaid.passed $(BUILD)/O2/pic.passed $(BUILD)/O2/fonts.passed \
+  $(BUILD)/O2/mermaid.passed $(BUILD)/O2/pic.passed $(BUILD)/O2/eq.passed \
+  $(BUILD)/O2/fonts.passed \
   $(BUILD)/O2/lout.passed
 test-oc: $(TESTS:%=$(BUILD)/OC/test/%.passed) $(BUILD)/OC/cases.passed \
   $(BUILD)/OC/roundtrip.passed $(BUILD)/OC/images.passed \
-  $(BUILD)/OC/mermaid.passed $(BUILD)/OC/pic.passed $(BUILD)/OC/fonts.passed \
+  $(BUILD)/OC/mermaid.passed $(BUILD)/OC/pic.passed $(BUILD)/OC/eq.passed \
+  $(BUILD)/OC/fonts.passed \
   $(BUILD)/OC/lout.passed
 
 # $* is <model>/test/<Test>. A test is built from the sources, in its own
@@ -109,6 +112,11 @@ $(BUILD)/%/mermaid.passed: $(BUILD)/%/podoc $(MERMAID) tools/runmermaid
 # pic diagrams, given with -F mppic (tools/runpic)
 $(BUILD)/%/pic.passed: $(BUILD)/%/podoc $(PIC) tools/runpic
 	tools/runpic $(BUILD)/$*/podoc $(BUILD)/$*/pic
+	touch $@
+
+# eq blocks drawn by polout, given with -F polout-eq (tools/runeq)
+$(BUILD)/%/eq.passed: $(BUILD)/%/podoc $(EQ) tools/runeq
+	tools/runeq $(BUILD)/$*/podoc $(BUILD)/$*/eq
 	touch $@
 
 # Lout's fonts, mainfont and monofont, with stand-in fonts (tools/runfonts)
