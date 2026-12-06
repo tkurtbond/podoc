@@ -3,17 +3,19 @@
 A proof of concept: the parts of [pandoc](https://pandoc.org) that a
 set of writing builds need, as one Oberon-2 program built with the
 Peaseblossom Oberon Compiler (`poc`). It reads pandoc markdown
-with YAML metadata (and reStructuredText), writes HTML, groff `ms`,
-ConTeXt and markdown, and groff `mom`, which pandoc does not, and
-makes PDFs with `pdfroff`, `groff`, `context` or `pdfmom`, on systems
-too small or too unusual for pandoc.
+with YAML metadata, reStructuredText and Org mode, writes HTML, groff
+`ms`, ConTeXt, markdown and plain text, and groff `mom` and Lout,
+which pandoc does not, and makes PDFs with `pdfroff`, `groff`,
+`context`, `pdfmom` or polout, on systems too small or too unusual
+for pandoc.
 
 How to build, install and use it is in
 [docs/user/podoc.md](docs/user/podoc.md); known differences from
 pandoc are in [docs/user/differences.md](docs/user/differences.md).
 The scope and the reasons for it are in
 [docs/research/podoc-scope.md](docs/research/podoc-scope.md), and the
-plan, phase by phase, in [PLAN.md](PLAN.md).
+plan, phase by phase, in [PLAN.md](PLAN.md). What each release
+brought is in [NEWS.md](NEWS.md).
 
 ## Building
 
@@ -50,15 +52,34 @@ The command line is pandoc's:
 
     podoc [OPTIONS] [FILES]
 
-podoc reads pandoc markdown with YAML metadata. It writes `html`, `ms`,
-`context`, `markdown` or `json` (chosen by `-t`, or by `-o`'s extension
-as pandoc infers it), standalone with `-s` and pandoc's templates. It
-makes PDF with `pdfroff`, `groff` or `context`, and it runs built-in
-code for `pandoc-include` and the Lua filters the writing builds use.
+podoc reads pandoc markdown with YAML metadata, `rst` or `org` (`-f`).
+It writes `html`, `ms`, `mom`, `context`, `lout`, `markdown`, `plain`
+or `json` (chosen by `-t`, or by `-o`'s extension as pandoc infers
+it), standalone with `-s` and pandoc's templates. It makes PDF with
+`pdfroff`, `groff`, `pdfmom`, `context` or polout, and it runs
+built-in code for `pandoc-include` and the Lua filters the writing
+builds use.
 `podoc --help` lists the options.
+
+## Releases
+
+Each release on GitHub has the source, `podoc-x.y.z.tar.gz`, its
+SHA-256 sum in `SHA256SUMS`, and `SHA256SUMS.asc`, that file signed
+with gpg by T. Kurt Bond's key,
+`2A83 B710 14EF CA1C 8F30  FB40 E4C8 24CF 66BC 045C`. To check a
+download:
+
+    gpg --verify SHA256SUMS.asc SHA256SUMS
+    sha256sum -c SHA256SUMS                   # Linux, FreeBSD
+    cksum -a sha256 -c SHA256SUMS             # NetBSD (silent if it matches)
+    sha256 -C SHA256SUMS podoc-x.y.z.tar.gz   # OpenBSD
+
+The release's tag, `vx.y.z`, is signed with the same key
+(`git tag -v vx.y.z`).
 
 ## License
 
 BSD 3-Clause; see [LICENSE](LICENSE). The default templates are
-pandoc's, used under their BSD 3-Clause licence; see
+pandoc's, used under their BSD 3-Clause licence, except mom's and
+Lout's, which are podoc's own; see
 [data/templates/README](data/templates/README).

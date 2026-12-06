@@ -255,6 +255,38 @@ installed), under both models.
   for equivalence; the markdown writer by the round trip (its output
   read again gives the same JSON).
 
+## Making a release
+
+A release is a signed tag, `vx.y.z`, on `main`, and a GitHub release
+with the source tarball, `podoc-x.y.z.tar.gz` (HEAD's tracked files
+and `COMMIT`), `SHA256SUMS` (its SHA-256 sum) and `SHA256SUMS.asc`
+(that file signed with gpg by the user). The version is
+`PdOptions.Version`; `NEWS.md` has a section for each release,
+`## x.y.z (yyyy-mm-dd)`, newest first. On the model of polout's. To
+release:
+
+1. Write the version's section in `NEWS.md` (`git log v<last>..`),
+   with the date it is released, and `make set-version NEW=x.y.z`.
+2. `make test` on atla and the BSD VMs.
+3. Commit ("podoc x.y.z") on `devel`, push, and bring `main` up to
+   `devel` (a fast-forward) and push it. Ask the user first.
+4. `make distcheck` on `main`: it makes the tarball, then builds,
+   tests, installs and uninstalls it unpacked. `make dist` refuses a
+   working tree that differs from HEAD, a `NEWS.md` without the
+   version's section, and a tag `vx.y.z` on another commit. Each run
+   writes a new tarball, so sign and publish the one `distcheck`
+   checked.
+5. The user signs: `GPG_TTY=$(tty) make dist-sign`, then
+   `git tag -s vx.y.z -m "podoc x.y.z" main` and
+   `git push origin vx.y.z`. Check with `git tag -v vx.y.z`.
+6. Publish, when the user agrees: `gh release create vx.y.z
+   build/dist/{podoc-x.y.z.tar.gz,SHA256SUMS,SHA256SUMS.asc}
+   --title "podoc x.y.z" --notes-file <notes>`, the notes being
+   `NEWS.md`'s section and how to verify (README.md's "Releases").
+
+`GPG_KEY` names a key other than the default for `make dist-sign`.
+v0.1.0 and v0.2.0 are tags only, with no GitHub release.
+
 ## Exit statuses and halt codes
 
 Errors the user can cause end podoc with pandoc's exit status for that
