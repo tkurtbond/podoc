@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+# mktestfonts DIR
+#
+# Writes the stand-in font files of the font tests (tools/runfonts,
+# Phase 31.5) to DIR: each only an sfnt header, its table directory and
+# a name table holding the PostScript name (name ID 6), which is all
+# podoc reads of a font. They are not fonts polout could use.
+
+import os
+import struct
+import sys
+
+
+def name_table(records):
+    """records: (platform, encoding, language, bytes) for name ID 6"""
+    store = b""
+    recs = b""
+    for plat, enc, lang, data in records:
+        recs += struct.pack(">HHHHHH", plat, enc, lang, 6, len(data), len(store))
+        store += data
+    head = struct.pack(">HHH", 0, len(records), 6 + len(recs))
+    return head + recs + store
+
+
+def font(tag, records):
+    """an sfnt of version tag with one table, name"""
+    table = name_table(records)
+    directory = struct.pack(">4sIII", b"name", 0, 12 + 16, len(table))
+    return struct.pack(">4sHHHH", tag, 1, 16, 0, 0) + directory + table
+
+
+def win(name):
+    return (3, 1, 0x409, name.encode("utf-16-be"))
+
+
+def mac(name):
+    return (1, 0, 0, name.encode("ascii"))
+
+
+TRUE_TYPE = b"\x00\x01\x00\x00"
+
+FONTS = {
+    # the main font: regular, bold and italic, no bold italic
+    "PdTestSerif-Regular.ttf": font(TRUE_TYPE, [mac("Wrong"), win("PdTestSerif-Regular")]),
+    "PdTestSerif-Bold.ttf": font(TRUE_TYPE, [win("PdTestSerif-Bold")]),
+    "PdTestSerif-Italic.ttf": font(b"true", [win("PdTestSerif-Italic")]),
+    # the mono font: CFF, its bold named by an option, its italic
+    # found as Oblique, its bold italic named by an option but missing
+    "PdTestMono.otf": font(b"OTTO", [win("PdTestMono")]),
+    "PdTestMonoHeavy.otf": font(b"OTTO", [mac("PdTestMono-Heavy")]),
+    "PdTestMono-Oblique.otf": font(b"OTTO", [win("PdTestMono-Oblique")]),
+    # in a subdirectory, named by a path
+    os.path.join("sub", "PdTestSans-Regular.ttf"): font(TRUE_TYPE, [win("PdTestSans-Regular")]),
+    # a collection, which is not read
+    "PdTestCollection.ttf": b"ttcf" + bytes(28),
+    # a font with no PostScript name
+    "PdTestNameless.ttf": font(TRUE_TYPE, [(0, 3, 0, "x".encode("utf-16-be"))]),
+}
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: mktestfonts DIR")
+    for name, data in FONTS.items():
+        path = os.path.join(sys.argv[1], name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+
+
+main()

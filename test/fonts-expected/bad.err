@@ -1,0 +1,2 @@
+podoc: [WARNING] mainfont: the font file PdTestMissing.ttf is not found; Lout's own font is kept
+podoc: [WARNING] monofont: WORK/doc/PdTestCollection.ttf is not a font podoc can read; Lout's own font is kept

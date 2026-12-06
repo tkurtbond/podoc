@@ -508,6 +508,17 @@ template, `data/templates/default.lout`, podoc's own, includes.
   in `@OneRow`: Lout cannot measure text, so `--code-align=elastic`
   and `hybrid` give `fixed`, as in HTML. `lout-code: packages` uses
   Lout's program packages for the languages they cover (decision 83).
+- `mainfont` and `monofont` name OpenType or TrueType files
+  (`.otf`, `.ttf`), not the font names pandoc's LaTeX output takes.
+  With a template, podoc writes their `@FontDef`s to `<stem>-fonts.ld`
+  beside the output (`podoc-fonts.ld`, with a warning, for standard
+  output), which the template reads with `@Database` (decision 116).
+  Bold, italic and bold italic come from `mainfontoptions` and
+  `monofontoptions` (`BoldFont=`, `ItalicFont=`, `BoldItalicFont=`),
+  else from the file's name, else the regular face, with a warning
+  (decision 117). A file is looked for in the current and the input's
+  directories and the usual font directories; one not found is warned
+  about and Lout's Times or Courier kept (decision 118).
 
 ## The ConTeXt writer
 

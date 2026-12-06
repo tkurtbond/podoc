@@ -1,0 +1,87 @@
+#!/bin/sh
+# runfonts PODOC OUTDIR
+#
+# Tests Lout's fonts, mainfont and monofont (Phase 31.5, decisions 116
+# to 119). Copies test/fonts to OUTDIR/<test>, runs PODOC there, from
+# above the doc directory unless the test says otherwise, with HOME set
+# to the copy, and compares what it wrote with
+# test/fonts-expected/<test>.{out,err}: the standard output and the
+# status, then each font database (.ld) written and the lines of each
+# .lout written that name the fonts and faces, with the copy's path
+# replaced by WORK. The fonts in test/fonts/doc are stand-ins made by
+# tools/mktestfonts, holding only a name table.
+# Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
+# failed.
+
+if [ $# -ne 2 ]; then
+  echo "usage: runfonts PODOC OUTDIR" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+expected=$(pwd)/test/fonts-expected
+rm -rf "$outdir"
+mkdir -p "$outdir" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+
+failed=0
+total=0
+
+# check NAME: compares OUTDIR/NAME's results with the expected ones
+check() {
+  total=$((total + 1))
+  w=$outdir/$1
+  {
+    cat "$w/stdout"
+    (cd "$w/work" && find . -name '*.ld' | sort) | while read -r f; do
+      echo "== $f"; cat "$w/work/$f"
+    done
+    (cd "$w/work" && find . -name '*.lout' | sort) | while read -r f; do
+      echo "== $f"; grep -e '@Database' -e '@InitialFont' -e '@FixedWidthFont' -e '@BI' "$w/work/$f"
+    done
+  } | sed "s|$w/work|WORK|g" > "$w/out"
+  sed "s|$w/work|WORK|g" "$w/stderr" > "$w/err"
+  if diff -u "$expected/$1.out" "$w/out" > "$w/diff" &&
+     diff -u "$expected/$1.err" "$w/err" >> "$w/diff"; then
+    echo "ok   - fonts $1"
+  else
+    echo "FAIL - fonts $1"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+}
+
+# run NAME DIR ARGS...: runs podoc ARGS in a fresh copy's directory DIR
+# (. or doc)
+run() {
+  name=$1; dir=$2; shift 2
+  w=$outdir/$name
+  mkdir -p "$w/work" && cp -R test/fonts/. "$w/work/" || exit 2
+  (cd "$w/work/$dir" && HOME=$w/work "$podoc" "$@" > "$w/stdout" 2> "$w/stderr")
+  echo "status $?" >> "$w/stdout"
+}
+
+# mainfont and monofont from the metadata, the faces from the names and
+# options, the fonts found in the input's directory
+run meta . doc/meta.md -s -o meta.lout
+check meta
+# the same, run in the fonts' directory
+run here doc meta.md -s -o meta.lout
+check here
+# from variables, one a path; the options as one string; standard output
+run vars . doc/doc.md -s -t lout -V mainfont=doc/sub/PdTestSans-Regular.ttf \
+  -V monofont=PdTestSerif-Regular.ttf \
+  -V "monofontoptions=ItalicFont=PdTestSerif-Italic.ttf, BoldFont = PdTestSerif-Bold.ttf"
+check vars
+# files missing, not fonts, or unread
+run bad . doc/doc.md -s -t lout -V mainfont=PdTestMissing.ttf -V monofont=PdTestCollection.ttf
+check bad
+run bad2 . doc/doc.md -s -t lout -V mainfont=Times -V monofont=PdTestNameless.ttf
+check bad2
+# no template: no fonts
+run body . doc/meta.md -o body.lout
+check body
+
+echo "$((total - failed)) of $total font tests passed"
+[ $failed -eq 0 ]

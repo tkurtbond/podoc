@@ -1,0 +1,23 @@
+status 0
+== ./meta-fonts.ld
+{ @FontDef @Tag { PdMain-Base } @Family { PdMain } @Face { Base }
+  @Name { PdTestSerif-Regular } @Metrics { "WORK/doc/PdTestSerif-Regular.ttf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMain-Bold } @Family { PdMain } @Face { Bold }
+  @Name { PdTestSerif-Bold } @Metrics { "WORK/doc/PdTestSerif-Bold.ttf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMain-Slope } @Family { PdMain } @Face { Slope }
+  @Name { PdTestSerif-Italic } @Metrics { "WORK/doc/PdTestSerif-Italic.ttf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMain-BoldSlope } @Family { PdMain } @Face { BoldSlope }
+  @Name { PdTestSerif-Regular } @Metrics { "WORK/doc/PdTestSerif-Regular.ttf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMono-Base } @Family { PdMono } @Face { Base }
+  @Name { PdTestMono } @Metrics { "WORK/doc/PdTestMono.otf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMono-Bold } @Family { PdMono } @Face { Bold }
+  @Name { PdTestMono-Heavy } @Metrics { "WORK/doc/PdTestMonoHeavy.otf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMono-Slope } @Family { PdMono } @Face { Slope }
+  @Name { PdTestMono-Oblique } @Metrics { "WORK/doc/PdTestMono-Oblique.otf" } @Mapping { LtLatin1.LCM } }
+{ @FontDef @Tag { PdMono-BoldSlope } @Family { PdMono } @Face { BoldSlope }
+  @Name { PdTestMono } @Metrics { "WORK/doc/PdTestMono.otf" } @Mapping { LtLatin1.LCM } }
+== ./meta.lout
+@Database @FontDef { "WORK/meta-fonts" }
+  @InitialFont { PdMain Base 12p }
+  @FixedWidthFont { PdMono Base -1p }
+Some @I { emphasis }, @B { strong } and @B { @BI { both } } text, with

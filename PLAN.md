@@ -828,6 +828,33 @@ Made by the user on 2026-11-20, on the questions of §15.
      Lout's `@PrefacePlace` and `@IntroductionPlace` take one galley
      each, and drop another without a message; a second `.preface`
      or `.introduction` is warned about and written as a chapter.
+116. **Lout's fonts in a database beside the output** (2026-12-05).
+     polout takes `@FontDef` only from a database file (`.ld`), not
+     from the document ("@Use symbol out of place"), so decision
+     89's definitions are not in the template: with `mainfont` or
+     `monofont`, podoc writes them to `<stem>-fonts.ld` beside `-o
+     <stem>.lout`, or to `podoc-fonts.ld` in the current directory,
+     with a warning, when the output is standard output; under PDF
+     output (31.6) in its temporary directory. The template names it
+     by its quoted absolute path, `@Database @FontDef { "..." }`.
+117. **A font's faces from its options, then its name**
+     (2026-12-05). Bold, italic and bold italic come from
+     `mainfontoptions` and `monofontoptions` (`BoldFont=`,
+     `ItalicFont=`, `BoldItalicFont=`, as fontspec's options); a
+     face not given is looked for as the file's name with `Regular`
+     replaced by `Bold`, `Italic` or `BoldItalic`; failing that the
+     regular file is used for it, with a warning.
+118. **podoc finds the font files** (2026-12-05). A name with a
+     directory as given; otherwise in the current directory, the
+     input's directory (and, for the other faces, the regular
+     face's), then `~/.fonts`, `~/.local/share/fonts`,
+     `/usr/share/fonts` and `/usr/local/share/fonts` and their
+     subdirectories, as polout's demo does; written as quoted
+     absolute paths. A file not found is warned about, and Times or
+     Courier kept.
+119. **`@Name` from the font's own name** (2026-12-05). podoc reads
+     the PostScript name (name ID 6) from the font file's `name`
+     table, so that polout does not warn (37.31) that they differ.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2929,13 +2956,17 @@ runs under polout without unexpected messages.
 - **Tests**: cases for each format, each division, leading text,
   parts, and a user's template.
 
-### Phase 31.5: Fonts
+### Phase 31.5: Fonts [done]
 
 - `mainfont` and `monofont` as OpenType or TrueType files, through
-  `@FontDef` in the template (decision 89): their families, faces
-  and the files' paths, as polout reads them (§8, R4).
-- **Tests**: cases, and, where polout is installed, a PDF that uses
-  them.
+  `@FontDef` (decision 89) in a database beside the output that the
+  template names (decision 116): their families, faces (decision
+  117) and the files' quoted absolute paths (decision 118), with
+  `@Name` read from the font (decision 119), as polout reads them
+  (§8, R4). `PdLoutFonts`.
+- **Tests**: `tools/runfonts`, with stand-in fonts made by
+  `tools/mktestfonts`, and, where polout is installed, a PDF that
+  uses them (by hand: PDF through polout is 31.6's).
 
 ### Phase 31.6: PDF through polout
 
@@ -5525,3 +5556,33 @@ sharing `PdDiagram`.
   contents, introduction and preface, part pages with Roman
   numerals, no numbers without `-N`, the abstract with the leading
   text, the cover sheet.
+- 2026-12-05: Phase 31.5 done. `PdLoutFonts` writes `mainfont`'s
+  and `monofont`'s `@FontDef`s, families `PdMain` and `PdMono`, to
+  `<stem>-fonts.ld` beside the output, or `podoc-fonts.ld` with a
+  warning for standard output (decision 116), and sets
+  `lout-fontdb`, `lout-mainfont` and `lout-monofont`, which
+  `default.lout` uses for `@Database @FontDef`, `@InitialFont` and
+  `@FixedWidthFont`; only with a template. Faces from
+  `mainfontoptions` and `monofontoptions` (a string or a list),
+  then from the name (`Regular` replaced, or `-Bold` and the like
+  added; Italic then Oblique), else the regular face with a warning
+  (decision 117); files found as decision 118 says, a file not
+  found, not `.otf` or `.ttf`, or not readable (a collection, no
+  PostScript name) warned about and Lout's font kept; `@Name` the
+  name table's name ID 6, Windows Unicode English first (decision
+  119). Found while checking: Lout's `@I` sets the face `Slope`,
+  undoing `@B`, so strong inside emphasis and emphasis inside strong
+  are now written `@BI` (eight case tests' expected `.lout` changed,
+  with `default.lout`'s comment). `make test` passes under `-O2` and
+  `-OC` on atla: 495 case tests, the round trips, 13 image tests, 20
+  mermaid tests, 28 pic tests and 6 new font tests
+  (`tools/runfonts`: from the metadata, run in the fonts'
+  directory, from variables with standard output, and missing,
+  unreadable and nameless fonts, and no template). polout 0.3.0
+  (`-8 -PDF -S`) set a document with `mainfont:
+  NotoSerif-Regular.ttf` and `monofont: DejaVuSansMono.ttf`, found
+  in `~/.fonts`, with status 0 and no messages; pdffonts showed
+  NotoSerif, -Bold, -Italic, -BoldItalic and DejaVuSansMono
+  embedded, and the page was looked at. Lout's Times gave
+  Times-BoldItalic for `@BI`. With `mainfont: DejaVuSans.ttf` the
+  task-list boxes ☐ and ☒ show (decision 106).

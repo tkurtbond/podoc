@@ -2,7 +2,13 @@
 # (polout -8). The setup is written here, as Lout's doc, report and
 # book files write it, so that the variables can set its options; the
 # writer sets lout-doc, lout-report or lout-book for the format it
-# writes the body for.
+# writes the body for. With mainfont or monofont, the writer writes
+# their fonts' definitions to a database beside the output and sets
+# lout-fontdb to its path, and lout-mainfont and lout-monofont to the
+# families.
+$if(lout-fontdb)$
+@Database @FontDef { $lout-fontdb$ }
+$endif$
 @SysInclude { langdefs }
 @SysInclude { bsf }
 @SysInclude { dsf }
@@ -19,8 +25,13 @@ $endif$
 $if(lout-lang)$
   @InitialLanguage { $lout-lang$ }
 $endif$
-$if(lout-fontsize)$
+$if(lout-mainfont)$
+  @InitialFont { $lout-mainfont$ Base $if(lout-fontsize)$$lout-fontsize$$else$12p$endif$ }
+$elseif(lout-fontsize)$
   @InitialFont { Times Base $lout-fontsize$ }
+$endif$
+$if(lout-monofont)$
+  @FixedWidthFont { $lout-monofont$ Base -1p }
 $endif$
 }
 @Use { @DocumentSetup

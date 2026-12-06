@@ -1,0 +1,35 @@
+# Written by podoc's default Lout template, for polout 0.3.0 and later
+# (polout -8). The setup is written here, as Lout's doc, report and
+# book files write it, so that the variables can set its options; the
+# writer sets lout-doc, lout-report or lout-book for the format it
+# writes the body for. With mainfont or monofont, the writer writes
+# their fonts' definitions to a database beside the output and sets
+# lout-fontdb to its path, and lout-mainfont and lout-monofont to the
+# families.
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+@SysInclude { docf }
+@SysInclude { tbl }
+@SysInclude { eq }
+@Use { @BasicSetup
+}
+@Use { @DocumentSetup
+  @MakeContents { No }
+}
+@Use { @OrdinarySetup
+  @SectionNumbers { None }
+  @SubSectionNumbers { None }
+  @SubSubSectionNumbers { None }
+  @AppendixNumbers { None }
+  @SubAppendixNumbers { None }
+  @SubSubAppendixNumbers { None }
+}
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }
+@Doc @Text @Begin
+@PP
+Some @I { emphasis }, @B { strong } and @B { @BI { both } } text, with
+@F { code }.
+@End @Text
+status 0

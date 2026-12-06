@@ -70,7 +70,7 @@ MODULE PdLout;
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
   C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdCode, PdCodeAlign,
-  PdDiagram, PdRun, PdIO;
+  PdDiagram, PdRun, PdIO, PdLoutFonts;
 
 CONST
   MaxDepth = 8; (* more than the heading levels *)
@@ -96,6 +96,7 @@ TYPE
 
 
 VAR
+  bold, italic: INTEGER; (* the strong and emphasized text the inlines are in *)
   (* options *)
   preserve: BOOLEAN;
   width: LONGINT; (* the width lines are wrapped at, 0 for none *)
@@ -515,14 +516,32 @@ BEGIN
   RETURN L.Cat3(Lit("{"), d, Lit("}"))
 END Image;
 
+(* Emphasis or strong text: @I or @B, or @BI within the other, since
+   Lout's @I sets the face Slope and so undoes @B's Bold, and @B @I's
+   Slope *)
+PROCEDURE Face(i: A.Inline; strong: BOOLEAN): L.Doc;
+  VAR d: L.Doc;
+BEGIN
+  IF strong THEN
+    INC(bold);
+    IF italic > 0 THEN d := WithSym("@BI", i) ELSE d := WithSym("@B", i) END;
+    DEC(bold)
+  ELSE
+    INC(italic);
+    IF bold > 0 THEN d := WithSym("@BI", i) ELSE d := WithSym("@I", i) END;
+    DEC(italic)
+  END;
+  RETURN d
+END Face;
+
 PROCEDURE Inline(i: A.Inline): L.Doc;
   VAR m: A.MathInl;
 BEGIN
   CASE i.kind OF
     A.Str: RETURN StrDoc(i(A.StrInl).text)
-  | A.Emph: RETURN WithSym("@I", i(A.ContInl).content)
+  | A.Emph: RETURN Face(i(A.ContInl).content, FALSE)
   | A.Underline: RETURN WithSym("@Underline", i(A.ContInl).content)
-  | A.Strong: RETURN WithSym("@B", i(A.ContInl).content)
+  | A.Strong: RETURN Face(i(A.ContInl).content, TRUE)
   | A.Strikeout: RETURN Inlines(i(A.ContInl).content) (* Lout has none *)
   | A.Superscript: RETURN Script("@Sup", i(A.ContInl).content)
   | A.Subscript: RETURN Script("@Sub", i(A.ContInl).content)
@@ -1339,7 +1358,7 @@ END Leading;
 PROCEDURE Reset;
   VAR k: INTEGER;
 BEGIN
-  afterWord := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
+  bold := 0; italic := 0; afterWord := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
   held := NIL;
   depth := 0; figLoc := ""; packages := FALSE; codeColumn := 500; codeGap := 1000;
   format := DocF; division := DivSection; top := KSection; base := 0;
@@ -1644,7 +1663,7 @@ BEGIN
     RETURN
   END;
   ctx := C.Build(doc.meta, BlockDoc, InlineDoc);
-  Fields(doc, ctx);
+  Fields(doc, ctx); PdLoutFonts.Prepare(doc, ctx);
   IF lead # NIL THEN C.DefField(ctx, "lout-leading-text", T.NewSimple(lead)) END;
   slot := NIL;
   IF ~T.Has(ctx, "body") THEN slot := T.Slot(tmpl, "body") END;

@@ -1,0 +1,2 @@
+podoc: [WARNING] mainfont: Times is not an OpenType or TrueType file (.otf, .ttf); Lout's own font is kept
+podoc: [WARNING] monofont: WORK/doc/PdTestNameless.ttf is not a font podoc can read; Lout's own font is kept

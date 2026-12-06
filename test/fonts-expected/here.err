@@ -1,0 +1,2 @@
+podoc: [WARNING] mainfont: no bold italic face is found for PdTestSerif-Regular.ttf; the regular face is used for it
+podoc: [WARNING] monofont: the font file PdTestMonoMissing.otf is not found or cannot be read; the regular face is used for it

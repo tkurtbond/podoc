@@ -22,7 +22,7 @@ MODULE podoc;
    megabytes PODOC_HEAP_LIMIT gives. *)
 
 IMPORT SYSTEM, GarbageCollectedHeap, Platform, PdIO, PdSource, A := PdAst, PdMarkdown, PdRst, PdOrg, PdJson,
-  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdLout, PdConTeXt, PdMdWriter,
+  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdLout, PdLoutFonts, PdConTeXt, PdMdWriter,
   PdInclude, PdFilters, PdMermaid, PdPic, PdPdf, PdImages, O := PdOptions, Sh := PdShared, PdCodeAlign, PdKeywords;
 
 CONST
@@ -256,6 +256,9 @@ BEGIN
     PdMom.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "lout" THEN
     PdLout.SetOptions(O.wrap = "preserve", O.toc, O.numberSections, O.topLevelDivision);
+    IF O.files = NIL THEN PdLoutFonts.SetFiles("-", O.output)
+    ELSE PdLoutFonts.SetFiles(O.files.name^, O.output)
+    END;
     IF O.wrap = "auto" THEN PdLout.SetWidth(O.columns) ELSE PdLout.SetWidth(0) END;
     PdLout.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "context" THEN

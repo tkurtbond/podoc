@@ -1,0 +1,3 @@
+status 0
+== ./body.lout
+Some @I { emphasis }, @B { strong } and @B { @BI { both } } text, with

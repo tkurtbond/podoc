@@ -1,0 +1,5 @@
+podoc: [WARNING] mainfont: no bold face is found for doc/sub/PdTestSans-Regular.ttf; the regular face is used for it
+podoc: [WARNING] mainfont: no italic face is found for doc/sub/PdTestSans-Regular.ttf; the regular face is used for it
+podoc: [WARNING] mainfont: no bold italic face is found for doc/sub/PdTestSans-Regular.ttf; the regular face is used for it
+podoc: [WARNING] monofont: no bold italic face is found for PdTestSerif-Regular.ttf; the regular face is used for it
+podoc: [WARNING] the fonts' definitions are written to podoc-fonts.ld, as the output is standard output
