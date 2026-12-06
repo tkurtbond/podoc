@@ -107,6 +107,11 @@ pdftocairo, with stand-ins for them in `test/pic/bin`), 30.2 (PNG,
 the settings `format` and `dpi`, and blocks that read a file drawn
 every time) and 30.3 (the documentation, in `docs/user/podoc.md`'s
 "Images for HTML", and `make test` on the BSDs).
+Phase 31, a Lout writer and PDF through polout (decisions 78 to
+97), and Phase 32, `@Eq` blocks as images for the other formats
+(`-F polout-eq`, decisions 94 to 97), are planned and not started: `-t lout`, `--pdf-engine=polout`
+(always `-8`; polout 0.3.0 or later, `~/.local/bin`). Read
+`docs/research/polout-writer.md` first.
 See PLAN.md's State.
 
 ## Reference material

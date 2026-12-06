@@ -46,6 +46,14 @@ the same day, and later E16, in
 `/usr/local/sw/tmp/claude-podoc-polout2`, also removed, with what
 polout's two changes of that afternoon settle (R3, R12).
 
+**Decided** the same day: the user answered §9's questions with
+polout 0.3.0 installed, and PLAN.md records the answers as
+decisions 78 to 93 and the work as Phase 31. Where a decision
+differs from this note (math as `@Eq` in `eq` code blocks, drawn
+as images for other formats in a Phase 32, a book's leading text in
+`@Introduction`, options for Lout's code packages and `@Figure`), the
+decision holds.
+
 ## 1. Summary
 
 - **pandoc has no Lout writer.** `pandoc --list-output-formats` lists
@@ -707,6 +715,9 @@ They show the user writes Lout by hand for game material, and that
   the book to the end. Like R3's fix, it is after polout 0.1.0 (R8).
 
 ## 9. Questions for the user
+
+Answered 2026-12-05: Q1 to Q16 are PLAN.md's decisions 78 to 93,
+in order; Q8's, decision 85, was replaced by decisions 94 to 97.
 
 - **Q1. Schedule it?** A Lout writer is, like mom, podoc's own output
   with no pandoc counterpart and no use in the user's builds today.

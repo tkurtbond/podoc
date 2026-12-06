@@ -642,6 +642,124 @@ Made by the user on 2026-11-20, on the questions of §15.
     says. Putting the file's contents into the name would cover
     `.PS <file` only; leaving it to the user (removing `pic-images`)
     gives no warning of a stale picture.
+78. **A Lout writer, as Phase 31** (2026-12-05). podoc's own output,
+    as mom is (decision 27): pandoc has none, so there is no oracle.
+    The research, its experiments (E1 to E16) and risks (R1 to R12)
+    are in `docs/research/polout-writer.md`; decisions 78 to 93 are
+    the user's answers to its questions Q1 to Q16. polout is GPL-3:
+    podoc runs it as a program and never links it.
+79. **Names** (2026-12-05). `-t lout`, and `.lout` for `-o`;
+    `--pdf-engine=polout`, the default for `-t lout` with `-o x.pdf`,
+    always run with `-8` (UTF-8 input). `-o x.pdf` with no `-t` stays
+    ms. `--pdf-engine=lout`, the C lout, has no `-8` and would read
+    UTF-8 as Latin-1, so podoc refuses it with status 6.
+80. **`@Doc` by default** (2026-12-05). The template writes the setup
+    in the document (`@SysInclude`s of `bsf`, `dsf` and the format's
+    file, and its own `@Use` clauses), so that its variables can set
+    the setup's options, and makes a doc's title of centred displays.
+    It does not include the user's `mydefs`; a user's template can.
+81. **Headings past Lout's levels** (2026-12-05). A heading deeper
+    than the format's last sectional level becomes a display heading,
+    unnumbered and not in the contents, each level in its own style:
+    bold italic, then bold, italic and small caps. A doc or a report
+    has three levels, so pandoc's levels 4 to 6 take the first three
+    styles; a book has four, so levels 5 and 6 take the first two.
+82. **Straight quotes in code and in text** (2026-12-05). A `'` or
+    `` ` `` is written as `{@Char quotesingle}` or `{@Char grave}`,
+    joined to its neighbours (E16, polout's decision 42), in code and
+    wherever one is left in a `Str` (where the other writers keep it
+    straight).
+83. **Code: podoc's own highlighting by default** (2026-12-05).
+    `PdCode`, with `--code-style` and `--code-align` as in the other
+    writers, and no program run. A setting `lout-code`, the variable
+    or the metadata field: `packages` uses Lout's program packages
+    (`cprint`, `python`, `oberon` and the rest, run by polout through
+    poprg2lout) for the languages they cover, with `straightquotes {
+    Yes }` in each package's setup, and podoc's own highlighting for
+    the others.
+84. **Figures as in ms, `@Figure` by choice** (2026-12-05). By
+    default a figure is a centred display with its caption centred
+    below it, where it is written, with no number, as podoc's ms
+    writes it. A setting `lout-figure-location`, the variable or the
+    metadata field, makes every figure polout's `@Figure`, numbered,
+    with `@Location` set to it: `PageTop`, `EvenPageTop`, `FullPage`,
+    `EvenFullPage`, `PageFoot`, `ColTop`, `ColFoot`, `ColEnd`,
+    `Display`, `AfterLine`, `TryAfterLine` or `Raw`. Another value is
+    warned about and the default used. A figure's own `location`
+    attribute goes to "Later".
+85. **Math is Lout's `@Eq`** (2026-12-05). For now a math element's
+    text is taken to be `@Eq` notation, and written unchanged: inline
+    `@Eq { ... }`, display `@CenteredDisplay @Eq { ... }`, and
+    `@SysInclude { eq }` in the setup. TeX in it gives polout's
+    warnings and garbled output, not a failure (tried, 2026-12-05).
+    Translating TeX math to `@Eq` goes to "Later". *Replaced by
+    decision 94 (2026-12-05).*
+86. **polout's messages: only text lost** (2026-12-05). podoc passes
+    on, as warnings, the last run's messages that mean text was lost
+    (such as "replaced by space", "object deleted", "EPS file
+    ignored"); all of them with `--verbose`.
+87. **Runs until the messages settle** (2026-12-05). polout is run
+    again while its messages change from one run to the next, at most
+    four times; a setting `lout-runs`, the variable or the metadata
+    field, sets the most runs instead.
+88. **`-S` unless `lout-code: packages`** (2026-12-05). polout runs
+    in safe mode, so raw `lout` cannot run programs through `@Filter`
+    or `@Pipe`, except when decision 83's packages need poprg2lout.
+89. **OpenType and TrueType fonts in Phase 31** (2026-12-05).
+    `mainfont` and `monofont` name font files, defined for polout
+    through `@FontDef` in the template.
+90. **Report and book by `documentclass`** (2026-12-05).
+    `-V documentclass=doc|report|book`, as pandoc's LaTeX; `doc` is
+    the default. podoc gains `--top-level-division=default|section|
+    chapter|part`, with `default` meaning `chapter` for a book and
+    `section` otherwise. One `default.lout`, its three setups behind
+    conditionals on variables the writer sets for the format it
+    writes, so that the body and the setup agree.
+91. **Text before the first heading** (2026-12-05). In a book it goes
+    in `@Introduction`, or in `@Preface` with `lout-leading: preface`
+    (the variable or the metadata field). In a report it goes in
+    `@Abstract` with no title (`@AbstractTitle {}`), after the
+    `abstract` if there is one. (An untitled `@Section` still took a
+    number, 2026-12-05.)
+92. **A book's divisions** (2026-12-05). Under
+    `--top-level-division=part` each level-1 heading, and any text
+    under it, becomes `@PartNumber`, `@PartTitle` and `@PartText` on
+    its first chapter, as Lout has parts. And classes of podoc's own
+    on a level-1 heading of a book: `.preface`, `.introduction` and
+    `.appendix` make it `@Preface`, `@Introduction` or `@Appendix`.
+93. **polout 0.3.0 or later** (2026-12-05). It has straight quotes
+    (0.2.0), the four-level book (polout bug 4, 0.2.0) and overflowing
+    objects too high for a page instead of losing the rest of the
+    document (0.3.0). docs/user/podoc.md names it as the least podoc
+    needs.
+94. **`@Eq` math in `eq` code blocks** (2026-12-05; replaces decision
+    85). `@Eq` notation inside `$...$` would be misread by every other
+    writer (HTML gives it to MathJax as TeX). Instead, a code block
+    with the class `eq` holds `@Eq` notation: the Lout writer writes
+    it as `@CenteredDisplay @Eq { ... }`, with `@SysInclude { eq }`
+    in the setup, with or without decision 95's filter. TeX math
+    (`Math`) in the Lout writer is written as text, as podoc's ms
+    writes it; translating it to `@Eq` stays in "Later".
+95. **Other formats through a filter, `-F polout-eq`** (2026-12-05),
+    as pic and mermaid have theirs. With it, ms, mom and ConTeXt get
+    an `eq` block as a PDF image, and HTML as an SVG or PNG image;
+    markdown and the other formats keep the code block. Without it,
+    every format but Lout keeps the code block.
+96. **Drawn by polout** (2026-12-05). The block is set alone, as
+    `@SysInclude { eq }`, `@SysInclude { picture }` and
+    `@Illustration { @Eq { ... } }`, by `polout -8 -S -PDF`, which
+    makes a PDF the size of the equation (tried with polout 0.3.0,
+    2026-12-05: 66 by 31 points, no crop needed); `pdftocairo -svg`
+    or `-png -transp` makes HTML's image. The settings `format`
+    (`svg`, the default, or `png`) and `dpi` (192 by default) are
+    looked up as decision 52's (`eq-format`, `eq-dpi`, the map `eq`,
+    the block's attributes), through `PdDiagram`; the images are
+    `eq-images/<sha1>.pdf`, `.svg` or `.png` beside the document,
+    named and reused as decision 75's. A program missing or failing:
+    a warning, and the block stays a code block (decision 76).
+97. **Blocks only, at first** (2026-12-05). Inline `@Eq` (inline code
+    with `{.eq}`) goes to "Later": as an image in another format it
+    would sit on the baseline and look wrong.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2644,8 +2762,202 @@ formats keep pic blocks as code blocks, as now (decision 70).
 - `make test` on the BSDs, where the stand-ins serve; on one, with
   groff, Ghostscript and poppler installed, the real check.
 
+## Phase 31: Lout output and PDF through polout
+
+Scheduled 2026-12-05 at the user's request (decisions 78 to 93): a
+writer `PdLout`, `-t lout`, about the size of `PdMom`, on `PdLayout`
+and `PdTemplateContext` as the other writers are, a template
+`data/templates/default.lout`, podoc's own, and `--pdf-engine=polout`
+in `PdPdf`. Read `docs/research/polout-writer.md` first: §2's table
+of Lout's symbols, §4's experiments, §5's shape and §6's engine.
+Develop against the installed polout 0.3.0 (`~/.local/bin`). There
+is no oracle: the case tests hold podoc's own output, checked by hand
+when made, and a check, where polout is installed, that the output
+runs under polout without unexpected messages.
+
+### Phase 31.1: Blocks and inlines
+
+- **`PdOptions`**: `-t lout`, `.lout` for `-o`; `--pdf-engine=lout`
+  refused with status 6 (decision 79).
+- **Words**: a `Str` written as it is when Lout reads it as one word,
+  otherwise as a quoted word with `\"` and `\\` (§5.1, E2, E3); `'`
+  and `` ` `` as `{@Char quotesingle}` and `{@Char grave}`, joined
+  to their neighbours (decision 82). `{}` before a symbol that
+  follows a word with no space (E5).
+- **Spaces**: one space, a newline for `SoftBreak`, no indentation in
+  a paragraph under any `--wrap` (E6); `LineBreak` as tried (§5.1).
+- **Inlines**: emphasis, strong, small caps, strikeout,
+  superscript, subscript, inline code, quotes, links and
+  `@Tag`ged targets, notes as `@FootNote` (moved out of a heading,
+  E9), `Span`, `RawInline` in `lout`.
+- **Blocks**: paragraphs, block quotes, lists (bullet, ordered with
+  its style and start, definition), horizontal rules, line blocks,
+  `Div` (`box` and `keep` from the general filter as `@Box` and
+  `@OneRow`), `RawBlock` in `lout`; the general filter's
+  `for-format` knows `lout`.
+- **Headings**, in a doc: `@BeginSections`, sections by depth, not
+  level (E7), ids as `@Tag`, `unnumbered` as Lout's unnumbered
+  form where it has one; past the third level, display headings in
+  bold italic, bold, italic and small caps (decision 81).
+- **Tests**: `test/cases/*.lout`, needing no polout.
+
+### Phase 31.2: Tables, images, figures and math
+
+- **Tables** with `@Tbl` (§5.1): alignment, relative widths, the
+  header row, spans, captions; more than 26 columns warned about
+  (what then to be settled with the user, §5.1).
+- **Images**: `@IncludeGraphic` for PNG, JPEG and EPS, scaled to the
+  given width and never wider than the text (E10); other formats
+  converted to PNG by `PdImages`.
+- **Figures** as ms writes them, and `lout-figure-location` making
+  them `@Figure` at that `@Location` (decision 84), with a bad value
+  warned about.
+- **Math**: an `eq` code block as `@CenteredDisplay @Eq { ... }`,
+  with `@SysInclude { eq }` (decision 94); TeX math as text, as the
+  ms writer writes it.
+- **Tests**: cases for each, and figures under each location's kind
+  (in place, floating).
+
+### Phase 31.3: Code
+
+- podoc's own highlighting: `PdCode`'s tokens in `@F`, `@B`, `@I`
+  and colours in a `lines @Break` display, `--code-style` and
+  `--code-align`, straight quotes inside a token (§5.5, decision 82).
+- `lout-code: packages` (decision 83): Lout's packages for the
+  languages they cover, with `straightquotes { Yes }`; podoc's own
+  for the rest.
+- **Tests**: cases for both, every language podoc knows, and a
+  language Lout lacks under `packages`.
+
+### Phase 31.4: The template, report and book
+
+- `data/templates/default.lout` (§5.2): the setup written in the
+  document, no `mydefs` (decision 80); `title`, `subtitle`,
+  `author`, `date`, `abstract`, `lang` (BCP 47 to Lout's language
+  names), `papersize`, `fontsize`, `toc`, `numbersections`,
+  `header-includes`.
+- `-V documentclass=doc|report|book` (decision 90), the writer
+  setting a variable for the format it writes; the three setups
+  behind conditionals.
+- `--top-level-division` in `PdOptions`, defaulting from
+  `documentclass` (decision 90); a book's chapters with their own
+  `@BeginSections` and four levels (decision 81's styles from the
+  fifth).
+- A report's `@Title`, `@Author`, `@Institution` (`institute`),
+  `@DateLine`, `@Abstract`; a book's `@Title`, `@Author`,
+  `@Edition`, `@Publisher` (`edition`, `publisher`).
+- Text before the first heading: `@Introduction`, or `@Preface`
+  with `lout-leading: preface`, in a book; the untitled `@Abstract`
+  in a report (decision 91).
+- Parts folded into their first chapter, and the classes `.preface`,
+  `.introduction` and `.appendix` (decision 92); a part with no
+  chapter warned about.
+- **Tests**: cases for each format, each division, leading text,
+  parts, and a user's template.
+
+### Phase 31.5: Fonts
+
+- `mainfont` and `monofont` as OpenType or TrueType files, through
+  `@FontDef` in the template (decision 89): their families, faces
+  and the files' paths, as polout reads them (§8, R4).
+- **Tests**: cases, and, where polout is installed, a PDF that uses
+  them.
+
+### Phase 31.6: PDF through polout
+
+- **`PdPdf`**: `polout -8 -a -PDF -o output.pdf input.lout` in
+  podoc's temporary directory, the document's images fetched into
+  it, `-I` the input's directory (§6); `-S` unless `lout-code:
+  packages` (decision 88).
+- **Runs** while the messages change, at most four, or `lout-runs`
+  (decision 87).
+- **Messages**: only those that mean text was lost, as warnings;
+  all with `--verbose` (decision 86). Which of polout's messages
+  those are is settled by trying, 0.3.0's "page will overflow"
+  among them. Check the one ": undefined symbol in database file
+  lout.li" seen once with `-r2 -PDF` (2026-12-05).
+- **Failure**: polout's status 1 (a fatal error) gives status 43
+  with its messages; polout not found, status 47.
+- **Tests**: a stand-in polout in `test/lout/bin`, as
+  `test/pic/bin`, so that `make test` needs no polout: the command,
+  the runs, `lout-runs`, the messages kept and dropped, `--verbose`,
+  `-S` and its absence, a failure, polout missing. Where polout is
+  installed, a check (skipped otherwise) that every case's Lout runs
+  under `polout -8 -PDF` with only the messages expected, and that
+  its text survives (`polout -8 -p`).
+
+### Phase 31.7: Documentation and other systems
+
+- docs/user/podoc.md: a "Lout" section (the formats, the settings
+  `lout-code`, `lout-figure-location`, `lout-leading` and
+  `lout-runs`, headings, figures, `eq` blocks, fonts, the engine
+  and its messages), polout 0.3.0 or later in the requirements
+  (decision 93); `--top-level-division` among the options;
+  docs/user/differences.md if anything differs from pandoc beyond
+  the format being podoc's own.
+- AGENTS.md's Status and reference table (polout).
+- `make test` on the BSDs, where the stand-in serves; on one with
+  polout built, the real check.
+
+## Phase 32: `@Eq` blocks as images, `-F polout-eq`
+
+Scheduled 2026-12-05 at the user's request (decisions 94 to 97),
+after Phase 31: `eq` code blocks drawn by polout, as Phases 29 and 30
+draw pic blocks, in a module of its own, `PdEq`, beside `PdPic`,
+sharing `PdDiagram`.
+
+### Phase 32.1: The filter, PDF for ms, mom and ConTeXt
+
+- **`PdOptions`**: `polout-eq` kept as a filter, as `mppic` is.
+- **`PdEq.Draw(d, to)`**, run from `podoc.Mod` in the filter's place
+  in the filter order, walks the document for each `CodeBlock` with
+  the class `eq`. Lout output is left to the writer (decision 94).
+- For ms, mom and ConTeXt: polout looked for once; each block
+  written to a temporary directory (`PdRun.MakeTempDir`, removed
+  afterwards) as decision 96's document and set with `polout -8 -S
+  -PDF`; the PDF to `eq-images/<sha1>.pdf`, and the block becomes a
+  paragraph with the image, as `PdPic` does, through `PdDiagram`.
+  Check that ms's and mom's images (Phase 21) and ConTeXt take the
+  PDF as it is, and that the equation's size is kept.
+- polout's messages passed on as warnings; status 1, or an empty
+  PDF: the block stays a code block (decision 96).
+- **Tests**: `tools/runeq`, modelled on `tools/runpic`, from
+  `test/eq` against `test/eq-expected`, with a stand-in polout in
+  `test/eq/bin` (or Phase 31.6's in `test/lout/bin`), so that `make
+  test` needs no polout: each format, markdown and plain left as
+  code blocks, no filter, the file made once and reused, polout
+  missing, one failing. Where polout is installed, a check (skipped
+  otherwise) that the PDF's page is the equation's size.
+
+### Phase 32.2: SVG and PNG for HTML
+
+- pdftocairo for HTML: `-svg`, or `-png -singlefile -transp -r
+  <dpi>` with the image's `width` in `px`, as decision 74.
+- The settings `format` and `dpi` (decision 96), bad values warned
+  about.
+- **Tests**: as Phase 30's, with stand-ins for polout and
+  pdftocairo.
+
+### Phase 32.3: Documentation and other systems
+
+- docs/user/podoc.md: an "Equations" section beside "pic diagrams"
+  (`eq` blocks, the filter, the formats, `format` and `dpi`, the
+  programs and failures); the filter table.
+- AGENTS.md's Status.
+- `make test` on the BSDs, where the stand-ins serve; on one with
+  polout built, the real check.
+
 ## Later, not scheduled
 
+- The Lout writer: TeX math translated to `@Eq` (decision 94); a
+  figure's own `location` attribute beside `lout-figure-location`
+  (decision 84).
+- Inline `@Eq`, inline code with `{.eq}`: `@Eq { ... }` in Lout, and
+  an image set on the baseline elsewhere (decision 97).
+- ConTeXt: `--top-level-division`, as pandoc's ConTeXt writer takes
+  it (Phase 31 adds the option for Lout only, decision 90), and
+  figures that float, as decision 84 offers for Lout (the user,
+  2026-12-05).
 - pic diagrams drawn through `mppic --mpost` and MetaPost's own SVG
   output (decision 72), instead of groff.
 - An rST writer, `-t rst` (decision 19).
@@ -5007,3 +5319,20 @@ formats keep pic blocks as code blocks, as now (decision 70).
   0.2.0`. `make test` passes under `-O2` and `-OC` on atla: 453 case
   tests, 23 round trips, 10 image tests, 20 mermaid tests and 28 pic
   tests.
+- 2026-12-05: A Lout writer researched (`docs/research/polout-writer.md`)
+  and its questions decided by the user (decisions 78 to 93); Phase
+  31 planned. Tried with polout 0.3.0 while deciding: a four-level
+  `@Book` exits 0; `{@Char quotesingle}` sets a straight quote between
+  quoted words; `@Figure @Location { Display }` stays in place,
+  `PageTop` floats; `@Eq` notation sets, TeX inside `@Eq` warns and
+  is garbled but exits 0; a book's `@Introduction` works; a report's
+  untitled `@Section` with `@BypassNumber {}` still takes a number,
+  and `@Abstract` with `@AbstractTitle {}` holds leading text. No
+  code yet. Later the same day the user replaced decision 85 (math as
+  `@Eq` in `$...$`) with `eq` code blocks, drawn as images for the
+  other formats by `-F polout-eq` (decisions 94 to 97), planned as
+  Phase 32. Tried with polout 0.3.0: `@Illustration { @Eq { ... } }`
+  under `polout -8 -S -PDF` gives a PDF the equation's size (66 by
+  31 points), which `pdftocairo` makes into a clean SVG and PNG; a
+  lone `@Eq` with only `bsf`'s setup fails ("initial font must have
+  family, face and size").
