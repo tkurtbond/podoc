@@ -1,0 +1,2 @@
+-*- mode: org; mode: visual-line; -*-
+* When an image can't be converted, the warning names its copy in the temporary directory, not the original file. ms already does this, so I left it as is.
