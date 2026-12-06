@@ -28,17 +28,40 @@ MODULE PdLout;
    forms below them. A deeper heading, or one inside a container, is a
    display heading, in bold italic, bold, italic or small caps
    (decision 81). A note in a heading, and a block's id, are held and
-   written at the start of the next paragraph. *)
+   written at the start of the next paragraph.
+
+   Tables (Phase 31.2) are @Tbl, which the template's
+   @SysInclude { tbl } provides: each row with its own format, so that
+   spans can be written as they are, an empty last column so that the
+   table is no wider than it needs, the head in bold with a rule below
+   it, and the caption as a paragraph before it, as ms writes it. @Tbl
+   names a row's cells A to Z, so a table of more than 26 columns loses
+   the rest, with a warning (decision 109). Images are @IncludeGraphic,
+   scaled to an absolute width when they have one; relative widths
+   wait for polout (decision 108). A figure of one image is a centred
+   display with its caption centred below it, or with
+   lout-figure-location polout's @Figure there (decision 84). A code
+   block of the class eq is @Eq notation, in a centred display
+   (decision 94). *)
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdTemplateContext, Sh := PdShared, PdIO;
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdDiagram, PdRun, PdIO;
 
 CONST
   MaxDepth = 8; (* more than the heading levels *)
+  MaxCols = 26; (* @Tbl's cells, A to Z *)
 
 TYPE
   Rope = Ropes.Rope;
   Name = ARRAY 24 OF CHAR;
+  Spans = RECORD
+    (* for each column, how many rows below are still spanned by a
+       cell above, and whether it is a spanned column after the
+       spanning cell's first (a blank position under @StartHVSpan) *)
+    rows: ARRAY MaxCols OF LONGINT;
+    after: ARRAY MaxCols OF BOOLEAN
+  END;
+
 
 VAR
   (* options *)
@@ -54,7 +77,7 @@ VAR
   depth: INTEGER; (* how many sections are open *)
   levels: ARRAY MaxDepth OF INTEGER; (* the level of each open one *)
   listOpen: ARRAY MaxDepth OF BOOLEAN; (* whether @Begin..Sections was *)
-  tableWarned: BOOLEAN;
+  figLoc: Name; (* lout-figure-location, or "" for figures in place *)
   ldq, rdq, lsq, rsq: ARRAY 4 OF CHAR; (* curly quotes in UTF-8 *)
 
 (* Ropes *)
@@ -323,6 +346,21 @@ BEGIN
   RETURN L.Cat(d, Inlines(s.content))
 END Span;
 
+(* An image: @IncludeGraphic, scaled to its width if it has an
+   absolute one (in points); a relative width, or a height, is not
+   written (decision 108). In braces, so that it joins the words
+   around it as an image does. *)
+PROCEDURE Image(l: A.LinkInl): L.Doc;
+  VAR d: L.Doc; p: LONGREAL;
+BEGIN
+  afterWord := FALSE;
+  d := L.Cat(Lit("@IncludeGraphic "), Tag(l.url));
+  IF Ro.Points(l.attr, "width", p) & (p > 0) THEN
+    d := L.Cat(L.Literal(CatS(Sh.Fixed(p, 1), "p @Wide @Scale ")), d)
+  END;
+  RETURN L.Cat3(Lit("{"), d, Lit("}"))
+END Image;
+
 PROCEDURE Inline(i: A.Inline): L.Doc;
   VAR m: A.MathInl;
 BEGIN
@@ -363,7 +401,7 @@ BEGIN
     END;
     RETURN NIL
   | A.Link: RETURN Link(i(A.LinkInl))
-  | A.Image: RETURN Inlines(i(A.LinkInl).content) (* Phase 31.2 *)
+  | A.Image: RETURN Image(i(A.LinkInl))
   | A.Note: RETURN Note(i(A.NoteInl))
   END
 END Inline;
@@ -474,14 +512,19 @@ BEGIN
 END LineBlock;
 
 (* A code block: its lines in @F, kept, in an indented display, until
-   Phase 31.3 *)
+   Phase 31.3; of the class eq, @Eq notation, written as it is, in a
+   centred display (decision 94) *)
 PROCEDURE CodeBlock(c: A.CodeBlk): L.Doc;
   VAR d: L.Doc; text: Rope; n: LONGINT;
 BEGIN
   HoldId(AttrId(c.attr));
-  d := Above(Flush(), Display("@RawIndentedDisplay @F lines @Break {"));
   text := c.text; n := Len(text);
   IF (n > 0) & (Ropes.Fetch(text, n - 1) = 0AX) THEN text := Ropes.Substring(text, 0, n - 1) END;
+  IF A.HasClass(c.attr, "eq") THEN
+    d := Above(Flush(), Display("@RawCentredDisplay @Eq {"));
+    RETURN Above3(d, L.Literal(text), Lit("}"))
+  END;
+  d := Above(Flush(), Display("@RawIndentedDisplay @F lines @Break {"));
   RETURN Above3(d, L.Literal(Words(text)), Lit("}"))
 END CodeBlock;
 
@@ -560,15 +603,165 @@ BEGIN
   RETURN Above(d, Lit("@RawEndList"))
 END DefList;
 
-(* Tables: Phase 31.2 *)
-PROCEDURE Table(t: A.TableBlk): L.Doc;
+(* Tables *)
+
+(* The name of the cell in the column k, from 0: A to Z *)
+PROCEDURE CellName(k: LONGINT): Rope;
 BEGIN
-  IF ~tableWarned THEN
-    PdIO.Warn("lout: tables are not written yet (Phase 31.2); left out");
-    tableWarned := TRUE
+  RETURN Ropes.FromChar(CHR(ORD("A") + k))
+END CellName;
+
+(* A table's row r, of n columns: @Row, in bold if head, with its
+   format, then its cells' contents; the cells with a rule below them
+   if rule. Each format ends with an empty column, so that the last
+   does not stretch to the full width, unless there are 26. *)
+PROCEDURE Row(r: A.Row; n: LONGINT; VAR aligns: ARRAY OF INTEGER;
+  VAR sp: Spans; head, rule: BOOLEAN): L.Doc;
+  VAR fmt: Rope; cells: L.Doc; c: A.Cell; k, j, cs, rs: LONGINT; align: INTEGER;
+BEGIN
+  IF head THEN fmt := R("@Row font { Bold } format { ") ELSE fmt := R("@Row format { ") END;
+  cells := NIL; c := r.cells; k := 0;
+  WHILE k < n DO
+    IF k > 0 THEN fmt := CatS(fmt, " | ") END;
+    IF sp.rows[k] > 0 THEN
+      IF ~sp.after[k] THEN fmt := CatS(fmt, "@VSpan") END;
+      DEC(sp.rows[k]); INC(k)
+    ELSIF c = NIL THEN (* a row short of cells *)
+      fmt := Ropes.Cat(CatS(fmt, "@Cell "), CellName(k)); INC(k)
+    ELSE
+      cs := c.colSpan; IF cs < 1 THEN cs := 1 END;
+      IF cs > n - k THEN cs := n - k END;
+      rs := c.rowSpan; IF rs < 1 THEN rs := 1 END;
+      IF (cs > 1) & (rs > 1) THEN fmt := CatS(fmt, "@StartHVSpan ")
+      ELSIF cs > 1 THEN fmt := CatS(fmt, "@StartHSpan ")
+      ELSIF rs > 1 THEN fmt := CatS(fmt, "@StartVSpan ")
+      END;
+      align := c.align;
+      IF align = A.AlignDefault THEN align := aligns[k] END;
+      CASE align OF
+        A.AlignRight: fmt := CatS(fmt, "@Cell indent { right } ")
+      | A.AlignCenter: fmt := CatS(fmt, "@Cell indent { ctr } ")
+      ELSE fmt := CatS(fmt, "@Cell ")
+      END;
+      IF rule THEN fmt := CatS(fmt, "rulebelow { yes } ") END;
+      fmt := Ropes.Cat(fmt, CellName(k));
+      IF c.blocks # NIL THEN
+        cells := Above(cells, Container(L.Literal(CatS(CellName(k), " { ")), c.blocks, " }"))
+      END;
+      FOR j := 0 TO cs - 1 DO
+        IF j > 0 THEN fmt := CatS(fmt, " | @HSpan") END;
+        sp.rows[k + j] := rs - 1; sp.after[k + j] := j > 0
+      END;
+      INC(k, cs); c := c.next
+    END
   END;
-  RETURN NIL
+  IF n < MaxCols THEN fmt := Ropes.Cat(CatS(fmt, " | @Cell "), CellName(n)) END;
+  RETURN Above(L.Literal(CatS(fmt, " }")), cells)
+END Row;
+
+(* The rows r, as Row writes them; the last with a rule below if rule *)
+PROCEDURE Rows(r: A.Row; n: LONGINT; VAR aligns: ARRAY OF INTEGER;
+  VAR sp: Spans; head, rule: BOOLEAN): L.Doc;
+  VAR d: L.Doc;
+BEGIN
+  d := NIL;
+  WHILE r # NIL DO
+    d := Above(d, Row(r, n, aligns, sp, head, rule & (r.next = NIL)));
+    r := r.next
+  END;
+  RETURN d
+END Rows;
+
+(* Whether the rows r have a cell with something in it *)
+PROCEDURE Filled(r: A.Row): BOOLEAN;
+  VAR c: A.Cell;
+BEGIN
+  WHILE r # NIL DO
+    c := r.cells;
+    WHILE c # NIL DO
+      IF c.blocks # NIL THEN RETURN TRUE END;
+      c := c.next
+    END;
+    r := r.next
+  END;
+  RETURN FALSE
+END Filled;
+
+(* A table: its caption as a paragraph, then @Tbl after @DP; its head,
+   unless it is empty, and each body's head in bold, the head with a
+   rule below it; its first 26 columns (decision 109) *)
+PROCEDURE Table(t: A.TableBlk): L.Doc;
+  VAR il: A.Inlines; d, rows: L.Doc; cs: A.ColSpec; b: A.TableBody;
+    n, k: LONGINT; aligns: ARRAY MaxCols OF INTEGER; sp: Spans;
+BEGIN
+  n := 0; cs := t.colSpecs;
+  WHILE cs # NIL DO
+    IF n < MaxCols THEN aligns[n] := cs.align END;
+    INC(n); cs := cs.next
+  END;
+  IF n > MaxCols THEN
+    PdIO.Warn("lout: a table of more than 26 columns: those after the 26th are left out");
+    n := MaxCols
+  END;
+  FOR k := 0 TO MaxCols - 1 DO sp.rows[k] := 0; sp.after[k] := FALSE END;
+  HoldId(AttrId(t.attr));
+  A.InitInlines(il);
+  Sh.BlocksToInlines(il, t.caption.blocks);
+  IF il.first # NIL THEN d := Para("@PP", il.first) ELSE d := Flush() END;
+  IF n = 0 THEN RETURN d END;
+  d := Above(d, Display("@Tbl {"));
+  rows := NIL;
+  IF Filled(t.head.rows) THEN
+    rows := Rows(t.head.rows, n, aligns, sp, TRUE, TRUE)
+  END;
+  b := t.bodies;
+  WHILE b # NIL DO
+    rows := Above(rows, Rows(b.head, n, aligns, sp, TRUE, FALSE));
+    rows := Above(rows, Rows(b.body, n, aligns, sp, FALSE, FALSE));
+    b := b.next
+  END;
+  rows := Above(rows, Rows(t.foot.rows, n, aligns, sp, FALSE, FALSE));
+  afterWord := FALSE;
+  RETURN Above3(d, rows, Lit("}"))
 END Table;
+
+(* Figures *)
+
+(* A figure: if it is one image, as ms writes it, a centred display of
+   the image with its caption centred below it, or with
+   lout-figure-location polout's @Figure at that @Location, numbered
+   (decision 84); otherwise its blocks *)
+PROCEDURE Figure(f: A.FigureBlk): L.Doc;
+  VAR b: A.Block; i: A.Inline; il: A.Inlines; id: Rope; d, capt: L.Doc;
+BEGIN
+  b := f.blocks; i := NIL; id := AttrId(f.attr);
+  IF (b # NIL) & (b.next = NIL) & ((b.kind = A.Plain) OR (b.kind = A.Para)) THEN
+    i := b(A.InlinesBlk).inlines
+  END;
+  IF (i = NIL) OR (i.next # NIL) OR (i.kind # A.Image) THEN
+    HoldId(id);
+    RETURN Blocks(b)
+  END;
+  A.InitInlines(il);
+  Sh.BlocksToInlines(il, f.caption.blocks);
+  afterWord := FALSE; capt := Inlines(il.first); afterWord := FALSE;
+  d := Flush();
+  IF figLoc # "" THEN
+    d := Above(d, Lit("@Figure"));
+    d := Above(d, L.Cat3(Lit("  @Location { "), Lit(figLoc), Lit(" }")));
+    IF Len(id) > 0 THEN d := Above(d, L.Cat3(Lit("  @Tag { "), Tag(id), Lit(" }"))) END;
+    IF capt # NIL THEN d := Above(d, L.Cat3(Lit("  @Caption { "), capt, Lit(" }"))) END;
+    RETURN Above3(d, Lit("@Begin"), Above(Image(i(A.LinkInl)), Lit("@End @Figure")))
+  END;
+  d := Above(d, L.Cat3(Display("@RawCentredDisplay"), L.Space(), Image(i(A.LinkInl))));
+  IF Len(id) > 0 THEN capt := L.Cat3(Mark(id), L.Space(), capt) END;
+  IF capt # NIL THEN
+    d := Above(d, Display("@RawCentredDisplay { cragged nohyphen } @Break {"));
+    d := Above3(d, capt, Lit("}"))
+  END;
+  afterWord := FALSE;
+  RETURN d
+END Figure;
 
 (* Whether the blocks b hold a heading, not in a container *)
 PROCEDURE HasHeading(b: A.Block): BOOLEAN;
@@ -613,9 +806,7 @@ BEGIN
     RETURN DisplayHeading(SHORT(n), AttrId(h.attr), h.inlines)
   | A.HorizontalRule: RETURN Above(Flush(), Display("@FullWidthRule"))
   | A.Table: RETURN Table(b(A.TableBlk))
-  | A.Figure: (* Phase 31.2 *)
-    HoldId(AttrId(b(A.FigureBlk).attr));
-    RETURN Above(Blocks(b(A.FigureBlk).blocks), Blocks(b(A.FigureBlk).caption.blocks))
+  | A.Figure: RETURN Figure(b(A.FigureBlk))
   | A.Div:
     HoldId(AttrId(b(A.DivBlk).attr));
     RETURN Blocks(b(A.DivBlk).blocks)
@@ -721,7 +912,7 @@ PROCEDURE Reset;
 BEGIN
   afterWord := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
   held := NIL;
-  depth := 0; tableWarned := FALSE;
+  depth := 0; figLoc := "";
   FOR k := 0 TO MaxDepth - 1 DO levels[k] := 0; listOpen[k] := FALSE END
 END Reset;
 
@@ -758,6 +949,27 @@ BEGIN
   width := w
 END SetWidth;
 
+(* Sets figLoc from the setting lout-figure-location of the document
+   doc, the variable or the metadata field: one of @Figure's locations,
+   or "" for figures in place; another value is warned about *)
+PROCEDURE FigureLocation(doc: A.Doc);
+  VAR s: ARRAY 64 OF CHAR; m: ARRAY 160 OF CHAR;
+BEGIN
+  PdDiagram.Setting(doc, "lout-figure-location", s);
+  IF (s = "PageTop") OR (s = "EvenPageTop") OR (s = "FullPage") OR (s = "EvenFullPage")
+     OR (s = "PageFoot") OR (s = "ColTop") OR (s = "ColFoot") OR (s = "ColEnd")
+     OR (s = "Display") OR (s = "AfterLine") OR (s = "TryAfterLine") OR (s = "Raw") THEN
+    COPY(s, figLoc)
+  ELSE
+    figLoc := "";
+    IF s # "" THEN
+      m := "lout-figure-location: "; PdRun.Append(m, s);
+      PdRun.Append(m, " is not a location of @Figure; figures are written in place");
+      PdIO.Warn(m)
+    END
+  END
+END FigureLocation;
+
 (* Writes the document doc as Lout: its body, or, if tmpl is not NIL,
    the template filled in. The body is written a block at a time,
    unless the template uses it more than once. *)
@@ -765,6 +977,7 @@ PROCEDURE WriteDoc*(doc: A.Doc; tmpl: T.Template);
   VAR ctx: T.Value; main: L.Doc; b: A.Block; slot: T.Template;
 BEGIN
   Reset;
+  FigureLocation(doc);
   IF tmpl = NIL THEN
     L.Open(width); b := doc.blocks;
     WHILE b # NIL DO L.PutAbove(TopBlock(b)); b := b.next END;

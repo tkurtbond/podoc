@@ -1,0 +1,52 @@
+@PP
+@PageMark { "tbl:aligned" }Aligned columns, with a caption
+@DP
+@Tbl {
+@Row font { Bold } format { @Cell rulebelow { yes } A | @Cell indent { ctr } rulebelow { yes } B | @Cell indent { right } rulebelow { yes } C | @Cell rulebelow { yes } D | @Cell E }
+A { Left }
+B { Center }
+C { Right }
+D { Default }
+@Row format { @Cell A | @Cell indent { ctr } B | @Cell indent { right } C | @Cell D | @Cell E }
+A { a }
+B { b }
+C { 1.5 }
+D { @I { d } }
+@Row format { @Cell A | @Cell indent { ctr } B | @Cell indent { right } C | @Cell D | @Cell E }
+A { long text }
+B { x }
+C { 12.25 }
+}
+@DP
+@Tbl {
+@Row format { @Cell A | @Cell B | @Cell C }
+A { 12 }
+B { 34 }
+@Row format { @Cell A | @Cell B | @Cell C }
+A { 567 }
+B { 8 }
+}
+@DP
+@Tbl {
+@Row font { Bold } format { @Cell rulebelow { yes } A | @StartHSpan @Cell rulebelow { yes } B | @HSpan | @Cell D }
+A { Head }
+B { Two columns }
+@Row format { @StartVSpan @Cell A | @Cell B | @Cell C | @Cell D }
+A { Two rows }
+B { b }
+C { c }
+@Row format { @VSpan | @StartHVSpan @Cell B | @HSpan | @Cell D }
+B { Two rows and columns }
+@Row format { @Cell A | @VSpan |  | @Cell D }
+A { x }
+@Row format { @Cell A | @Cell B | @Cell C | @Cell D }
+A { last }
+B { y }
+C { z }
+}
+@DP
+@Tbl {
+@Row format { @Cell A | @Cell B | @Cell C }
+A { no }
+B { head }
+}

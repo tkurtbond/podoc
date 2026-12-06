@@ -1,0 +1,17 @@
+@PP
+Some text.
+@Figure
+  @Location { Display }
+  @Tag { "fig:one" }
+  @Caption { A @I { figure }, sized }
+@Begin
+{144.0p @Wide @Scale @IncludeGraphic "fig.png"}
+@End @Figure
+@Figure
+  @Location { Display }
+  @Caption { No identifier }
+@Begin
+{@IncludeGraphic "other.png"}
+@End @Figure
+@PP
+More text.

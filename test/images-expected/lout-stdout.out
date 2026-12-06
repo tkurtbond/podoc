@@ -1,0 +1,47 @@
+@BeginSections
+@Section
+@Title { Images }
+@Tag { "images" }
+@Begin
+@DP
+@RawCentredDisplay {@IncludeGraphic "img/dot.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+A dot
+}
+@DP
+@RawCentredDisplay {@IncludeGraphic "img/dot.jpg"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+A blue dot
+}
+@PP
+A box: {@IncludeGraphic "img/box.svg"} and again
+{@IncludeGraphic "./img/box.svg"}.
+@DP
+@RawCentredDisplay {@IncludeGraphic "../up.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+Up a level
+}
+@DP
+@RawCentredDisplay {@IncludeGraphic "missing.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+Missing
+}
+@DP
+@RawCentredDisplay {@IncludeGraphic "https://example.com/x.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+Remote
+}
+@DP
+@RawCentredDisplay {@IncludeGraphic "img/page.pdf"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+A PDF
+}
+@End @Section
+@EndSections
+status 0

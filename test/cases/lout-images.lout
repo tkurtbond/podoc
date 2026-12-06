@@ -1,0 +1,20 @@
+@PP
+An inline {10.0p @Wide @Scale @IncludeGraphic "icon.png"} image, one in
+inches {108.0p @Wide @Scale @IncludeGraphic "wide.jpg"}, one with a
+relative width {@IncludeGraphic "half.png"} and one at its natural size
+{@IncludeGraphic "plain.eps"}.
+@DP
+@RawCentredDisplay {144.0p @Wide @Scale @IncludeGraphic "fig.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+@PageMark { "fig:one" } A @I { figure }, sized
+}
+@DP
+@RawCentredDisplay {@IncludeGraphic "other.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+No identifier
+}
+@PP
+Two images, not a figure: {@IncludeGraphic "a.png"}
+{@IncludeGraphic "b.png"}

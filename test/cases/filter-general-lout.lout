@@ -9,5 +9,14 @@ Kept inside.
 @DP @RawLeftDisplay @OneRow {
 Kept.
 }
+@DP
+@Tbl {
+@Row font { Bold } format { @Cell rulebelow { yes } A | @Cell rulebelow { yes } B | @Cell C }
+A { a }
+B { b }
+@Row format { @Cell A | @Cell B | @Cell C }
+A { 1 }
+B { 2 }
+}
 @PP
 r2

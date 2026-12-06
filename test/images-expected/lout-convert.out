@@ -1,0 +1,9 @@
+status 0
+@RawCentredDisplay {@IncludeGraphic "img/dot.png"}
+@RawCentredDisplay {@IncludeGraphic "img/dot.jpg"}
+A box: {@IncludeGraphic "doc-media/box.png"} and again
+{@IncludeGraphic "doc-media/box.png"}.
+@RawCentredDisplay {@IncludeGraphic "../up.png"}
+@RawCentredDisplay {@IncludeGraphic "missing.png"}
+@RawCentredDisplay {@IncludeGraphic "https://example.com/x.png"}
+@RawCentredDisplay {@IncludeGraphic "doc-media/page.png"}

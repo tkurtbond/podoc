@@ -428,6 +428,47 @@ for groff 1.23 and later.
   `.special S Symbola`; groff finds Symbola with
   `--pdf-engine-opt=-F<directory>`.
 
+## The Lout writer
+
+pandoc has no Lout writer; `-t lout` (or `-o x.lout`) is podoc's own,
+for Lout 3.40 and polout. Its output needs `@SysInclude { tbl }` and
+`@SysInclude { eq }` for tables and equations (the template has them
+from Phase 31.4).
+
+- Tables are `@Tbl`: each row with its own format, spans as `@Tbl`
+  writes them, the head in bold with a rule below it, and the caption
+  as a paragraph before the table, as ms writes it. Columns are as
+  wide as their contents: tables' relative widths are left out
+  (decision 108 in PLAN.md). `@Tbl` has 26 cells, A to Z, so a wider
+  table loses the columns after the 26th, with a warning (decision
+  109).
+- Images are `@IncludeGraphic`, at their natural size (a PNG at the
+  density it records, 72 dpi if none), or scaled to an absolute
+  `width`, keeping their shape. A percentage `width` and any `height`
+  are left out (decision 108): Lout has no length that is a fraction
+  of the line, and `@High @Scale` alone does not scale. An image wider
+  than the line is scaled by polout horizontally only, with a warning.
+- Local images Lout cannot show (anything but PNG, JPEG and EPS) are
+  converted to PNG, as for ms they are converted to PDF: SVG through
+  `rsvg-convert` and `pdftocairo`, PDF through `pdftocairo`, both at
+  192 dpi, and others through `magick`, beside the output (`out-media/`
+  for `-o out.lout`) or with `--extract-media`. To standard output,
+  without `--extract-media`, they are left as they are, with a
+  warning.
+- A figure of one image is written as ms writes it: the image centred,
+  its caption centred below it, its id a `@PageMark` in the caption.
+  With `lout-figure-location` (a variable or metadata) set to one of
+  `@Figure`'s locations (`PageTop`, `EvenPageTop`, `FullPage`,
+  `EvenFullPage`, `PageFoot`, `ColTop`, `ColFoot`, `ColEnd`, `Display`,
+  `AfterLine`, `TryAfterLine`, `Raw`), figures are Lout's numbered
+  `@Figure`s at that location instead (decision 84); another value is
+  warned about. Lout centres a figure within its own width, its widest
+  part, so a floating figure with a short caption is set at the left
+  margin, by C Lout as by polout.
+- A code block of the class `eq` is an equation, `@Eq` in a centred
+  display (decision 94). TeX math is written as its TeX, as in the ms
+  writer.
+
 ## The ConTeXt writer
 
 - Code is highlighted only as Code highlighting says; with the style

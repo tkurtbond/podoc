@@ -1,0 +1,57 @@
+@DP
+@Tbl {
+@Row font { Bold } format { @Cell rulebelow { yes } A | @Cell rulebelow { yes } B | @Cell rulebelow { yes } C | @Cell rulebelow { yes } D | @Cell rulebelow { yes } E | @Cell rulebelow { yes } F | @Cell rulebelow { yes } G | @Cell rulebelow { yes } H | @Cell rulebelow { yes } I | @Cell rulebelow { yes } J | @Cell rulebelow { yes } K | @Cell rulebelow { yes } L | @Cell rulebelow { yes } M | @Cell rulebelow { yes } N | @Cell rulebelow { yes } O | @Cell rulebelow { yes } P | @Cell rulebelow { yes } Q | @Cell rulebelow { yes } R | @Cell rulebelow { yes } S | @Cell rulebelow { yes } T | @Cell rulebelow { yes } U | @Cell rulebelow { yes } V | @Cell rulebelow { yes } W | @Cell rulebelow { yes } X | @Cell rulebelow { yes } Y | @Cell rulebelow { yes } Z }
+A { a }
+B { b }
+C { c }
+D { d }
+E { e }
+F { f }
+G { g }
+H { h }
+I { i }
+J { j }
+K { k }
+L { l }
+M { m }
+N { n }
+O { o }
+P { p }
+Q { q }
+R { r }
+S { s }
+T { t }
+U { u }
+V { v }
+W { w }
+X { x }
+Y { y }
+Z { z }
+@Row format { @Cell A | @Cell B | @Cell C | @Cell D | @Cell E | @Cell F | @Cell G | @Cell H | @Cell I | @Cell J | @Cell K | @Cell L | @Cell M | @Cell N | @Cell O | @Cell P | @Cell Q | @Cell R | @Cell S | @Cell T | @Cell U | @Cell V | @Cell W | @Cell X | @Cell Y | @Cell Z }
+A { 0 }
+B { 1 }
+C { 2 }
+D { 3 }
+E { 4 }
+F { 5 }
+G { 6 }
+H { 7 }
+I { 8 }
+J { 9 }
+K { 10 }
+L { 11 }
+M { 12 }
+N { 13 }
+O { 14 }
+P { 15 }
+Q { 16 }
+R { 17 }
+S { 18 }
+T { 19 }
+U { 20 }
+V { 21 }
+W { 22 }
+X { 23 }
+Y { 24 }
+Z { 25 }
+}

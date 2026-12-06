@@ -1,0 +1,14 @@
+@PP
+Inline math, "$x^2" + y_1$, is written as text, and so is display math:
+@PP
+"$$\\frac{a}{b}$$"
+@DP
+@RawCentredDisplay @Eq {
+x sup 2 + y sub 1 = { a over b }
+}
+@PP
+A code block that is not an equation:
+@DP
+@RawIndentedDisplay @F lines @Break {
+int x;
+}

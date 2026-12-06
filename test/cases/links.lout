@@ -2,15 +2,17 @@
 A {"http://example.com" @ExternalLink { link }} and
 {"http://example.com/ref" @ExternalLink { ref }} and
 {"http://example.com/ref" @ExternalLink { r1 }} and
-{"http://example.com/ref" @ExternalLink { r1 }}. An image alt
-@I { text } inline, an autolink
+{"http://example.com/ref" @ExternalLink { r1 }}. An image
+{@IncludeGraphic "img.png"} inline, an autolink
 {"http://a.b/c" @ExternalLink { "http://a.b/c" }} and
 {"mailto:me@example.com" @ExternalLink { "me@example.com" }}, and a
 span.
-@LP
-@PageMark { "fig:one" }A figure caption
-@LP
-A figure caption
+@DP
+@RawCentredDisplay {@IncludeGraphic "fig.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+@PageMark { "fig:one" } A figure caption
+}
 @PP
 Text with a note{}@FootNote {
 The note’s text,

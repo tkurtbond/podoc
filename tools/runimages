@@ -7,8 +7,8 @@
 # with test/images-expected/<test>.{out,err,files}.
 #
 # These tests run with a PATH that holds only the commands podoc's shell
-# commands need besides the converters (mkdir, cp, head, grep), so the
-# results do not depend on what is installed. Two tests use the usual
+# commands need besides the converters (mkdir, cp, head, grep, rm), so the
+# results do not depend on what is installed. Some tests use the usual
 # PATH: "convert" converts with the converters found there, and is
 # skipped without rsvg-convert and one of img2pdf and magick (or
 # convert); "pdf-eps" makes a PDF with groff from an EPS image
@@ -16,7 +16,9 @@
 # "mom-eps" writes mom with an EPS image (decision 27), and is skipped
 # without gs and pdfinfo; "mom-pdf" makes a PDF with pdfmom (Phase
 # 23.5), and is skipped without pdfmom of groff 1.23 or later, gs,
-# pdfinfo and pdftotext.
+# pdfinfo and pdftotext; "lout-convert" converts SVG and PDF images to
+# PNG for Lout (Phase 31.2), and is skipped without rsvg-convert and
+# pdftocairo.
 # Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
 # failed.
 
@@ -31,7 +33,7 @@ expected=$(pwd)/test/images-expected
 rm -rf "$outdir"
 mkdir -p "$outdir/bin" || exit 2
 case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
-for c in mkdir cp head grep; do
+for c in mkdir cp head grep rm; do
   p=$(command -v $c) || { echo "runimages: no $c" >&2; exit 2; }
   ln -s "$p" "$outdir/bin/$c"
 done
@@ -77,6 +79,11 @@ check ms-stdout
 run ms-file "$bin" -t ms -o out/doc.ms
 cat "$outdir/ms-file/doc/out/doc.ms" >> "$outdir/ms-file/out"
 check ms-file
+run lout-stdout "$bin" -t lout
+check lout-stdout
+run lout-file "$bin" -t lout -o out/doc.lout
+cat "$outdir/lout-file/doc/out/doc.lout" >> "$outdir/lout-file/out"
+check lout-file
 
 # Conversion, with the converters installed
 have() { command -v "$1" > /dev/null 2>&1; }
@@ -90,6 +97,19 @@ if have rsvg-convert && { have img2pdf || have magick || have convert; }; then
   check convert
 else
   echo "skip - images convert: no rsvg-convert, or no img2pdf or magick"
+fi
+
+# Lout (Phase 31.2): SVG and PDF images converted to PNG
+if have rsvg-convert && have pdftocairo; then
+  run lout-convert "$PATH" -t lout -o out/doc.lout
+  w=$outdir/lout-convert
+  grep '@IncludeGraphic' "$w/doc/out/doc.lout" >> "$w/out"
+  for f in "$w"/doc/out/doc-media/*.png; do
+    [ "$(head -c 4 "$f" | tail -c 3)" = PNG ] || echo "not a PNG: ${f##*/}" >> "$w/out"
+  done
+  check lout-convert
+else
+  echo "skip - images lout-convert: no rsvg-convert or pdftocairo"
 fi
 
 # EPS in PDF made with groff -Tpdf, converted with Ghostscript

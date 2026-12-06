@@ -786,6 +786,21 @@ Made by the user on 2026-11-20, on the questions of §15.
      fonts.
 107. **Footnotes need three polout runs** (2026-12-05), which decision
      87's runs until the messages settle must allow for in Phase 31.5.
+108. **Ask polout for widths** (2026-12-05). polout 0.3.0 scales an
+     `@IncludeGraphic` too wide for its place horizontally only, which
+     distorts it, or leaves it out ("deleted (too wide)"), and Lout
+     has no length that is a fraction of the available width. The
+     user relays two requests to the polout session: a too-wide
+     image scaled evenly in both directions to fit, at any factor,
+     and a length given as a fraction of the available width. Until
+     polout has them, Phase 31.2 writes images at their natural size
+     (or an absolute width or height given), and leaves out relative
+     widths: tables' relative column widths and `width=N%`. Recorded
+     in docs/user/differences.md.
+109. **More than 26 columns: warn, drop the rest** (2026-12-05).
+     Lout's `@Tbl` names at most 26 cells, A to Z; a wider table is
+     written with its first 26 columns and a warning that the others
+     are left out.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2827,14 +2842,16 @@ runs under polout without unexpected messages.
   bold italic, bold, italic and small caps (decision 81).
 - **Tests**: `test/cases/*.lout`, needing no polout.
 
-### Phase 31.2: Tables, images, figures and math
+### Phase 31.2: Tables, images, figures and math [done]
 
-- **Tables** with `@Tbl` (§5.1): alignment, relative widths, the
-  header row, spans, captions; more than 26 columns warned about
-  (what then to be settled with the user, §5.1).
-- **Images**: `@IncludeGraphic` for PNG, JPEG and EPS, scaled to the
-  given width and never wider than the text (E10); other formats
-  converted to PNG by `PdImages`.
+- **Tables** with `@Tbl` (§5.1): alignment, the header row, spans,
+  captions; relative widths left out until polout has a length that
+  is a fraction of the available width (decision 108); more than 26
+  columns warned about, and those after the 26th left out (decision
+  109).
+- **Images**: `@IncludeGraphic` for PNG, JPEG and EPS, at their
+  natural size or scaled to an absolute width (decision 108); other
+  formats converted to PNG by `PdImages`.
 - **Figures** as ms writes them, and `lout-figure-location` making
   them `@Figure` at that `@Location` (decision 84), with a bad value
   warned about.
@@ -2858,7 +2875,8 @@ runs under polout without unexpected messages.
 ### Phase 31.4: The template, report and book
 
 - `data/templates/default.lout` (§5.2): the setup written in the
-  document, no `mydefs` (decision 80); `title`, `subtitle`,
+  document, no `mydefs` (decision 80), with `@SysInclude { tbl }` and
+  `@SysInclude { eq }` for 31.2's tables and equations; `title`, `subtitle`,
   `author`, `date`, `abstract`, `lang` (BCP 47 to Lout's language
   names), `papersize`, `fontsize`, `toc`, `numbersections`,
   `header-includes`.
@@ -5384,3 +5402,29 @@ sharing `PdDiagram`.
   warnings except the task-list boxes (U+2610, U+2612), which Times
   lacks (fonts are 31.5's). The user accepted
   the writer's choices as decisions 98 to 107.
+- 2026-12-05: Phase 31.2 done, with the user's decisions 108 (ask
+  polout for widths; images at their natural size or an absolute
+  width meanwhile) and 109 (26 columns). Tables are `@Tbl`, a format
+  per row, so that spans (`@StartHSpan`, `@StartVSpan`,
+  `@StartHVSpan`) are written as they are, rules on the head's cells
+  and an empty last column, so that a table is no wider than its
+  contents. Images are `@IncludeGraphic`, `Np @Wide @Scale` for a
+  width. `PdImages.ConvertToPng` converts local images other than
+  PNG and JPEG for `-t lout`: SVG through `rsvg-convert` and
+  `pdftocairo -r 192`, PDF through `pdftocairo`, others through
+  `magick` (polout draws a PNG at the density it records). Figures of
+  one image are written as ms writes them, or as `@Figure` with
+  `lout-figure-location` (decision 84); an `eq` code block is `@Eq`
+  in a centred display. `make test` passes under `-O2` and `-OC` on
+  atla: 470 case tests (new: lout-tables, lout-wide-table,
+  lout-images, lout-eq, and lout-figures-pagetop, -display and -bad;
+  links and filter-general-lout now with their image and table), the
+  round trips, 13 image tests (new: lout-stdout, lout-file and
+  lout-convert), 20 mermaid tests and 28 pic tests. The tables,
+  images, figures (in place and `PageTop`) and the equation were set
+  by polout 0.3.0 (`-8 -PDF`, three runs, with `tbl` and `eq`
+  included) and looked at. Found while checking: dsf centres a figure
+  within its own width, so a `PageTop` figure with a short caption
+  sits at the left margin, in C Lout 3.40 as in polout; polout ends
+  with "assertion failed (105)" and status 1 on `@Tbl` without
+  `@SysInclude { tbl }`.

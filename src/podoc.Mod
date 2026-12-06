@@ -223,11 +223,13 @@ BEGIN
     PdPdf.Source(src); PdIO.OpenOutput(src)
   ELSE
     (* local images: copied by --extract-media; for ms, converted to
-       PDF (decision 23), and for mom PostScript too (decision 27) *)
+       PDF (decision 23), for mom PostScript too (decision 27), and for
+       Lout to PNG (Phase 31.2) *)
     PdImages.ConvertPostScript(to = "mom");
+    PdImages.ConvertToPng(to = "lout");
     IF O.extractMedia # "" THEN
-      PdImages.Extract(Doc(text, len), O.extractMedia, (to = "ms") OR (to = "mom"))
-    ELSIF (to = "ms") OR (to = "mom") THEN PdImages.ForMs(Doc(text, len), O.output)
+      PdImages.Extract(Doc(text, len), O.extractMedia, (to = "ms") OR (to = "mom") OR (to = "lout"))
+    ELSIF (to = "ms") OR (to = "mom") OR (to = "lout") THEN PdImages.ForMs(Doc(text, len), O.output)
     END;
     PdIO.OpenOutput(O.output)
   END;

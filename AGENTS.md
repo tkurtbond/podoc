@@ -108,8 +108,9 @@ the settings `format` and `dpi`, and blocks that read a file drawn
 every time) and 30.3 (the documentation, in `docs/user/podoc.md`'s
 "Images for HTML", and `make test` on the BSDs).
 Phase 31, a Lout writer and PDF through polout (decisions 78 to
-97 and 98 to 107), is started: 31.1 (blocks and inlines, `PdLout`, `-t lout`) is
-done. Phase 32, `@Eq` blocks as images for the other formats
+97, 98 to 107, and 108 and 109), is started: 31.1 (blocks and
+inlines, `PdLout`, `-t lout`) and 31.2 (tables, images, figures and
+`eq` blocks; images converted to PNG by `PdImages`) are done. Phase 32, `@Eq` blocks as images for the other formats
 (`-F polout-eq`, decisions 94 to 97), is planned and not started.
 `--pdf-engine=polout` (31.5) is always `-8`; polout 0.3.0 or later,
 `~/.local/bin`. Read

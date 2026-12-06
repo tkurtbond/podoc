@@ -9,7 +9,9 @@ MODULE PdImages;
    image at the copy. For ms it also converts the copies that groff
    cannot show to PDF, beside them, and points the images at the PDFs,
    for .PDFPIC. ForMs converts them without --extract-media, into the
-   directory beside the ms file. Convert converts one image to PDF;
+   directory beside the ms file. For Lout (ConvertToPng) the images
+   polout cannot show, all but PNG, JPEG and PostScript, are converted
+   to PNG instead (Phase 31.2). Convert converts one image to PDF;
    PdPdf uses it for the images of a PDF made with groff or pdfroff,
    and with groff for PostScript images too (decision 26). *)
 
@@ -28,7 +30,7 @@ TYPE
     key: Rope; (* the canonical path *)
     src: Rope; (* the path as first written *)
     state: INTEGER;
-    convert: BOOLEAN; (* whether it is to be converted to PDF *)
+    convert: BOOLEAN; (* whether it is to be converted, to PDF or PNG *)
     url: Rope; (* what the image becomes, or NIL if it stays *)
     next: Item
   END;
@@ -53,6 +55,7 @@ VAR
   names: Name;
   convertMs: BOOLEAN; (* whether Collect marks images to convert *)
   convertPs: BOOLEAN; (* whether it marks PostScript too (for mom) *)
+  convertPng: BOOLEAN; (* whether it converts to PNG (for Lout) *)
 
 (* Paths *)
 
@@ -129,6 +132,17 @@ BEGIN
   Extension(path, ext);
   RETURN (ext = ".eps") OR (ext = ".ps")
 END PostScript;
+
+(* Whether the image at path is one polout cannot show and podoc
+   converts to PNG: an image or a PDF, by its extension, ignoring case,
+   but not PNG or JPEG (nor PostScript, which polout shows) *)
+PROCEDURE ForPng*(VAR path: ARRAY OF CHAR): BOOLEAN;
+  VAR ext: Path;
+BEGIN
+  Extension(path, ext);
+  IF IsExt(ext, ".png") OR IsExt(ext, ".jpg") OR IsExt(ext, ".jpeg") THEN RETURN FALSE END;
+  RETURN IsExt(ext, ".pdf") OR Convertible(path)
+END ForPng;
 
 (* Whether ch separates the parts of a path *)
 PROCEDURE Sep(ch: CHAR): BOOLEAN;
@@ -336,6 +350,58 @@ BEGIN
   RETURN FALSE
 END Convert;
 
+(* Converts the image src to the PNG out, for polout, which draws a
+   PNG at the density it records: a PDF with pdftocairo at 192 dpi; SVG
+   first to PDF, as Convert converts it; any other image with magick
+   (or ImageMagick 6's convert), at 96 dpi if it records none. Returns
+   whether it converted the image; if not, warns. *)
+PROCEDURE ConvertPng*(VAR src, out: ARRAY OF CHAR): BOOLEAN;
+  VAR ext, dir, pdf: Path; m: ARRAY R.PathLen + 100 OF CHAR; ok: BOOLEAN;
+
+  (* The PDF in to out with pdftocairo *)
+  PROCEDURE Cairo(VAR in: ARRAY OF CHAR): BOOLEAN;
+    VAR c: R.Command; base: Path; n: LONGINT;
+  BEGIN
+    IF ~R.Found("pdftocairo") THEN
+      R.Append(m, ": check that pdftocairo is in path."); PdIO.Warn(m);
+      RETURN FALSE
+    END;
+    (* pdftocairo adds .png to the name it is given *)
+    COPY(out, base); n := 0; WHILE base[n] # 0X DO INC(n) END;
+    IF n > 4 THEN base[n - 4] := 0X END;
+    c := R.New(); R.Add(c, "pdftocairo"); R.Add(c, "-png"); R.Add(c, "-singlefile");
+    R.Add(c, "-r"); R.Add(c, "192"); R.Add(c, in); R.Add(c, base);
+    IF Quiet(c) THEN RETURN TRUE END;
+    R.Append(m, ": conversion from PDF failed"); PdIO.Warn(m);
+    RETURN FALSE
+  END Cairo;
+
+BEGIN
+  m := "Could not convert image "; R.Append(m, src);
+  Extension(src, ext);
+  IF IsExt(ext, ".pdf") THEN RETURN Cairo(src) END;
+  IF IsExt(ext, ".svg") THEN
+    R.MakeTempDir(dir, ok);
+    IF ~ok THEN
+      R.Append(m, ": no temporary directory"); PdIO.Warn(m); RETURN FALSE
+    END;
+    COPY(dir, pdf); R.Append(pdf, "/image.pdf");
+    ok := Convert(src, pdf, FALSE) & Cairo(pdf);
+    R.RemoveDir(dir);
+    RETURN ok
+  END;
+  IF R.Found("magick") THEN
+    IF Magick(src, out, "magick", "magick identify") THEN RETURN TRUE END
+  ELSIF R.Found("convert") & R.Found("identify") THEN
+    IF Magick(src, out, "convert", "identify") THEN RETURN TRUE END
+  ELSE
+    R.Append(m, ": check that magick is in path."); PdIO.Warn(m);
+    RETURN FALSE
+  END;
+  R.Append(m, ": conversion to PNG failed"); PdIO.Warn(m);
+  RETURN FALSE
+END ConvertPng;
+
 (* Sets w and h to the size in points of the first page of the PDF at
    path, as pdfinfo reports it ("Page size: 595.28 x 841.89 pts");
    returns FALSE, with no warning, if pdfinfo is not found or cannot
@@ -384,6 +450,13 @@ BEGIN
   convertPs := on
 END ConvertPostScript;
 
+(* Makes the next ForMs and Extract convert to PNG, for Lout, the
+   images polout cannot show (ForPng), instead of to PDF (on TRUE) *)
+PROCEDURE ConvertToPng*(on: BOOLEAN);
+BEGIN
+  convertPng := on
+END ConvertToPng;
+
 (* The document's images *)
 
 (* A Span of the image's description in place of the image l, which
@@ -430,7 +503,9 @@ BEGIN
   IF (it = NIL) & add THEN
     NEW(it); it.key := key; it.src := url; it.url := NIL; it.next := NIL;
     IF PdIO.Exists(s) THEN it.state := Local ELSE it.state := Missing END;
-    it.convert := convertMs & (it.state = Local) & (Convertible(n) OR convertPs & PostScript(n));
+    IF convertPng THEN it.convert := convertMs & (it.state = Local) & ForPng(n)
+    ELSE it.convert := convertMs & (it.state = Local) & (Convertible(n) OR convertPs & PostScript(n))
+    END;
     IF last = NIL THEN items := it ELSE last.next := it END;
     last := it
   END;
@@ -496,33 +571,36 @@ BEGIN
   NEW(n); n.s := Ropes.FromString(s); n.next := names; names := n
 END Use;
 
-(* Sets pdf to the name, unused, of the PDF made from the image named
-   name: name with ".pdf" for its extension, and "-2", "-3" and so on
-   added before it if that is used *)
+(* Sets pdf to the name, unused, of the PDF (or for Lout the PNG) made
+   from the image named name: name with ".pdf" (".png") for its
+   extension, and "-2", "-3" and so on added before it if that is used *)
 PROCEDURE PdfName(VAR name, pdf: ARRAY OF CHAR);
-  VAR base: Path; ext: Path; i, k, n: LONGINT;
+  VAR base: Path; ext, to: Path; i, k, n: LONGINT;
 BEGIN
+  IF convertPng THEN to := ".png" ELSE to := ".pdf" END;
   COPY(name, base); Extension(base, ext);
   i := 0; WHILE base[i] # 0X DO INC(i) END;
   k := 0; WHILE ext[k] # 0X DO INC(k) END;
   base[i - k] := 0X;
-  COPY(base, pdf); R.Append(pdf, ".pdf");
+  COPY(base, pdf); R.Append(pdf, to);
   n := 2;
   WHILE Used(pdf) DO
-    COPY(base, pdf); R.Append(pdf, "-"); R.AppendInt(pdf, n); R.Append(pdf, ".pdf");
+    COPY(base, pdf); R.Append(pdf, "-"); R.AppendInt(pdf, n); R.Append(pdf, to);
     INC(n)
   END;
   Use(pdf)
 END PdfName;
 
-(* Converts the image file to a PDF in dir, named from name; sets the
-   item's url to the PDF's path, joined to urlDir, if it could *)
+(* Converts the image file to a PDF (or for Lout a PNG) in dir, named
+   from name; sets the item's url to its path, joined to urlDir, if it
+   could *)
 PROCEDURE ConvertItem(it: Item; VAR file, dir, name, urlDir: ARRAY OF CHAR);
-  VAR pdf, out, url: Path;
+  VAR pdf, out, url: Path; ok: BOOLEAN;
 BEGIN
   PdfName(name, pdf);
   Join(dir, pdf, out);
-  IF Convert(file, out, TRUE) THEN
+  IF convertPng THEN ok := ConvertPng(file, out) ELSE ok := Convert(file, out, TRUE) END;
+  IF ok THEN
     Join(urlDir, pdf, url); it.url := Ropes.FromString(url)
   END
 END ConvertItem;
@@ -583,7 +661,9 @@ BEGIN
   WHILE it # NIL DO any := any OR it.convert; it := it.next END;
   IF ~any THEN RETURN END;
   IF (output = "") OR (output = "-") THEN
-    IF convertPs THEN
+    IF convertPng THEN
+      PdIO.Warn("Images not converted to PNG for lout written to standard output: use -o FILE or --extract-media=DIR")
+    ELSIF convertPs THEN
       PdIO.Warn("Images not converted to PDF for mom written to standard output: use -o FILE or --extract-media=DIR")
     ELSE
       PdIO.Warn("Images not converted to PDF for ms written to standard output: use -o FILE or --extract-media=DIR")
@@ -622,5 +702,6 @@ BEGIN
 END ForMs;
 
 BEGIN
-  items := NIL; last := NIL; names := NIL; convertMs := FALSE; convertPs := FALSE
+  items := NIL; last := NIL; names := NIL; convertMs := FALSE; convertPs := FALSE;
+  convertPng := FALSE
 END PdImages.
