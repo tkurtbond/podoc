@@ -1,0 +1,3 @@
+podoc: [WARNING] lout-code: lout is not packages; podoc's own highlighting is used
+podoc: [WARNING] code-column: wide is not a number; ignored
+podoc: [WARNING] code-gap: 1.5.2 is not a number; ignored

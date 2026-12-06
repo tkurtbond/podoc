@@ -801,6 +801,13 @@ Made by the user on 2026-11-20, on the questions of §15.
      Lout's `@Tbl` names at most 26 cells, A to Z; a wider table is
      written with its first 26 columns and a warning that the others
      are left out.
+110. **Lout's `elastic` and `hybrid` are written as `fixed`**
+     (2026-12-05). Lout cannot measure text into a length, so
+     `--code-align=elastic` and `hybrid` give `fixed`'s layout, as in
+     HTML; an invisible copy of the text (`white @Colour`) was
+     rejected, since it breaks copy and paste and grows the file
+     quickly. Under `lout-code: packages`, `--code-style=mono` gives
+     the packages' `style { fixed }`, plain Courier by default.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2861,7 +2868,7 @@ runs under polout without unexpected messages.
 - **Tests**: cases for each, and figures under each location's kind
   (in place, floating).
 
-### Phase 31.3: Code
+### Phase 31.3: Code [done]
 
 - podoc's own highlighting: `PdCode`'s tokens in `@F`, `@B`, `@I`
   and colours in a `lines @Break` display, `--code-style` and
@@ -2876,7 +2883,10 @@ runs under polout without unexpected messages.
 
 - `data/templates/default.lout` (§5.2): the setup written in the
   document, no `mydefs` (decision 80), with `@SysInclude { tbl }` and
-  `@SysInclude { eq }` for 31.2's tables and equations; `title`, `subtitle`,
+  `@SysInclude { eq }` for 31.2's tables and equations, and under
+  `lout-code: packages` 31.3's program packages (`cprint`, `python`,
+  `perl`, `java`, `javascript`, `haskell`, `ruby`, `tcl`, `eiffel`,
+  `blue`, `rsl`, `ada`, `oberon`); `title`, `subtitle`,
   `author`, `date`, `abstract`, `lang` (BCP 47 to Lout's language
   names), `papersize`, `fontsize`, `toc`, `numbersections`,
   `header-includes`.
@@ -5426,5 +5436,38 @@ sharing `PdDiagram`.
   included) and looked at. Found while checking: dsf centres a figure
   within its own width, so a `PageTop` figure with a short caption
   sits at the left margin, in C Lout 3.40 as in polout; polout ends
-  with "assertion failed (105)" and status 1 on `@Tbl` without
-  `@SysInclude { tbl }`.
+  with "assertion failed (105)" and status 10 on `@Tbl`'s spans
+  (`@StartHSpan`, `@VSpan` and the rest) without `@SysInclude { tbl
+  }`, as C Lout 3.40 does ("assert failed in FAPO HSPAN/VSPAN",
+  status 1); without spans the symbols are only unknown, status 0
+  (corrected later that day: status 1 had been pdftoppm's).
+- 2026-12-05: Phase 31.3 done. `PdLout` highlights code as the other
+  writers do (`PdCode`, `Sh.CodeStyle`): a block in `lines @Break`,
+  in `@F` for `none` and `mono` and in the body's font for
+  `proportional`, reserved words `{@B {...}}` and comments
+  `{@I {...}}` a line at a time; inline code in `@F`, highlighted
+  with a language. Proportional blocks are aligned by `PdCodeAlign`,
+  each line in `@OneRow`, each piece at a tab gap `|Nft` (its column
+  times `code-column`) after `|Gf {}` (`code-gap`), both read as
+  numbers from the variable or metadata field. Lout cannot measure
+  text into a length, so `elastic` and `hybrid` are written as
+  `fixed`, as HTML does (tried: tab gaps and `/` column marks; an
+  invisible copy of the text would need `white @Colour`); decision
+  110. `lout-code: packages` (decision 83) writes a block whose
+  first class Lout's packages know as `@CP`, `@Python` and the rest,
+  `style { fixed }` or `{ varying }` by the code style, with
+  `straightquotes { Yes }`, between `@Begin` and `@End`; Pascal
+  and Modula-2 (whose packages are not filters), other languages,
+  inline code, `none`, and text holding `@End` keep podoc's own.
+  Fixed on the way: `Words` now splits at line ends as at spaces, so
+  that a quoted word no longer runs across a code block's line end.
+  `make test` passes under `-O2` and `-OC` on atla: 482 case tests
+  (new: the `.lout` of align-fixed, -elastic, -hybrid and -none and
+  of highlight-languages, -mono, -proportional, -cmd and -meta;
+  lout-code-packages, lout-code-measures and lout-code-bad), the
+  round trips, 13 image tests, 20 mermaid tests and 28 pic tests.
+  Every new `.lout` was set by polout 0.3.0 (`-8 -PDF`, `-S` but for
+  the packages, whose setups were included by hand) with status 0
+  and looked at: alignment, faces and straight quotes as intended.
+  The polout session reports assertion 105 fixed in its working tree
+  (its bugs 84 and 85), not yet released.

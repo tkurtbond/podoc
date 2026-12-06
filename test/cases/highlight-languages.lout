@@ -1,0 +1,21 @@
+@PP
+Pascal, Object Pascal and Ada:
+@DP
+@RawIndentedDisplay @F lines @Break {
+{@I {"{$mode" "objfpc}"}}
+{@B {type}} TA = {@B {class}} (TObject) {@B {procedure}} P; {@B {end}};
+{@B {begin}} s := {@Char quotesingle}it{@Char quotesingle}{@Char quotesingle}s{@Char quotesingle}; "&type" := 1 {@B {end}}. {@I {"//" done}}
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+C : Character := Character{@Char quotesingle}({@Char quotesingle}a{@Char quotesingle});
+{@B {for}} I {@B {in}} A{@Char quotesingle}Range {@B {loop}} {@B {null}}; {@B {end}} {@B {loop}}; {@I {"--" each}}
+}
+@PP
+C++, with a raw string, and @F { {@B {try}} "{" f(); "}" }:
+@DP
+@RawIndentedDisplay @F lines @Break {
+"#include" <new>
+{@B {auto}} s = "R\"x(a" "\"quoted\""
+  "try)x\""; {@B {try}} "{" {@B {throw}} 1; "}" {@B {catch}} (...) "{}"
+}

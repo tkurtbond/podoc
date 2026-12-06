@@ -42,10 +42,20 @@ MODULE PdLout;
    display with its caption centred below it, or with
    lout-figure-location polout's @Figure there (decision 84). A code
    block of the class eq is @Eq notation, in a centred display
-   (decision 94). *)
+   (decision 94).
+
+   Code (Phase 31.3) is highlighted as in the other writers, in lines
+   @Break displays: @F for the styles none and mono, the body's font
+   for proportional, reserved words in @B and comments in @I.
+   Proportional code is aligned with tab gaps, each line in @OneRow;
+   Lout cannot measure text, so the elastic and hybrid alignments are
+   written as fixed, as in HTML. Under lout-code: packages a code
+   block in a language Lout's program packages know is that package's
+   symbol (decision 83). *)
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdDiagram, PdRun, PdIO;
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdCode, PdCodeAlign,
+  PdDiagram, PdRun, PdIO;
 
 CONST
   MaxDepth = 8; (* more than the heading levels *)
@@ -78,6 +88,9 @@ VAR
   levels: ARRAY MaxDepth OF INTEGER; (* the level of each open one *)
   listOpen: ARRAY MaxDepth OF BOOLEAN; (* whether @Begin..Sections was *)
   figLoc: Name; (* lout-figure-location, or "" for figures in place *)
+  packages: BOOLEAN; (* lout-code: packages, Lout's program packages *)
+  codeColumn, codeGap: LONGINT; (* code-column and code-gap, in
+    thousandths of the font's size, f *)
   ldq, rdq, lsq, rsq: ARRAY 4 OF CHAR; (* curly quotes in UTF-8 *)
 
 (* Ropes *)
@@ -173,8 +186,8 @@ BEGIN
   RETURN r
 END Word;
 
-(* The text s as Lout, its spaces kept, each word as Word writes it,
-   and each no-break space as ~, Lout's unbreakable space, or in a line
+(* The text s as Lout, its spaces and line ends kept, each word as
+   Word writes it, and each no-break space as ~, Lout's unbreakable space, or in a line
    block as a space, which lines @Break keeps *)
 PROCEDURE Words(s: Rope): Rope;
   VAR r: Rope; k, start, n: LONGINT; ch: CHAR; word: BOOLEAN;
@@ -183,9 +196,9 @@ BEGIN
   word := FALSE; (* whether r ends in a word *)
   WHILE k < n DO
     ch := Ropes.Fetch(s, k);
-    IF ch = " " THEN
+    IF (ch = " ") OR (ch = 0AX) THEN
       IF k > start THEN r := Ropes.Cat(r, Word(s, start, k)) END;
-      r := Ropes.AppendChar(r, " "); word := FALSE; INC(k); start := k
+      r := Ropes.AppendChar(r, ch); word := FALSE; INC(k); start := k
     ELSIF (ch = 0C2X) & (k + 1 < n) & (Ropes.Fetch(s, k + 1) = 0A0X) THEN
       IF k > start THEN r := Ropes.Cat(r, Word(s, start, k)); word := TRUE END;
       IF inLines THEN r := Ropes.AppendChar(r, " ")
@@ -293,12 +306,112 @@ BEGIN
   RETURN L.Cat3(Lit(open), d, Lit(close))
 END Quoted;
 
-(* Inline code: in @F, its spaces kept, not wrapped *)
-PROCEDURE Code(text: Rope): L.Doc;
-  VAR s: L.Doc;
+(* Code (Phase 31.3; decisions 82 and 83) *)
+
+(* Appends to out the length th thousandths of the unit unit, as
+   Lout writes a length: 4ft, 0.5f *)
+PROCEDURE Length(out: Rope; th: LONGINT; unit: ARRAY OF CHAR): Rope;
+  VAR frac, d: LONGINT;
 BEGIN
+  out := Ropes.Cat(out, Sh.IntRope(th DIV 1000));
+  frac := th MOD 1000;
+  IF frac # 0 THEN
+    out := Ropes.AppendChar(out, "."); d := 100;
+    WHILE frac # 0 DO
+      out := Ropes.AppendChar(out, CHR(ORD("0") + frac DIV d));
+      frac := frac MOD d; d := d DIV 10
+    END
+  END;
+  RETURN CatS(out, unit)
+END Length;
+
+(* Appends to out the code text t, of PdCode's kind kind, quoted as
+   Words quotes it: a reserved word in @B, a comment in @I, each line
+   of it on its own and its spaces outside, so that lines @Break sees
+   every line end and every space *)
+PROCEDURE CodePiece(out, t: Rope; kind: INTEGER): Rope;
+  VAR k, n, a, b: LONGINT; open: ARRAY 8 OF CHAR;
+BEGIN
+  IF kind = PdCode.Reserved THEN open := "{@B {"
+  ELSIF kind = PdCode.Comment THEN open := "{@I {"
+  ELSE RETURN Ropes.Cat(out, Words(t))
+  END;
+  n := Len(t); k := 0;
+  WHILE k < n DO
+    a := k;
+    WHILE (k < n) & (Ropes.Fetch(t, k) # 0AX) DO INC(k) END;
+    (* the line t[a .. k-1]: its text t[a .. b-1] after its spaces *)
+    WHILE (a < k) & (Ropes.Fetch(t, a) = " ") DO out := Ropes.AppendChar(out, " "); INC(a) END;
+    b := k;
+    WHILE (b > a) & (Ropes.Fetch(t, b - 1) = " ") DO DEC(b) END;
+    IF b > a THEN
+      out := Ropes.Cat(CatS(out, open), Words(Ropes.Substring(t, a, b - a)));
+      out := CatS(out, "}}")
+    END;
+    WHILE b < k DO out := Ropes.AppendChar(out, " "); INC(b) END;
+    IF k < n THEN out := Ropes.AppendChar(out, 0AX); INC(k) END
+  END;
+  RETURN out
+END CodePiece;
+
+(* The code text as Lout, with its reserved words in bold and its
+   comments in italic as lang's scanner finds them; all plain if lang
+   is NIL *)
+PROCEDURE Highlight(text: Rope; lang: PdCode.Language): Rope;
+  VAR sp: PdCode.Span; out: Rope;
+BEGIN
+  IF lang = NIL THEN RETURN Words(text) END;
+  sp := PdCode.Scan(lang, text); out := NIL;
+  WHILE sp # NIL DO
+    out := CodePiece(out, Ropes.Substring(text, sp.start, sp.len), sp.kind);
+    sp := sp.next
+  END;
+  RETURN out
+END Highlight;
+
+(* The code text aligned in the proportional style:
+   each line in @OneRow, each segment at its column times
+   code-column with a tab gap, |Nft, and at least code-gap after the
+   text before it, |Gf {} before the tab; a line's first segment, its
+   indentation, at its column. Lout cannot measure text for a later
+   gap, so the elastic and hybrid alignments are written as fixed, as
+   in HTML. *)
+PROCEDURE AlignedCode(text: Rope; lang: PdCode.Language): Rope;
+  VAR b: PdCodeAlign.Block; sp: PdCode.Span; out: Rope; l: PdCodeAlign.Line;
+    s: PdCodeAlign.Segment; p: PdCodeAlign.Piece;
+BEGIN
+  IF lang = NIL THEN sp := NIL ELSE sp := PdCode.Scan(lang, text) END;
+  b := PdCodeAlign.Layout(text, sp);
+  out := NIL; l := b.lines;
+  WHILE l # NIL DO
+    IF out # NIL THEN out := Ropes.AppendChar(out, 0AX) END;
+    IF l.segs # NIL THEN
+      out := CatS(out, "@OneRow { "); s := l.segs;
+      WHILE s # NIL DO
+        IF s # l.segs THEN out := CatS(Length(CatS(out, " |"), codeGap, "f"), " {}")
+        ELSIF s.col > 0 THEN out := CatS(out, "{}")
+        END;
+        IF s.col > 0 THEN out := CatS(Length(CatS(out, " |"), s.col * codeColumn, "ft"), " ") END;
+        p := s.pieces;
+        WHILE p # NIL DO out := CodePiece(out, p.text, p.kind); p := p.next END;
+        s := s.next
+      END;
+      out := CatS(out, " }")
+    END;
+    l := l.next
+  END;
+  RETURN out
+END AlignedCode;
+
+(* Inline code: in @F, its spaces kept, not wrapped; with a language
+   class and a code style other than none, its reserved words in bold
+   and its comments in italic, in @F still (decision 38) *)
+PROCEDURE Code(attr: A.Attr; text: Rope): L.Doc;
+  VAR s: L.Doc; lang: PdCode.Language;
+BEGIN
+  IF Sh.CodeStyle(attr, lang) = Sh.CodeNone THEN lang := NIL END;
   s := Sym("@F");
-  RETURN L.Cat3(s, Lit(" { "), L.Cat(L.Literal(Words(text)), Lit(" }")))
+  RETURN L.Cat3(s, Lit(" { "), L.Cat(L.Literal(Highlight(text, lang)), Lit(" }")))
 END Code;
 
 (* A link: to a target in the document, @CrossLink; to a URL,
@@ -380,7 +493,7 @@ BEGIN
     RETURN Quoted(ldq, rdq, i(A.ContInl).content)
   | A.Cite: RETURN Inlines(i(A.ContInl).content)
   | A.Span: RETURN Span(i(A.SpanInl))
-  | A.Code: RETURN Code(i(A.CodeInl).text)
+  | A.Code: RETURN Code(i(A.CodeInl).attr, i(A.CodeInl).text)
   | A.Space: afterWord := FALSE; RETURN L.Space()
   | A.SoftBreak:
     afterWord := FALSE;
@@ -514,8 +627,58 @@ END LineBlock;
 (* A code block: its lines in @F, kept, in an indented display, until
    Phase 31.3; of the class eq, @Eq notation, written as it is, in a
    centred display (decision 94) *)
+(* The symbol of Lout's program package for the classes of attr, the
+   first that names one, in sym; "" if none does *)
+PROCEDURE Package(attr: A.Attr; VAR sym: ARRAY OF CHAR);
+  VAR p: A.StrList; s: ARRAY 16 OF CHAR;
+BEGIN
+  sym[0] := 0X;
+  IF attr # NIL THEN p := attr.classes ELSE p := NIL END;
+  WHILE (p # NIL) & (sym[0] = 0X) DO
+    IF Len(p.s) < LEN(s) THEN
+      Ropes.ToString(p.s, s);
+      IF (s = "c") OR (s = "cpp") THEN COPY("@CP", sym)
+      ELSIF s = "eiffel" THEN COPY("@Eiffel", sym)
+      ELSIF s = "blue" THEN COPY("@Blue", sym)
+      ELSIF s = "python" THEN COPY("@Python", sym)
+      ELSIF s = "perl" THEN COPY("@Perl", sym)
+      ELSIF s = "java" THEN COPY("@Java", sym)
+      ELSIF (s = "javascript") OR (s = "js") THEN COPY("@JavaScript", sym)
+      ELSIF s = "haskell" THEN COPY("@Haskell", sym)
+      ELSIF s = "tcl" THEN COPY("@Tcl", sym)
+      ELSIF s = "rsl" THEN COPY("@RSL", sym)
+      ELSIF s = "ruby" THEN COPY("@Ruby", sym)
+      ELSIF s = "ada" THEN COPY("@Ada", sym)
+      ELSIF (s = "oberon") OR (s = "oberon2") THEN COPY("@Oberon", sym)
+      END
+    END;
+    p := p.next
+  END
+END Package;
+
+(* Whether the text t holds "@End", which would end a package's
+   @Begin ... @End too soon *)
+PROCEDURE HasEnd(t: Rope): BOOLEAN;
+  VAR k, n: LONGINT;
+BEGIN
+  n := Len(t) - 3; k := 0;
+  WHILE (k < n) & ~((Ropes.Fetch(t, k) = "@") & (Ropes.Fetch(t, k + 1) = "E")
+      & (Ropes.Fetch(t, k + 2) = "n") & (Ropes.Fetch(t, k + 3) = "d")) DO
+    INC(k)
+  END;
+  RETURN k < n
+END HasEnd;
+
+(* A code block, in an indented display: a block of the class eq as
+   @Eq (decision 94); under lout-code: packages, in a style other than
+   none, and with a class Lout's program packages know, that package's
+   symbol, style fixed for mono and varying for proportional, with
+   straight quotes (decision 83); otherwise in lines @Break, in @F for
+   the styles none and mono, or in the body's font for proportional,
+   aligned as --code-align says, with podoc's own highlighting *)
 PROCEDURE CodeBlock(c: A.CodeBlk): L.Doc;
-  VAR d: L.Doc; text: Rope; n: LONGINT;
+  VAR d: L.Doc; text, body: Rope; n: LONGINT; lang: PdCode.Language; style: INTEGER;
+    sym: Name; open: ARRAY 128 OF CHAR;
 BEGIN
   HoldId(AttrId(c.attr));
   text := c.text; n := Len(text);
@@ -524,8 +687,30 @@ BEGIN
     d := Above(Flush(), Display("@RawCentredDisplay @Eq {"));
     RETURN Above3(d, L.Literal(text), Lit("}"))
   END;
-  d := Above(Flush(), Display("@RawIndentedDisplay @F lines @Break {"));
-  RETURN Above3(d, L.Literal(Words(text)), Lit("}"))
+  style := Sh.CodeStyle(c.attr, lang);
+  IF style = Sh.CodeNone THEN lang := NIL END;
+  sym := "";
+  IF packages & (style # Sh.CodeNone) & ~HasEnd(text) THEN Package(c.attr, sym) END;
+  IF sym # "" THEN
+    open := "@RawIndentedDisplay "; PdRun.Append(open, sym);
+    IF style = Sh.CodeMono THEN PdRun.Append(open, " style { fixed }")
+    ELSE PdRun.Append(open, " style { varying }")
+    END;
+    PdRun.Append(open, " straightquotes { Yes } @Begin");
+    d := Above(Flush(), Display(open));
+    open := "@End "; PdRun.Append(open, sym);
+    RETURN Above3(d, L.Literal(text), Lit(open))
+  END;
+  IF style # Sh.CodeProportional THEN
+    open := "@RawIndentedDisplay @F lines @Break {"; body := Highlight(text, lang)
+  ELSE
+    open := "@RawIndentedDisplay lines @Break {";
+    IF Sh.codeAlign = PdCodeAlign.None THEN body := Highlight(text, lang)
+    ELSE body := AlignedCode(text, lang)
+    END
+  END;
+  d := Above(Flush(), Display(open));
+  RETURN Above3(d, L.Literal(body), Lit("}"))
 END CodeBlock;
 
 (* Lists *)
@@ -912,7 +1097,7 @@ PROCEDURE Reset;
 BEGIN
   afterWord := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
   held := NIL;
-  depth := 0; figLoc := "";
+  depth := 0; figLoc := ""; packages := FALSE; codeColumn := 500; codeGap := 1000;
   FOR k := 0 TO MaxDepth - 1 DO levels[k] := 0; listOpen[k] := FALSE END
 END Reset;
 
@@ -970,6 +1155,48 @@ BEGIN
   END
 END FigureLocation;
 
+(* The setting key of the document doc, a plain number, in thousandths;
+   default if it is not set, or, with a warning, not a number *)
+PROCEDURE Measure(doc: A.Doc; key: ARRAY OF CHAR; default: LONGINT): LONGINT;
+  VAR s: ARRAY 32 OF CHAR; m: ARRAY 160 OF CHAR; k, v, d: LONGINT; ok, point: BOOLEAN;
+BEGIN
+  PdDiagram.Setting(doc, key, s);
+  IF s = "" THEN RETURN default END;
+  v := 0; d := 1000; k := 0; point := FALSE; ok := TRUE;
+  WHILE ok & (k < LEN(s)) & (s[k] # 0X) DO
+    IF (s[k] >= "0") & (s[k] <= "9") THEN
+      IF ~point THEN ok := v < 1000000; v := v * 10 + 1000 * (ORD(s[k]) - ORD("0"))
+      ELSE d := d DIV 10; v := v + d * (ORD(s[k]) - ORD("0"))
+      END
+    ELSIF (s[k] = ".") & ~point THEN point := TRUE
+    ELSE ok := FALSE
+    END;
+    INC(k)
+  END;
+  IF ok & ((k > 1) OR ~point) THEN RETURN v END;
+  COPY(key, m); PdRun.Append(m, ": "); PdRun.Append(m, s);
+  PdRun.Append(m, " is not a number; ignored");
+  PdIO.Warn(m);
+  RETURN default
+END Measure;
+
+(* Sets packages, codeColumn and codeGap from the settings lout-code,
+   code-column and code-gap of the document doc, the variables or the
+   metadata fields *)
+PROCEDURE CodeSettings(doc: A.Doc);
+  VAR s: ARRAY 64 OF CHAR; m: ARRAY 160 OF CHAR;
+BEGIN
+  PdDiagram.Setting(doc, "lout-code", s);
+  packages := s = "packages";
+  IF ~packages & (s # "") THEN
+    m := "lout-code: "; PdRun.Append(m, s);
+    PdRun.Append(m, " is not packages; podoc's own highlighting is used");
+    PdIO.Warn(m)
+  END;
+  codeColumn := Measure(doc, "code-column", 500);
+  codeGap := Measure(doc, "code-gap", 1000)
+END CodeSettings;
+
 (* Writes the document doc as Lout: its body, or, if tmpl is not NIL,
    the template filled in. The body is written a block at a time,
    unless the template uses it more than once. *)
@@ -977,7 +1204,7 @@ PROCEDURE WriteDoc*(doc: A.Doc; tmpl: T.Template);
   VAR ctx: T.Value; main: L.Doc; b: A.Block; slot: T.Template;
 BEGIN
   Reset;
-  FigureLocation(doc);
+  FigureLocation(doc); CodeSettings(doc); Sh.SetCodeStyle(doc.meta);
   IF tmpl = NIL THEN
     L.Open(width); b := doc.blocks;
     WHILE b # NIL DO L.PutAbove(TopBlock(b)); b := b.next END;

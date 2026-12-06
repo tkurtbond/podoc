@@ -1,0 +1,35 @@
+@BeginSections
+@Section
+@Title { Head @F { {@B {IF}} x {@I {(* c *)}} {@B {END}} } }
+@Tag { "head-if-x-c-end" }
+@Begin
+@PP
+Inline @F { {@B {IF}} x {@B {THEN}} {@I {(* c *)}} {@B {END}} },
+@F { {@B {int}} x; {@I {"//" c "{}"}} }, @F { IF x } and @F { plain }.
+@DP
+@RawIndentedDisplay @F lines @Break {
+{@B {MODULE}} M; {@I {(* a "{comment}"}}
+  {@I {over two lines *)}}
+  {@B {VAR}} s: {@B {ARRAY}} 8 {@B {OF}} CHAR; {@I {(* it{@Char quotesingle}s "--" 50% *)}}
+{@B {BEGIN}} s := "\"(*" "a\\b" "*)\""; t := {@Char quotesingle}END{@Char quotesingle}
+{@B {END}} M.
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+.dot at start
+{@B {static}} {@B {int}} f({@B {void}}) "{" {@B {return}} {@Char quotesingle}"\\"{@Char quotesingle}{@Char quotesingle}; "}" {@I {"//" "x--y" {@Char grave}{@Char grave}z{@Char quotesingle}{@Char quotesingle}}}
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+{@B {FROM}} InOut {@B {IMPORT}} WriteString; {@I {(* end END *)}}
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+no language "#" $ "{" "}" "--" x
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+MODULE Plain;
+}
+@End @Section
+@EndSections

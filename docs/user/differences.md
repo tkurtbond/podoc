@@ -468,6 +468,14 @@ from Phase 31.4).
 - A code block of the class `eq` is an equation, `@Eq` in a centred
   display (decision 94). TeX math is written as its TeX, as in the ms
   writer.
+- Code is highlighted as Code highlighting in podoc.md says: in
+  `lines @Break` displays, `@F` for the styles `none` and `mono`, the
+  body's font for `proportional`, reserved words in `@B` and comments
+  in `@I`, and `'` and `` ` `` as `@Char quotesingle` and `@Char grave`
+  (decision 82). Proportional code is aligned with tab gaps, each line
+  in `@OneRow`: Lout cannot measure text, so `--code-align=elastic`
+  and `hybrid` give `fixed`, as in HTML. `lout-code: packages` uses
+  Lout's program packages for the languages they cover (decision 83).
 
 ## The ConTeXt writer
 

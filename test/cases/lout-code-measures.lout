@@ -1,0 +1,5 @@
+@DP
+@RawIndentedDisplay lines @Break {
+@OneRow { {@B {VAR}} x: INTEGER; |2f {} |7.2ft {@I {(* x *)}} }
+@OneRow { {} |1.6ft yy: CHAR; |2f {} |7.2ft {@I {(* yy *)}} }
+}

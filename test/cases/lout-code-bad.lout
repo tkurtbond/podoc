@@ -1,0 +1,4 @@
+@DP
+@RawIndentedDisplay lines @Break {
+@OneRow { {@B {VAR}} x: INTEGER; |1f {} |9ft {@I {(* x *)}} }
+}

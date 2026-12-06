@@ -1,0 +1,52 @@
+@PP
+Lout’s program packages for the languages they cover, podoc’s own
+highlighting for the others, and for inline code:
+@F { print({@Char quotesingle}a{@Char quotesingle}) }.
+@DP
+@RawIndentedDisplay @Python style { fixed } straightquotes { Yes } @Begin
+def f(x):
+    return 'a'  # a comment
+@End @Python
+@DP
+@RawIndentedDisplay @CP style { fixed } straightquotes { Yes } @Begin
+char c = '\'';  /* straight */
+@End @CP
+@DP
+@RawIndentedDisplay @CP style { fixed } straightquotes { Yes } @Begin
+int main() { return 0; }
+@End @CP
+@DP
+@RawIndentedDisplay @Ruby style { varying } straightquotes { Yes } @Begin
+puts `ls`
+@End @Ruby
+@DP
+@RawIndentedDisplay @Oberon style { fixed } straightquotes { Yes } @Begin
+MODULE M; (* a comment *) END M.
+@End @Oberon
+@PP
+A language Lout’s packages lack:
+@DP
+@RawIndentedDisplay @F lines @Break {
+{@B {program}} P; {@B {begin}} writeln({@Char quotesingle}a{@Char quotesingle}) {@B {end}}.
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+echo {@Char quotesingle}a{@Char quotesingle}  {@I {"#" a comment}}
+}
+@PP
+Text that would end the package’s symbol, in podoc’s own:
+@DP
+@RawIndentedDisplay @F lines @Break {
+s = "\"@End" "@Python\""
+}
+@PP
+The plain style, and no language:
+@DP
+@RawIndentedDisplay @F lines @Break {
+x = 1
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+plain "{text}"
+next line
+}

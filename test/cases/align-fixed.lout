@@ -1,0 +1,51 @@
+@PP
+An Oberon module:
+@DP
+@RawIndentedDisplay lines @Break {
+@OneRow { {@B {MODULE}} Stack; }
+@OneRow { {} |1ft {@I {(* A bounded stack of integers. *)}} }
+
+@OneRow { {} |1ft {@B {CONST}} }
+@OneRow { {} |2ft Max = 100; |1f {} |14ft {@I {(* capacity *)}} }
+@OneRow { {} |2ft Overflow = 1; |1f {} |14ft {@I {(* HALT code: too many pushes *)}} }
+
+@OneRow { {} |1ft {@B {VAR}} }
+@OneRow { {} |2ft top: INTEGER; |1f {} |14ft {@I {(* items in use *)}} }
+@OneRow { {} |2ft items: {@B {ARRAY}} Max {@B {OF}} INTEGER; }
+
+@OneRow { {} |1ft {@B {PROCEDURE}} Push*(x: INTEGER); }
+@OneRow { {} |1ft {@B {BEGIN}} }
+@OneRow { {} |2ft {@B {IF}} top = Max {@B {THEN}} }
+@OneRow { {} |3ft HALT(Overflow) |1f {} |14ft {@I {(* it{@Char quotesingle}s full *)}} }
+@OneRow { {} |2ft {@B {END}}; }
+@OneRow { {} |2ft items[top] := x; |1f {} |14ft {@I {(* store it *)}} }
+@OneRow { {} |2ft INC(top) |1f {} |14ft {@I {(* and count it *)}} }
+@OneRow { {} |1ft {@B {END}} Push; }
+
+@OneRow { {@B {BEGIN}} }
+@OneRow { {} |1ft top := 0 |1f {} |14ft {@I {(* empty at first *)}} }
+@OneRow { {@B {END}} Stack. }
+}
+@PP
+A C header and function:
+@DP
+@RawIndentedDisplay lines @Break {
+@OneRow { "#define" MAXNAME |1f {} |9ft 32 |1f {} |14ft {@I {"/*" longest name "*/"}} }
+@OneRow { "#define" WWWWWWWWWWWW |1f {} |11ft 64 |1f {} |14ft {@I {"/*" deliberately wide "*/"}} }
+@OneRow { "#define" DEPTH |1f {} |9ft 8 |1f {} |14ft {@I {"/*" nesting "*/"}} }
+
+@OneRow { {@B {struct}} entry "{" }
+@OneRow { {} |2ft {@B {int}} |1f {} |6ft kind; |1f {} |14ft {@I {"/*" what it is "*/"}} }
+@OneRow { {} |2ft {@B {char}} |1f {} |5.5ft *name; |1f {} |14ft {@I {"/*" its name "*/"}} }
+@OneRow { {} |2ft {@B {long}} |1f {} |6ft value; |1f {} |14ft {@I {"/*" its value "*/"}} }
+@OneRow { "};" }
+
+@OneRow { {@B {int}} classify({@B {struct}} entry *e) }
+@OneRow { "{" }
+@OneRow { {} |2ft {@B {switch}} (e->kind) "{" }
+@OneRow { {} |2ft {@B {case}} 0: |1f {} |6.5ft {@B {return}} {@Char quotesingle}a{@Char quotesingle}; |1f {} |14ft {@I {"/*" plain "*/"}} }
+@OneRow { {} |2ft {@B {case}} 1: |1f {} |6.5ft {@B {return}} {@Char quotesingle}"\""{@Char quotesingle}; |1f {} |14ft {@I {"/*" quoted "*/"}} }
+@OneRow { {} |2ft {@B {default}}: {@B {return}} -1; |1f {} |14ft {@I {"/*" none "--" unknown "*/"}} }
+@OneRow { {} |2ft "}" }
+@OneRow { "}" }
+}

@@ -423,7 +423,7 @@ file:
 ## Code highlighting
 
 pandoc highlights code with its skylighting library. podoc has a small
-highlighter of its own, for the HTML, ms, mom and ConTeXt writers:
+highlighter of its own, for the HTML, ms, mom, ConTeXt and Lout writers:
 reserved words are bold and comments italic; strings and everything
 else are left as they are. It is off by default, and then podoc writes
 what `pandoc --syntax-highlighting=none` writes.
@@ -478,15 +478,34 @@ their columns in the source. `--code-align`, or the metadata field
   the columns.
 - `none`: the source's spaces, unaligned.
 
-A line's indentation is always placed by its column. HTML has only
-`fixed`: `elastic` and `hybrid` give `fixed` there. Copying code from
+A line's indentation is always placed by its column. HTML and Lout
+have only `fixed`: `elastic` and `hybrid` give `fixed` there, since
+neither can measure text to place what follows it. Copying code from
 an HTML page gives the source's text, spaces and all.
 
 Two template variables, plain numbers of ems, set the measures:
 `code-column`, the width of a column (0.5 by default), and `code-gap`,
 the least space between two pieces (1). For example, `-V
 code-column=0.4 -V code-gap=2`. In ms and mom the em is that of the
-point size where the template sets them, near its top.
+point size where the template sets them, near its top. In Lout they
+are multiples of the font's size, `f`, and the metadata fields
+`code-column` and `code-gap` set them too; a value that is not a
+number is warned about and the default used.
+
+In Lout, the setting `lout-code` (a variable or metadata) set to
+`packages` writes code blocks in Lout's own program packages, for the
+languages they cover: `c` and `cpp` (`@CP`), `python`, `perl`,
+`java`, `javascript` or `js`, `haskell`, `ruby`, `tcl`, `eiffel`,
+`blue`, `rsl`, `ada`, and `oberon` or `oberon2` (`@Oberon`). The
+style `mono` is the packages' `style { fixed }` and `proportional`
+their `style { varying }`, with `straightquotes { Yes }`; the faces
+are the packages' own, set in their setup (`@PythonSetup` and the
+rest), so `fixed` is plain Courier unless the setup makes it bold or
+italic. Other languages, inline code, the style `none`, and a block
+whose text holds `@End` keep podoc's own highlighting. polout runs the
+packages' filter, poprg2lout, so the document must include their setup
+files and polout must run without `-S`. Another value of `lout-code`
+is warned about.
 
 ### Reserved words
 

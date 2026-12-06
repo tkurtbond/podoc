@@ -1,0 +1,18 @@
+@PP
+The metadata’s style, @F { BEGIN END }:
+@DP
+@RawIndentedDisplay @F lines @Break {
+BEGIN x := 1 END
+}
+@PP
+A block’s class wins:
+@DP
+@RawIndentedDisplay @F lines @Break {
+{@B {BEGIN}} x := 2 {@B {END}}
+}
+@DP
+@RawIndentedDisplay @F lines @Break {
+int x = 3;
+}
+@PP
+@F { {@B {int}} x } and @F { int y }.

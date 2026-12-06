@@ -1,0 +1,51 @@
+@PP
+An Oberon module:
+@DP
+@RawIndentedDisplay lines @Break {
+{@B {MODULE}} Stack;
+  {@I {(* A bounded stack of integers. *)}}
+
+  {@B {CONST}}
+    Max = 100;              {@I {(* capacity *)}}
+    Overflow = 1;           {@I {(* HALT code: too many pushes *)}}
+
+  {@B {VAR}}
+    top: INTEGER;           {@I {(* items in use *)}}
+    items: {@B {ARRAY}} Max {@B {OF}} INTEGER;
+
+  {@B {PROCEDURE}} Push*(x: INTEGER);
+  {@B {BEGIN}}
+    {@B {IF}} top = Max {@B {THEN}}
+      HALT(Overflow)        {@I {(* it{@Char quotesingle}s full *)}}
+    {@B {END}};
+    items[top] := x;        {@I {(* store it *)}}
+    INC(top)                {@I {(* and count it *)}}
+  {@B {END}} Push;
+
+{@B {BEGIN}}
+  top := 0                  {@I {(* empty at first *)}}
+{@B {END}} Stack.
+}
+@PP
+A C header and function:
+@DP
+@RawIndentedDisplay lines @Break {
+"#define" MAXNAME   32        {@I {"/*" longest name "*/"}}
+"#define" WWWWWWWWWWWW  64    {@I {"/*" deliberately wide "*/"}}
+"#define" DEPTH     8         {@I {"/*" nesting "*/"}}
+
+{@B {struct}} entry "{"
+    {@B {int}}     kind;           {@I {"/*" what it is "*/"}}
+    {@B {char}}   *name;           {@I {"/*" its name "*/"}}
+    {@B {long}}    value;          {@I {"/*" its value "*/"}}
+"};"
+
+{@B {int}} classify({@B {struct}} entry *e)
+"{"
+    {@B {switch}} (e->kind) "{"
+    {@B {case}} 0:  {@B {return}} {@Char quotesingle}a{@Char quotesingle};    {@I {"/*" plain "*/"}}
+    {@B {case}} 1:  {@B {return}} {@Char quotesingle}"\""{@Char quotesingle};    {@I {"/*" quoted "*/"}}
+    {@B {default}}: {@B {return}} -1;     {@I {"/*" none "--" unknown "*/"}}
+    "}"
+"}"
+}
