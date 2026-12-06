@@ -120,12 +120,13 @@ and `monofont` as font files, `PdLoutFonts`, its tests
 with a stand-in polout in `test/lout/bin`) and 31.7 (the
 documentation, in `docs/user/podoc.md`'s "Lout", and `make test` on
 the BSDs) are done. Phase 32, `@Eq` blocks as images for the other formats
-(`-F polout-eq`, decisions 94 to 97, 120 and 121), is under way:
+(`-F polout-eq`, decisions 94 to 97 and 120 to 123), is done:
 32.1 (`PdEq`, PDF for ms, mom and ConTeXt, set as a centred
-display; its tests `tools/runeq`, with a stand-in polout in
-`test/eq/bin`) and 32.2 (SVG and PNG for HTML, through pdftocairo,
-decisions 122 and 123) are done.
-`--pdf-engine=polout` is always `-8`; polout 0.3.0 or later,
+display; its tests `tools/runeq`, with stand-ins for polout,
+pdfinfo and pdftocairo in `test/eq/bin`), 32.2 (SVG and PNG for
+HTML, through pdftocairo) and 32.3 (the documentation, in
+`docs/user/podoc.md`'s "Equations", and `make test` on the BSDs).
+`--pdf-engine=polout` is always `-8`; polout 0.4.0 or later,
 `~/.local/bin`. Read
 `docs/research/polout-writer.md` first.
 See PLAN.md's State.
@@ -146,7 +147,7 @@ See PLAN.md's State.
 | Installed pandoc (the oracle) | `~/.cabal/bin/pandoc`, 3.14 (was 3.10 until 2026-11-22), with Lua 5.4 |
 | `pandoc-include` | `~/.local/lib/python3.14/site-packages/pandoc_include/main.py` |
 | mppic, pic for MetaPost (`-F mppic`) | `~/Repos/Oberon/mppic`: `mppic(1)`, `docs/user/mppic.md`, `docs/dialect-notes.md`; installed in `~/.local/bin` |
-| polout, Lout in Oberon-2 (`-t lout`, `--pdf-engine=polout`) | `~/Repos/Oberon/polout` (reference only): `README.md`, `docs/user/`, Lout's manuals in `manuals/`; 0.3.0 or later, installed in `~/.local/bin` |
+| polout, Lout in Oberon-2 (`-t lout`, `--pdf-engine=polout`) | `~/Repos/Oberon/polout` (reference only): `README.md`, `docs/user/`, Lout's manuals in `manuals/`; 0.4.0 or later (decision 124), installed in `~/.local/bin` |
 | The user's filters and templates | `~/.pandoc/filters`, `~/.pandoc/templates` |
 | Markdown projects using pandoc | `~/Repos/RPG/Lost-Worlds`, `~/Repos/RPG/Galactic-Bounty-Hunters` |
 | reStructuredText projects (templates, variables) | `~/Repos/RPG/Red-Planet-Blue-Helmets/2ER`, `~/current/RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version` |

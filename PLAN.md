@@ -882,6 +882,15 @@ Made by the user on 2026-11-20, on the questions of §15.
      spaces, is the image's description, so that a screen reader or a
      browser without images gets something readable; pic and mermaid
      images keep none.
+124. **polout 0.4.0 or later** (2026-12-06; replaces decision 93's
+     least version). polout 0.4.0 no longer stops ("assertion failed
+     (105)") on an `@HSpan` or `@VSpan` out of place, as in a `-t
+     lout` fragment with a table run through polout by hand, without
+     `@SysInclude { tbl }`; it also adds `SOURCE_DATE_EPOCH`,
+     `--help` and `--version`. README.md, docs/user/podoc.md and
+     NEWS.md name it. The comments in `PdLout` and `default.lout`
+     still say 0.3.0: standalone output, which includes `tbl`, is set
+     by either.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3032,7 +3041,7 @@ runs under polout without unexpected messages.
 - `make test` on the BSDs, where the stand-in serves; on one with
   polout built, the real check.
 
-## Phase 32: `@Eq` blocks as images, `-F polout-eq`
+## Phase 32: `@Eq` blocks as images, `-F polout-eq` [done]
 
 Scheduled 2026-12-05 at the user's request (decisions 94 to 97),
 after Phase 31: `eq` code blocks drawn by polout, as Phases 29 and 30
@@ -3071,7 +3080,7 @@ sharing `PdDiagram`.
 - **Tests**: as Phase 30's, with stand-ins for polout and
   pdftocairo.
 
-### Phase 32.3: Documentation and other systems
+### Phase 32.3: Documentation and other systems [done]
 
 - docs/user/podoc.md: an "Equations" section beside "pic diagrams"
   (`eq` blocks, the filter, the formats, `format` and `dpi`, the
@@ -5741,3 +5750,25 @@ sharing `PdDiagram`.
   17 eq, 6 font and 17 Lout tests; the real checks among them;
   real-svg added and run after, 18 of 18 under both). Phase 32.3
   next.
+- 2026-12-06: Phase 32.3 done, and with it Phase 32.
+  docs/user/podoc.md has an "Equations" section after "pic diagrams"
+  (`eq` blocks, what each format gets, the identifier, polout's input
+  and options, `format` and `dpi`, the images' names and
+  `--extract-media`, messages and failures), `-F polout-eq` in the
+  filter table, polout and pdftocairo among the optional programs,
+  and the Lout section says it sets `eq` blocks with or without the
+  filter; podoc reads both changed documents without a warning.
+  docs/user/differences.md names `polout-eq` among podoc's own
+  filters. polout 0.4.0 was released on 2026-12-06 and installed in
+  `~/.local/bin`; with it `make test`'s eq tests (18 of 18) and Lout
+  tests (17 of 17, the real check among them) passed on atla under
+  `-O2` and `-OC`. On the six BSD VMs, from a tar of the working
+  tree, `make test` passed under `-O2` and `-OC`, first with no
+  polout: alerik, artos, yishana, jherek and cymoril, each 495
+  cases, 23 round trips, 20 mermaid, 27 pic, 16 eq, 6 font and 16
+  Lout tests (the real checks skipped), with 11 image tests (9 on the
+  OpenBSDs); rackhir (arm64) the same, with 11
+  image tests, in 81 minutes. Then polout 0.4.0 (`git archive v0.4.0`)
+  was installed in `~/.local/bin` on those five, and with it
+  `make test` passed again on each, now 18 eq tests (real and
+  real-svg) and 17 Lout tests (real).

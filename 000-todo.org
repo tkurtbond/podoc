@@ -1,3 +1,4 @@
 -*- mode: org; mode: visual-line; -*-
-* When an image can't be converted, the warning names its copy in the temporary directory, not the original file. ms already does this, so I left it as is.
-* Lout: an image path relative to the input's directory, with podoc run from another directory, is left as it is with no warning (the image isn't found from the current directory, so it isn't converted or checked). Check what pandoc does for other writers and whether podoc should warn.
+* TODO When an image can't be converted, the warning names its copy in the temporary directory, not the original file. ms already does this, so I left it as is.
+* TODO Lout: an image path relative to the input's directory, with podoc run from another directory, is left as it is with no warning (the image isn't found from the current directory, so it isn't converted or checked). Check what pandoc does for other writers and whether podoc should warn.
+* DONE polout 0.4.0 (2026-12-06) no longer crashes on @HSpan or @VSpan out of place (@Tbl without @SysInclude { tbl }, as in a -t lout fragment run through polout by hand); 0.3.0 stopped with "assertion failed (105)". podoc's docs say polout 0.3.0 or later: decide whether to require 0.4.0. It also adds SOURCE_DATE_EPOCH, --help and --version. Decided 2026-12-06: podoc requires 0.4.0 (PLAN.md decision 124).

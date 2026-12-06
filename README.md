@@ -35,6 +35,10 @@ Each library installs itself under both size models in
 `~/.local/lib/poc`. A library records the `poc` that built it, so
 rebuild and reinstall the libraries after upgrading `poc`.
 
+PDF through Lout (`-t lout`, `--pdf-engine=polout`) and equations
+(`-F polout-eq`) need [polout](https://github.com/tkurtbond/polout)
+0.4.0 or later: 0.3.0 stops on an `@HSpan` or `@VSpan` out of place.
+
     make            # build/O2/podoc and build/OC/podoc
     make test       # the unit and case tests, under both
     make install    # podoc and subs2yaml in ~/.local/bin (PREFIX)

@@ -37,9 +37,10 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
   - for `context`: ConTeXt LMTX;
   - for `mom`: groff 1.23 or later, with `pdfmom`, and `pdfinfo`
     (poppler) for the sizes of images that give none (see "mom");
-  - for `lout`: polout 0.3.0 or later (an older polout lacks straight
-    quotes, the book's four levels of sections, and sets the rest of
-    the document aside after an object too high for a page);
+  - for `lout`: polout 0.4.0 or later (0.3.0 stops on an `@HSpan` or
+    `@VSpan` out of place; an older polout lacks straight quotes, the
+    book's four levels of sections, and sets the rest of the document
+    aside after an object too high for a page);
   - for SVG images in ConTeXt: `rsvg-convert` (optional).
 - For images in ms output (see "Images in ms"), optionally:
   `rsvg-convert` for SVG, and `img2pdf` or ImageMagick (`magick`, or
@@ -53,6 +54,8 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
   PDF, and ImageMagick for other bitmaps (see "Lout").
 - For pic diagrams in HTML (`-F mppic`), optionally: groff, with
   `gropdf`, Ghostscript (`gs`) and `pdftocairo` (poppler).
+- For equations (`-F polout-eq`), optionally: polout 0.4.0 or later,
+  and for HTML `pdftocairo`.
 
 podoc is built and tested on Linux (Fedora), FreeBSD, NetBSD and
 OpenBSD.
@@ -225,6 +228,7 @@ given with the option pandoc uses for that filter:
 | `-L combine-docs.lua` | the files listed in `combine` metadata, combined as one digest |
 | `-F pandoc-mermaid-selenium-filter` or `-F pomermaid` | draws the `mermaid` code blocks with pomermaid (see mermaid diagrams) |
 | `-F mppic` | draws the `pic` code blocks, with groff's pic or mppic, or as images for HTML (see pic diagrams) |
+| `-F polout-eq` | sets the `eq` code blocks, Lout's `@Eq`, as images drawn by polout (see Equations) |
 
 Any other filter ends podoc with status 83.
 
@@ -408,6 +412,85 @@ messages are passed on as warnings, with the line numbers of the
 block's text, and a picture a program fails on, or that draws
 nothing, stays a code block, with a warning. Without the filter, pic
 blocks are code blocks.
+
+### Equations
+
+A code block with the class `eq` holds an equation in Lout's `@Eq`
+notation (see Lout's user's guide, in polout's `manuals/`):
+
+````markdown
+``` {.eq #circle}
+x sup 2 + y sup 2 = r sup 2
+```
+````
+
+The Lout writer sets it itself, as a centred equation (see "Lout").
+For the other formats, `-F polout-eq` has polout draw it, as an
+image the equation's size, set as a centred display:
+
+- **ms**: a PDF, with `.PDFPIC`, after `.LP`;
+- **mom**: a PDF, with `.PDF_IMAGE -C`;
+- **ConTeXt**: a PDF, with `\externalfigure`, between
+  `\startalignment[middle]` and `\stopalignment`;
+- **HTML**: an image, SVG by default or PNG, in a paragraph inside a
+  Div with the class `eq` and the style `text-align: center`. Its
+  `alt` is the block's text, its lines joined.
+- **Every other format** (markdown, plain text, ...): the code
+  block, as it is.
+
+The block's identifier is kept: a target for links (`.pdfhref M` in
+ms with a PDF engine, `TARGET` in mom, `\reference` in ConTeXt), the
+image's `id` in HTML. Its other attributes go to the image, as for
+any image: `width` and `height` among them.
+
+The PDF is made by `polout -8 -a -S -PDF` in a temporary directory,
+from a file of
+
+```
+@SysInclude { eq }
+@SysInclude { picture }
+@Illustration { @Eq {
+the block's text
+} }
+```
+
+which gives a page the equation's size. For HTML, `pdftocairo` makes
+the SVG or PNG from it. The settings `format` and `dpi` choose the
+image, as for pic diagrams (see "Images for HTML"), and are looked
+for in the same places, with `eq` for `pic`: the block's attribute,
+`eq.diagrams.<id>`, the variable or metadata field `eq-format` or
+`eq-dpi`, and the map `eq`:
+
+```yaml
+eq:
+  format: png
+  dpi: 288
+```
+
+They are for HTML only, and are not copied to the image. A PNG gets a
+`width` in px that shows it at the equation's size, unless the block
+gives `width` or `height`.
+
+The image is `eq-images/<sha1>.pdf`, `.svg` or `.png`, named by the
+SHA-1 of the block's text, and for a PNG of its `dpi` too. A file
+that is already there is used as it is, and polout is not run again.
+With `--extract-media=DIR`, ms, mom and ConTeXt name copies in
+`DIR/eq-images`.
+
+polout's messages are passed on as warnings, with the line and
+column in the block's text, and the block's identifier if it has one:
+
+```
+podoc: [WARNING] eq block #bad, line 2, column 3: symbol @Foo unknown or misspelt
+```
+
+polout ends with status 0 even after such an error, so the equation
+is set as polout set it. If polout fails, or makes no PDF, or an
+empty one, the block stays a code block, with a warning. If polout,
+or for HTML `pdftocairo`, is not found, podoc warns once, naming it,
+and the blocks stay code blocks; so do they if `pdftocairo` fails,
+its messages passed on. Without the filter, `eq` blocks are code
+blocks.
 
 ### Substitutions
 
@@ -674,7 +757,8 @@ it.
   `lout-figure-location` set to one of `@Figure`'s locations
   (`PageTop`, `Display`, ...), it is a numbered, floating `@Figure`.
 - A code block of the class `eq` holds Lout's `@Eq` notation, set as
-  a centred equation. TeX math is written as its TeX.
+  a centred equation, with or without `-F polout-eq`. TeX math is
+  written as its TeX.
 - Code is highlighted as "Code highlighting" says, or with
   `lout-code: packages` by Lout's own program packages.
 - `mainfont` and `monofont` name font files (`.otf` or `.ttf`), not

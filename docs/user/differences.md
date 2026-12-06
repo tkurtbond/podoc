@@ -68,8 +68,10 @@ the rest have not yet been.
   given with `-F`, is podoc's own and has no pandoc filter beside it:
   it draws `pic` blocks, for ms and mom with groff's pic, for
   ConTeXt with mppic, and for HTML as SVG or PNG images drawn by
-  groff (see pic diagrams). Any other filter ends podoc
-  with status 83.
+  groff (see pic diagrams). `polout-eq`, given with `-F`, is
+  podoc's own too: it sets `eq` blocks, Lout's `@Eq`, as images
+  drawn by polout, PDF for ms, mom and ConTeXt and SVG or PNG for
+  HTML (see Equations). Any other filter ends podoc with status 83.
 - A `--wrap` value other than `auto`, `none` or `preserve` gives
   pandoc's message and status, 6.
 - `--syntax-highlighting` and `--highlight-style` are not taken.
