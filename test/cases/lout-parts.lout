@@ -1,0 +1,60 @@
+@Introduction
+@Begin
+@PP
+Leading text.
+@End @Introduction
+@Chapter
+@Title { Chapter One }
+@Tag { "chapter-one" }
+@PartNumber { I }
+@PartTitle { The First Part }
+@PartText {
+@PageMark { "part1" }The first part’s text.
+@PP
+More of it.
+}
+@Begin
+@PP
+Text.
+@BeginSections
+@Section
+@Title { A section }
+@Tag { "a-section" }
+@Begin
+@PP
+Text.
+@End @Section
+@EndSections
+@End @Chapter
+@Chapter
+@Title { Chapter Two }
+@Tag { "chapter-two" }
+@Begin
+@PP
+Text.
+@End @Chapter
+@Chapter
+@Title { A Lonely Part }
+@Begin
+@PageMark { "a-lonely-part" }Nothing follows but another part.
+@End @Chapter
+@Appendix
+@Title { An Appendix }
+@Tag { "an-appendix" }
+@PartTitle { The Third Part }
+@Begin
+@PP
+@PageMark { "the-third-part" }Text.
+@End @Appendix
+@Chapter
+@Title { The Fourth Part }
+@Begin
+@PageMark { "the-fourth-part" }
+@End @Chapter
+@Preface
+@Title { A Preface }
+@Tag { "a-preface" }
+@Begin
+@PP
+Text.
+@End @Preface

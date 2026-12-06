@@ -81,6 +81,8 @@ VAR
   template*: String; (* --template; "" for the default *)
   before*, after*, header*: File; (* -B, -A, -H *)
   wrap*: String; (* --wrap: auto, none or preserve *)
+  topLevelDivision*: String; (* --top-level-division: default, section,
+    chapter or part *)
   codeStyle*: String; (* --code-style: none, mono or proportional; "" if not given *)
   codeAlign*: String; (* --code-align: none, fixed, elastic or hybrid; "" if not given *)
   (* --reference-location: block, section or document; "" if not given *)
@@ -488,6 +490,19 @@ BEGIN
   RETURN TRUE
 END SetWrap;
 
+(* --top-level-division: default, section, chapter or part (decision
+   90) *)
+PROCEDURE SetTopLevelDivision(VAR arg: ARRAY OF CHAR): BOOLEAN;
+BEGIN
+  IF (arg # "default") & (arg # "section") & (arg # "chapter") & (arg # "part") THEN
+    (* pandoc's message, as it is *)
+    PdIO.Message("Argument of --top-level division must be section,  chapter, part, or default");
+    PdIO.Exit(PdIO.OptionError)
+  END;
+  COPY(arg, topLevelDivision);
+  RETURN TRUE
+END SetTopLevelDivision;
+
 (* --code-style: none, mono or proportional *)
 PROCEDURE SetCodeStyle(VAR arg: ARRAY OF CHAR): BOOLEAN;
 BEGIN
@@ -679,6 +694,9 @@ BEGIN
     "Run the built-in filter that replaces the filter PROGRAM.", AddJsonFilter));
   parser.AddOption(ArgParser.MakeStringOption(0X, "wrap",
     "How to wrap lines: auto, none or preserve.", SetWrap));
+  parser.AddOption(ArgParser.MakeStringOption(0X, "top-level-division",
+    "What a level-1 heading is (lout): default, section, chapter or part.",
+    SetTopLevelDivision));
   parser.AddOption(ArgParser.MakeStringOption(0X, "code-style",
     "Highlight code: none, mono or proportional.", SetCodeStyle));
   parser.AddOption(ArgParser.MakeStringOption(0X, "code-align",
@@ -1000,7 +1018,7 @@ BEGIN
   pdfEngineOpts := NIL; lastOpt := NIL; filters := NIL; lastFilter := NIL;
   tabStop := DefaultTabStop; done := FALSE;
   standalone := FALSE; template := "";
-  wrap := "auto"; codeStyle := ""; codeAlign := ""; referenceLocation := ""; unknown := ""; columns := 72; idPrefix := ""; numberSections := FALSE; toc := FALSE; tocDepth := 3;
+  wrap := "auto"; topLevelDivision := "default"; codeStyle := ""; codeAlign := ""; referenceLocation := ""; unknown := ""; columns := 72; idPrefix := ""; numberSections := FALSE; toc := FALSE; tocDepth := 3;
   before := NIL; lastBefore := NIL; after := NIL; lastAfter := NIL;
   header := NIL; lastHeader := NIL
 END PdOptions.

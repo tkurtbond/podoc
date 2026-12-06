@@ -1,0 +1,4 @@
+podoc: [WARNING] lout-leading: foreword is not preface or introduction; introduction is used
+podoc: [WARNING] lang: tlh is not a language Lout knows; Lout's default is used
+podoc: [WARNING] papersize: huge is not a page type of Lout's; Lout's default is used
+podoc: [WARNING] fontsize: 12em is not a size in points; Lout's default is used

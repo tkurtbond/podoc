@@ -808,6 +808,26 @@ Made by the user on 2026-11-20, on the questions of §15.
      rejected, since it breaks copy and paste and grows the file
      quickly. Under `lout-code: packages`, `--code-style=mono` gives
      the packages' `style { fixed }`, plain Courier by default.
+111. **Lout's headings numbered as pandoc's** (2026-12-05). Unnumbered
+     unless `-N` or `numbersections`: otherwise `default.lout` sets
+     the setup's `@ChapterNumbers`, `@SectionNumbers` and the rest to
+     `None`.
+112. **Divisions a format lacks: warn, use the default** (2026-12-05).
+     `--top-level-division=chapter` or `part` with a doc or a report,
+     and `section` with a book, are warned about, and the format's
+     default division is used: `section` for a doc or a report,
+     `chapter` for a book.
+113. **A report's leading text needs a template** (2026-12-05).
+     Without `-s` the text before a report's first heading, which
+     decision 91 puts in `@Report`'s `@Abstract`, is left out with a
+     warning.
+114. **No cover sheet in a report** (2026-12-05). `default.lout`
+     writes `@CoverSheet { No }`; the variable `lout-coversheet`
+     gives Lout's cover sheet.
+115. **A book has one preface and one introduction** (2026-12-05).
+     Lout's `@PrefacePlace` and `@IntroductionPlace` take one galley
+     each, and drop another without a message; a second `.preface`
+     or `.introduction` is warned about and written as a chapter.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -2879,7 +2899,7 @@ runs under polout without unexpected messages.
 - **Tests**: cases for both, every language podoc knows, and a
   language Lout lacks under `packages`.
 
-### Phase 31.4: The template, report and book
+### Phase 31.4: The template, report and book [done]
 
 - `data/templates/default.lout` (§5.2): the setup written in the
   document, no `mydefs` (decision 80), with `@SysInclude { tbl }` and
@@ -5471,3 +5491,37 @@ sharing `PdDiagram`.
   and looked at: alignment, faces and straight quotes as intended.
   The polout session reports assertion 105 fixed in its working tree
   (its bugs 84 and 85), not yet released.
+- 2026-12-05: Phase 31.4 done. `data/templates/default.lout`,
+  podoc's own (in `PdDefaults` through `tools/mktemplates`), writes
+  the setup in the document with `@SysInclude { docf }`, `reportf`
+  or `bookf` by the format, which the writer gives as `lout-doc`,
+  `lout-report` or `lout-book` from `documentclass` (decision 90),
+  with `lout-lang` (BCP 47 to Lout's names; `nb` and `nn` give
+  Norwegian, codes Lout lacks are warned about), `lout-pagetype`
+  from `papersize`, `lout-fontsize` from `fontsize`, `toc` and
+  `numbersections` (decision 111). `--top-level-division` (decision
+  112's warnings for divisions a format lacks); a book's chapters
+  each with `@BeginSections` and four levels; `.preface`,
+  `.introduction` and `.appendix` (decision 92) with their own
+  depths; parts as `@PartNumber`, `@PartTitle` and `@PartText` on
+  the next chapter or appendix, a part with none written as a
+  chapter with a warning. Leading text (decision 91): a report's in
+  `@Abstract` (decision 113 without `-s`), a book's as
+  `@Introduction` or, with `lout-leading: preface`, `@Preface`.
+  Found while checking: Lout keeps one preface and one introduction
+  (`@PrefacePlace` takes one galley; another is lost without a
+  message), so a second is warned about and written as a chapter
+  (decision 115). `make test` passes under `-O2`
+  and `-OC` on atla: 495 case tests (new: lout-doc-standalone,
+  lout-doc-numbered, lout-report, lout-report-leading,
+  lout-report-bare, lout-book, lout-book-preface, lout-parts,
+  lout-division-bad, -book and -invalid, lout-setup-bad and
+  lout-template, a user's template), the round trips, 13 image
+  tests, 20 mermaid tests and 28 pic tests. polout 0.3.0 (`-8
+  -PDF`, four runs, each document in its own directory for its
+  `lout.li`) set the doc, report and book cases, the report with
+  contents and cover sheet, the unnumbered book, the parts and the
+  preface with status 0 and no messages, and they were looked at:
+  contents, introduction and preface, part pages with Roman
+  numerals, no numbers without `-N`, the abstract with the leading
+  text, the cover sheet.

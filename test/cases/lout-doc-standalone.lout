@@ -1,0 +1,81 @@
+# Written by podoc's default Lout template, for polout 0.3.0 and later
+# (polout -8). The setup is written here, as Lout's doc, report and
+# book files write it, so that the variables can set its options; the
+# writer sets lout-doc, lout-report or lout-book for the format it
+# writes the body for.
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+@SysInclude { docf }
+@SysInclude { tbl }
+@SysInclude { eq }
+@Use { @BasicSetup
+  @InitialLanguage { en-GB }
+  @InitialFont { Times Base 11p }
+}
+@Use { @DocumentSetup
+  @PageType { A4 }
+  @MakeContents { No }
+}
+@Use { @OrdinarySetup
+  @SectionNumbers { None }
+  @SubSectionNumbers { None }
+  @SubSubSectionNumbers { None }
+  @AppendixNumbers { None }
+  @SubAppendixNumbers { None }
+  @SubSubAppendixNumbers { None }
+}
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }
+@Doc @Text @Begin
+@CentredDisplay { Bold +6p } @Font cragged @Break { A Test
+@I { Document } }
+@CentredDisplay +3p @Font cragged @Break { Its subtitle }
+@CentredDisplay cragged @Break @I { Ann Author @LLP Bob Writer }
+@CentredDisplay cragged @Break { 5 December 2026 }
+@CentredDisplay @B { Abstract }
+@QuotedDisplay {
+This is the abstract.
+}
+@PP
+Text before any heading.
+@BeginSections
+@Section
+@Title { First }
+@Tag { "first" }
+@Begin
+@PP
+Text of the first.
+@BeginSubSections
+@SubSection
+@Title { Sub one }
+@Tag { "sub-one" }
+@Begin
+@PP
+Text.
+@BeginSubSubSections
+@SubSubSection
+@Title { Subsub }
+@Tag { "subsub" }
+@Begin
+@PP
+Text.
+@DP
+@BI { Fourth level } @PageMark { "fourth-level" }
+@PP
+Text at four.
+@End @SubSubSection
+@EndSubSubSections
+@End @SubSection
+@EndSubSections
+@End @Section
+@Section
+@Title { Second }
+@Tag { "second" }
+@BypassNumber {}
+@Begin
+@PP
+The end.
+@End @Section
+@EndSections
+@End @Text

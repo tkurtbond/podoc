@@ -1,0 +1,7 @@
+---
+documentclass: book
+---
+
+# One
+
+Text.

@@ -30,6 +30,21 @@ MODULE PdLout;
    (decision 81). A note in a heading, and a block's id, are held and
    written at the start of the next paragraph.
 
+   Formats (Phase 31.4, decisions 90 to 92 and 111 to 114). The
+   setting documentclass chooses Lout's doc, report or book, and the
+   writer sets lout-doc, lout-report or lout-book for the template. A
+   report's sections stand alone, with no @BeginSections, and the text
+   before its first heading is lout-leading-text, which the template
+   puts in @Abstract. A book's first depth is @Chapter, which holds four
+   levels of sections, or, by the heading's class, @Preface,
+   @Introduction (two levels each, and one of each in a book) or
+   @Appendix (three); the text before its first heading is its
+   @Introduction, or its @Preface under lout-leading: preface. Under
+   --top-level-division=part, a book's first depth is a part, which
+   Lout does not have: its title and the text after it become the
+   @PartTitle and @PartText of the chapter or appendix that follows,
+   and a part that none follows is a chapter, with a warning.
+
    Tables (Phase 31.2) are @Tbl, which the template's
    @SysInclude { tbl } provides: each row with its own format, so that
    spans can be written as they are, an empty last column so that the
@@ -61,6 +76,13 @@ CONST
   MaxDepth = 8; (* more than the heading levels *)
   MaxCols = 26; (* @Tbl's cells, A to Z *)
 
+  (* the formats, documentclass (decision 90) *)
+  DocF = 0; ReportF = 1; BookF = 2;
+  (* the top-level divisions, --top-level-division *)
+  DivSection = 0; DivChapter = 1; DivPart = 2;
+  (* the kinds of a top division *)
+  KSection = 0; KChapter = 1; KPreface = 2; KIntro = 3; KAppendix = 4;
+
 TYPE
   Rope = Ropes.Rope;
   Name = ARRAY 24 OF CHAR;
@@ -77,6 +99,9 @@ VAR
   (* options *)
   preserve: BOOLEAN;
   width: LONGINT; (* the width lines are wrapped at, 0 for none *)
+  wantToc: BOOLEAN; (* --toc *)
+  numberSections: BOOLEAN; (* -N *)
+  topDivision: Name; (* --top-level-division *)
 
   (* the writer's state *)
   afterWord: BOOLEAN; (* whether what was written last ends in a word *)
@@ -92,6 +117,22 @@ VAR
   codeColumn, codeGap: LONGINT; (* code-column and code-gap, in
     thousandths of the font's size, f *)
   ldq, rdq, lsq, rsq: ARRAY 4 OF CHAR; (* curly quotes in UTF-8 *)
+  format: INTEGER; (* DocF, ReportF or BookF *)
+  division: INTEGER; (* what a heading at the first depth is: DivSection,
+    DivChapter or DivPart *)
+  top: INTEGER; (* the kind of the current top division *)
+  base: INTEGER; (* 1 in a part, which takes the first depth; else 0 *)
+  numbered: BOOLEAN; (* whether headings are numbered *)
+  started: BOOLEAN; (* whether a heading has come *)
+  leadOpen: BOOLEAN; (* whether a book's leading text is open *)
+  leadPreface: BOOLEAN; (* lout-leading: preface *)
+  partPending: BOOLEAN; (* whether a part waits for its chapter *)
+  partTitle, partText: L.Doc; (* the pending part's *)
+  partName: ARRAY 128 OF CHAR; (* its title, as text, for warnings *)
+  partUnnumbered: BOOLEAN; (* whether it is of the class unnumbered *)
+  partNum, partCount: LONGINT; (* its number, 0 for none; parts numbered *)
+  hasPreface, hasIntro: BOOLEAN; (* whether a book's one preface, or its
+    one introduction, has come *)
 
 (* Ropes *)
 
@@ -1008,62 +1049,234 @@ END Blocks;
 
 (* Sections *)
 
-(* The names of the sections at the depth n: the list's begin, the
-   section's, and the list's end *)
-PROCEDURE SectionNames(n: INTEGER; VAR begin, section, end: ARRAY OF CHAR);
+(* The highest depth, from 1, of a section in the current top division,
+   the kind top: a doc's or a report's sections have three, a chapter
+   four, an appendix three, a preface or an introduction two *)
+PROCEDURE MaxLevel(): INTEGER;
 BEGIN
-  CASE n OF
-    1: COPY("@BeginSections", begin); COPY("@Section", section); COPY("@EndSections", end)
-  | 2: COPY("@BeginSubSections", begin); COPY("@SubSection", section); COPY("@EndSubSections", end)
-  | 3: COPY("@BeginSubSubSections", begin); COPY("@SubSubSection", section); COPY("@EndSubSubSections", end)
+  CASE top OF
+    KChapter: RETURN 4
+  | KPreface, KIntro: RETURN 2
+  ELSE RETURN 3
+  END
+END MaxLevel;
+
+(* The names of the sections at the depth n, from 1, in the current top
+   division: the list's begin, the section's, and the list's end; begin
+   and end are "" for a division that stands alone, as a report's
+   sections and a book's chapters do *)
+PROCEDURE SectionNames(n: INTEGER; VAR begin, section, end: ARRAY OF CHAR);
+  VAR m: INTEGER;
+BEGIN
+  begin[0] := 0X; end[0] := 0X;
+  IF n = 1 THEN
+    CASE top OF
+      KSection:
+      COPY("@Section", section);
+      IF format = DocF THEN COPY("@BeginSections", begin); COPY("@EndSections", end) END
+    | KChapter: COPY("@Chapter", section)
+    | KPreface: COPY("@Preface", section)
+    | KIntro: COPY("@Introduction", section)
+    | KAppendix: COPY("@Appendix", section)
+    END
+  ELSE
+    m := n; IF top = KChapter THEN m := n - 1 END;
+    CASE top OF
+      KSection, KChapter:
+      CASE m OF
+        1: COPY("@BeginSections", begin); COPY("@Section", section); COPY("@EndSections", end)
+      | 2: COPY("@BeginSubSections", begin); COPY("@SubSection", section); COPY("@EndSubSections", end)
+      | 3: COPY("@BeginSubSubSections", begin); COPY("@SubSubSection", section); COPY("@EndSubSubSections", end)
+      END
+    | KPreface: COPY("@BeginSubPrefaces", begin); COPY("@SubPreface", section); COPY("@EndSubPrefaces", end)
+    | KIntro: COPY("@BeginSubIntroductions", begin); COPY("@SubIntroduction", section); COPY("@EndSubIntroductions", end)
+    | KAppendix:
+      IF m = 2 THEN COPY("@BeginSubAppendices", begin); COPY("@SubAppendix", section); COPY("@EndSubAppendices", end)
+      ELSE COPY("@BeginSubSubAppendices", begin); COPY("@SubSubAppendix", section); COPY("@EndSubSubAppendices", end)
+      END
+    END
   END
 END SectionNames;
 
-(* Closes the innermost open section, and the list of sections inside
-   it, if one is open *)
-PROCEDURE CloseSection(): L.Doc;
-  VAR d: L.Doc; begin, section, end: Name;
+(* The number n, from 1, in upper case Roman numerals, appended to r *)
+PROCEDURE Roman(r: Rope; n: LONGINT): Rope;
+  VAR k: INTEGER; v: ARRAY 13 OF LONGINT; s: ARRAY 13, 3 OF CHAR;
+BEGIN
+  v[0] := 1000; s[0] := "M"; v[1] := 900; s[1] := "CM"; v[2] := 500; s[2] := "D";
+  v[3] := 400; s[3] := "CD"; v[4] := 100; s[4] := "C"; v[5] := 90; s[5] := "XC";
+  v[6] := 50; s[6] := "L"; v[7] := 40; s[7] := "XL"; v[8] := 10; s[8] := "X";
+  v[9] := 9; s[9] := "IX"; v[10] := 5; s[10] := "V"; v[11] := 4; s[11] := "IV";
+  v[12] := 1; s[12] := "I";
+  FOR k := 0 TO 12 DO
+    WHILE n >= v[k] DO r := CatS(r, s[k]); n := n - v[k] END
+  END;
+  RETURN r
+END Roman;
+
+(* The pending part's options, on the chapter or appendix that follows
+   it (decision 92) *)
+PROCEDURE PartOptions(): L.Doc;
+  VAR d: L.Doc;
 BEGIN
   d := NIL;
-  IF (depth < 3) & listOpen[depth + 1] THEN
-    SectionNames(depth + 1, begin, section, end);
-    d := Lit(end); listOpen[depth + 1] := FALSE
+  IF partNum > 0 THEN
+    d := L.Cat3(Lit("@PartNumber { "), L.Literal(Roman(R(""), partNum)), Lit(" }"))
   END;
-  IF depth <= 3 THEN
-    SectionNames(depth, begin, section, end);
-    d := Above(d, L.Cat(Lit("@End "), Lit(section)))
+  d := Above(d, L.Cat3(Lit("@PartTitle { "), partTitle, Lit(" }")));
+  IF partText # NIL THEN d := Above3(d, Lit("@PartText {"), partText); d := Above(d, Lit("}")) END;
+  partPending := FALSE; partTitle := NIL; partText := NIL;
+  RETURN d
+END PartOptions;
+
+(* The pending part, which no chapter follows, as a chapter of its own,
+   with a warning *)
+PROCEDURE LonePart(): L.Doc;
+  VAR d: L.Doc; m: ARRAY 256 OF CHAR;
+BEGIN
+  m := "the part "; PdRun.Append(m, partName);
+  PdRun.Append(m, " has no chapter; it is written as a chapter");
+  PdIO.Warn(m);
+  d := Above(Lit("@Chapter"), L.Cat3(Lit("@Title { "), partTitle, Lit(" }")));
+  IF partUnnumbered THEN d := Above(d, Lit("@BypassNumber {}")) END;
+  d := Above3(d, Lit("@Begin"), partText);
+  d := Above3(d, Flush(), Lit("@End @Chapter"));
+  partPending := FALSE; partTitle := NIL; partText := NIL;
+  RETURN d
+END LonePart;
+
+(* Closes the innermost open section, and the list of sections inside
+   it, if one is open; a part has nothing to close, but a part no
+   chapter followed is written as a chapter *)
+PROCEDURE CloseSection(): L.Doc;
+  VAR d: L.Doc; begin, section, end: Name; rel: INTEGER;
+BEGIN
+  d := NIL; rel := depth - base;
+  IF rel = 0 THEN
+    IF partPending THEN d := LonePart() END
+  ELSE
+    IF (rel < MaxLevel()) & listOpen[depth + 1] THEN
+      SectionNames(rel + 1, begin, section, end);
+      d := Lit(end); listOpen[depth + 1] := FALSE
+    END;
+    IF rel <= MaxLevel() THEN
+      SectionNames(rel, begin, section, end);
+      d := Above(d, L.Cat(Lit("@End "), Lit(section)))
+    END
   END;
   DEC(depth);
   RETURN d
 END CloseSection;
 
+(* The end of a book's leading text, its @Introduction or @Preface, if
+   it is open *)
+PROCEDURE EndLeading(): L.Doc;
+BEGIN
+  IF ~leadOpen THEN RETURN NIL END;
+  leadOpen := FALSE;
+  IF leadPreface THEN RETURN Above(Flush(), Lit("@End @Preface")) END;
+  RETURN Above(Flush(), Lit("@End @Introduction"))
+END EndLeading;
+
+(* The division of a book a heading of the attributes a begins, by its
+   class (decision 92) *)
+PROCEDURE ClassKind(a: A.Attr): INTEGER;
+BEGIN
+  IF A.HasClass(a, "preface") THEN RETURN KPreface
+  ELSIF A.HasClass(a, "introduction") THEN RETURN KIntro
+  ELSIF A.HasClass(a, "appendix") THEN RETURN KAppendix
+  END;
+  RETURN KChapter
+END ClassKind;
+
+(* The kind of a book's division the heading h begins, by its class: a
+   book has one preface and one introduction, so another is warned about
+   and is a chapter *)
+PROCEDURE BookKind(h: A.HeaderBlk): INTEGER;
+  VAR k: INTEGER; r: Rope; m: ARRAY 256 OF CHAR; t: ARRAY 128 OF CHAR;
+BEGIN
+  k := ClassKind(h.attr);
+  IF (k = KPreface) & hasPreface OR (k = KIntro) & hasIntro THEN
+    r := Sh.Stringify(h.inlines);
+    IF r = NIL THEN t := "" ELSE Ropes.ToString(r, t) END;
+    IF k = KPreface THEN m := "a book has one preface; " ELSE m := "a book has one introduction; " END;
+    PdRun.Append(m, t); PdRun.Append(m, " is written as a chapter");
+    PdIO.Warn(m);
+    k := KChapter
+  END;
+  IF k = KPreface THEN hasPreface := TRUE ELSIF k = KIntro THEN hasIntro := TRUE END;
+  RETURN k
+END BookKind;
+
+(* The inlines i as a section's title *)
+PROCEDURE Title(i: A.Inline): L.Doc;
+  VAR d: L.Doc;
+BEGIN
+  inTitle := TRUE; afterWord := FALSE;
+  d := Inlines(i);
+  inTitle := FALSE; afterWord := FALSE;
+  RETURN d
+END Title;
+
+(* A book's part, from the heading h: held until its first chapter,
+   with the blocks that follow it as its text *)
+PROCEDURE StartPart(h: A.HeaderBlk);
+  VAR r: Rope;
+BEGIN
+  partPending := TRUE; partTitle := Title(h.inlines); partText := NIL;
+  partUnnumbered := A.HasClass(h.attr, "unnumbered");
+  r := Sh.Stringify(h.inlines);
+  IF r = NIL THEN partName := "" ELSE Ropes.ToString(r, partName) END;
+  IF numbered & ~partUnnumbered THEN INC(partCount); partNum := partCount ELSE partNum := 0 END;
+  HoldId(AttrId(h.attr));
+  first := TRUE
+END StartPart;
+
 (* A heading at the top level: the sections it ends closed, and a
-   section opened at its depth; deeper than the third, a display
-   heading *)
+   section opened at its depth; deeper than the division allows, a
+   display heading. In a book, a heading at the first depth is a
+   chapter, a preface, an introduction or an appendix, by its class, or
+   a part, under --top-level-division=part. *)
 PROCEDURE Heading(h: A.HeaderBlk): L.Doc;
-  VAR d, title: L.Doc; begin, section, end: Name; id: Rope;
+  VAR d: L.Doc; begin, section, end: Name; id: Rope; rel: INTEGER;
 BEGIN
   d := NIL;
+  IF ~started THEN started := TRUE; d := EndLeading() END;
   WHILE (depth > 0) & (levels[depth] >= h.level) DO d := Above(d, CloseSection()) END;
   IF depth < MaxDepth - 1 THEN INC(depth) END;
   levels[depth] := h.level;
   id := AttrId(h.attr);
-  IF depth > 3 THEN RETURN Above(d, DisplayHeading(depth - 3, id, h.inlines)) END;
-  SectionNames(depth, begin, section, end);
-  IF ~listOpen[depth] THEN d := Above(d, Lit(begin)); listOpen[depth] := TRUE END;
-  inTitle := TRUE; afterWord := FALSE;
-  title := Inlines(h.inlines);
-  inTitle := FALSE; afterWord := FALSE;
-  d := Above3(d, Lit(section), L.Cat3(Lit("@Title { "), title, Lit(" }")));
+  IF depth = 1 THEN
+    base := 0; top := KSection;
+    IF format = BookF THEN
+      top := BookKind(h);
+      IF (division = DivPart) & (ClassKind(h.attr) = KChapter) THEN
+        base := 1; StartPart(h);
+        RETURN d
+      END
+    END
+  ELSIF (depth = 2) & (base = 1) THEN
+    top := BookKind(h);
+    IF partPending & ((top = KPreface) OR (top = KIntro)) THEN d := Above(d, LonePart()) END
+  END;
+  rel := depth - base;
+  IF rel > MaxLevel() THEN RETURN Above(d, DisplayHeading(rel - MaxLevel(), id, h.inlines)) END;
+  SectionNames(rel, begin, section, end);
+  IF (begin # "") & ~listOpen[depth] THEN d := Above(d, Lit(begin)); listOpen[depth] := TRUE END;
+  d := Above3(d, Lit(section), L.Cat3(Lit("@Title { "), Title(h.inlines), Lit(" }")));
   IF Len(id) > 0 THEN d := Above(d, L.Cat3(Lit("@Tag { "), Tag(id), Lit(" }"))) END;
-  IF A.HasClass(h.attr, "unnumbered") THEN d := Above(d, Lit("@BypassNumber {}")) END;
+  IF (rel = 1) & partPending THEN d := Above(d, PartOptions()) END;
+  IF A.HasClass(h.attr, "unnumbered") & ~((rel = 1) & ((top = KPreface) OR (top = KIntro))) THEN
+    d := Above(d, Lit("@BypassNumber {}"))
+  END;
   first := FALSE;
   RETURN Above(d, Lit("@Begin"))
 END Heading;
 
 (* A block at the top level: a heading as a section, and a Div with
    headings in it, but not a box or a keep, as its blocks at the top
-   level *)
+   level. Before the first heading, a book's blocks are its leading
+   text, and a report's are left out, as the template's
+   (lout-leading-text). After a part's heading, they are its text. *)
 PROCEDURE TopBlock(b: A.Block): L.Doc;
   VAR a: A.Attr; d: L.Doc;
 BEGIN
@@ -1071,24 +1284,55 @@ BEGIN
   IF b.kind = A.Div THEN
     a := b(A.DivBlk).attr;
     IF ~A.HasClass(a, "box") & ~A.HasClass(a, "keep") & HasHeading(b(A.DivBlk).blocks) THEN
-      HoldId(AttrId(a));
+      IF started OR (format # ReportF) THEN HoldId(AttrId(a)) END;
       d := NIL; b := b(A.DivBlk).blocks;
       WHILE b # NIL DO d := Above(d, TopBlock(b)); b := b.next END;
       RETURN d
     END
   END;
-  RETURN Block(b)
+  d := NIL;
+  IF ~started THEN
+    IF format = ReportF THEN RETURN NIL
+    ELSIF (format = BookF) & ~leadOpen THEN
+      leadOpen := TRUE; first := FALSE;
+      IF leadPreface THEN d := Lit("@Preface"); hasPreface := TRUE
+      ELSE d := Lit("@Introduction"); hasIntro := TRUE
+      END;
+      d := Above(d, Lit("@Begin"))
+    END
+  END;
+  IF partPending THEN partText := Above(partText, Block(b)); RETURN NIL END;
+  RETURN Above(d, Block(b))
 END TopBlock;
 
 (* What is held, and the sections still open, closed, at the end *)
 PROCEDURE CloseAll(): L.Doc;
   VAR d: L.Doc;
 BEGIN
-  d := Flush();
+  IF leadOpen THEN d := EndLeading() ELSE d := Flush() END;
   WHILE depth > 0 DO d := Above(d, CloseSection()) END;
   IF listOpen[1] THEN d := Above(d, Lit("@EndSections")); listOpen[1] := FALSE END;
   RETURN d
 END CloseAll;
+
+(* Adds to d the blocks b, at the top level, before the first heading,
+   a report's leading text; returns whether there is a heading *)
+PROCEDURE Leading(b: A.Block; VAR d: L.Doc): BOOLEAN;
+  VAR a: A.Attr;
+BEGIN
+  WHILE b # NIL DO
+    IF b.kind = A.Header THEN RETURN TRUE END;
+    IF b.kind = A.Div THEN a := b(A.DivBlk).attr ELSE a := NIL END;
+    IF (a # NIL) & ~A.HasClass(a, "box") & ~A.HasClass(a, "keep")
+       & HasHeading(b(A.DivBlk).blocks) THEN
+      HoldId(AttrId(a));
+      IF Leading(b(A.DivBlk).blocks, d) THEN RETURN TRUE END
+    ELSE d := Above(d, Block(b))
+    END;
+    b := b.next
+  END;
+  RETURN FALSE
+END Leading;
 
 (* The writer *)
 
@@ -1098,6 +1342,11 @@ BEGIN
   afterWord := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
   held := NIL;
   depth := 0; figLoc := ""; packages := FALSE; codeColumn := 500; codeGap := 1000;
+  format := DocF; division := DivSection; top := KSection; base := 0;
+  numbered := FALSE; started := FALSE; leadOpen := FALSE; leadPreface := FALSE;
+  partPending := FALSE; partTitle := NIL; partText := NIL; partName := "";
+  partUnnumbered := FALSE; partNum := 0; partCount := 0;
+  hasPreface := FALSE; hasIntro := FALSE;
   FOR k := 0 TO MaxDepth - 1 DO levels[k] := 0; listOpen[k] := FALSE END
 END Reset;
 
@@ -1121,10 +1370,13 @@ BEGIN
 END InlineDoc;
 
 (* Sets the writer's options: whether soft breaks are kept as new lines
-   (--wrap=preserve) *)
-PROCEDURE SetOptions*(preserveBreaks: BOOLEAN);
+   (--wrap=preserve), whether there is a table of contents (--toc),
+   whether headings are numbered (-N), and what a level-1 heading is
+   (--top-level-division: default, section, chapter or part) *)
+PROCEDURE SetOptions*(preserveBreaks, toc, numberedOn: BOOLEAN; div: ARRAY OF CHAR);
 BEGIN
-  preserve := preserveBreaks
+  preserve := preserveBreaks; wantToc := toc; numberSections := numberedOn;
+  COPY(div, topDivision)
 END SetOptions;
 
 (* Sets the width lines are wrapped at (--columns under --wrap=auto),
@@ -1197,14 +1449,193 @@ BEGIN
   codeGap := Measure(doc, "code-gap", 1000)
 END CodeSettings;
 
+(* Whether the value v is true, as a template's conditional reads it *)
+PROCEDURE Truthy(v: T.Value): BOOLEAN;
+BEGIN
+  IF v = NIL THEN RETURN FALSE END;
+  CASE v.kind OF
+    T.BoolV: RETURN v.b
+  | T.SimpleV: RETURN ~L.IsEmpty(v.doc)
+  | T.ListV: RETURN v.items # NIL
+  ELSE RETURN TRUE
+  END
+END Truthy;
+
+(* s in lower case *)
+PROCEDURE Lower(VAR s: ARRAY OF CHAR);
+  VAR k: LONGINT;
+BEGIN
+  k := 0;
+  WHILE (k < LEN(s)) & (s[k] # 0X) DO
+    IF (s[k] >= "A") & (s[k] <= "Z") THEN s[k] := CHR(ORD(s[k]) + 32) END;
+    INC(k)
+  END
+END Lower;
+
+(* Sets format, division, leadPreface and numbered from the document
+   doc's settings documentclass, lout-leading and numbersections, and
+   --top-level-division; a division the format lacks is warned about,
+   and the format's default used (decision 112) *)
+PROCEDURE Divisions(doc: A.Doc);
+  VAR s: ARRAY 64 OF CHAR; m: ARRAY 200 OF CHAR; mv: A.MetaValue;
+BEGIN
+  PdDiagram.Setting(doc, "documentclass", s);
+  IF s = "report" THEN format := ReportF ELSIF s = "book" THEN format := BookF ELSE format := DocF END;
+  IF format = BookF THEN division := DivChapter ELSE division := DivSection END;
+  IF topDivision = "part" THEN
+    IF format = BookF THEN division := DivPart END
+  ELSIF topDivision = "chapter" THEN
+    IF format = BookF THEN division := DivChapter END
+  ELSIF topDivision = "section" THEN
+    IF format # BookF THEN division := DivSection END
+  END;
+  IF (topDivision # "") & (topDivision # "default")
+     & ((format = BookF) = (topDivision = "section")) THEN
+    m := "--top-level-division="; PdRun.Append(m, topDivision);
+    IF format = BookF THEN PdRun.Append(m, ": a book has no top-level sections; chapters are used")
+    ELSIF format = ReportF THEN PdRun.Append(m, ": a report has no chapters or parts; sections are used")
+    ELSE PdRun.Append(m, ": a doc has no chapters or parts; sections are used")
+    END;
+    PdIO.Warn(m)
+  END;
+  PdDiagram.Setting(doc, "lout-leading", s);
+  leadPreface := s = "preface";
+  IF (s # "") & (s # "preface") & (s # "introduction") THEN
+    m := "lout-leading: "; PdRun.Append(m, s);
+    PdRun.Append(m, " is not preface or introduction; introduction is used");
+    PdIO.Warn(m)
+  END;
+  numbered := numberSections OR Truthy(T.Get(C.variables, "numbersections"));
+  mv := A.GetMeta(doc.meta, "numbersections");
+  IF (mv # NIL) & (mv IS A.MetaBoolV) & mv(A.MetaBoolV).b THEN numbered := TRUE END
+END Divisions;
+
+(* Sets out to the name Lout's langdefs gives the language of the BCP 47
+   tag s, or to "" with a warning if Lout has none *)
+PROCEDURE Language(s: ARRAY OF CHAR; VAR out: ARRAY OF CHAR);
+  VAR k, j: INTEGER; p, rest: ARRAY 16 OF CHAR; m: ARRAY 160 OF CHAR;
+BEGIN
+  out[0] := 0X;
+  IF s = "" THEN RETURN END;
+  k := 0;
+  WHILE (k < LEN(p) - 1) & (s[k] # 0X) & (s[k] # "-") & (s[k] # "_") DO p[k] := s[k]; INC(k) END;
+  p[k] := 0X; Lower(p);
+  j := 0;
+  IF (s[k] = "-") OR (s[k] = "_") THEN
+    INC(k);
+    WHILE (j < LEN(rest) - 1) & (s[k] # 0X) & (s[k] # "-") & (s[k] # "_") DO
+      rest[j] := s[k]; INC(j); INC(k)
+    END
+  END;
+  rest[j] := 0X; Lower(rest);
+  IF (p = "nb") OR (p = "nn") THEN p := "no" END;
+  IF (p = "en") & (rest = "gb") THEN COPY("en-GB", out)
+  ELSIF (p = "hr") OR (p = "cs") OR (p = "da") OR (p = "nl") OR (p = "en") OR (p = "eo")
+     OR (p = "fi") OR (p = "fr") OR (p = "de") OR (p = "hu") OR (p = "it") OR (p = "no")
+     OR (p = "pl") OR (p = "pt") OR (p = "ru") OR (p = "sk") OR (p = "sl") OR (p = "es")
+     OR (p = "sv") THEN COPY(p, out)
+  ELSE
+    m := "lang: "; PdRun.Append(m, s);
+    PdRun.Append(m, " is not a language Lout knows; Lout's default is used");
+    PdIO.Warn(m)
+  END
+END Language;
+
+(* Sets out to Lout's @PageType for the papersize s, in any case, or to
+   "" with a warning if Lout has none *)
+PROCEDURE PageType(s: ARRAY OF CHAR; VAR out: ARRAY OF CHAR);
+  CONST N = 23;
+  VAR names: ARRAY N, 12 OF CHAR; low, a: ARRAY 64 OF CHAR; k: INTEGER;
+    m: ARRAY 160 OF CHAR;
+BEGIN
+  out[0] := 0X;
+  IF s = "" THEN RETURN END;
+  names[0] := "Letter"; names[1] := "Tabloid"; names[2] := "Ledger"; names[3] := "Legal";
+  names[4] := "Statement"; names[5] := "Executive"; names[6] := "A0"; names[7] := "A1";
+  names[8] := "A2"; names[9] := "A3"; names[10] := "A4"; names[11] := "A5";
+  names[12] := "ISOB4"; names[13] := "ISOB5"; names[14] := "JISB4"; names[15] := "JISB5";
+  names[16] := "B4"; names[17] := "B5"; names[18] := "Folio"; names[19] := "Quarto";
+  names[20] := "10x14"; names[21] := ""; names[22] := "";
+  COPY(s, low); Lower(low);
+  FOR k := 0 TO N - 1 DO
+    IF names[k] # "" THEN
+      COPY(names[k], a); Lower(a);
+      IF a = low THEN COPY(names[k], out); RETURN END
+    END
+  END;
+  m := "papersize: "; PdRun.Append(m, s);
+  PdRun.Append(m, " is not a page type of Lout's; Lout's default is used");
+  PdIO.Warn(m)
+END PageType;
+
+(* Sets out to the font size s, a number of points, "12pt" or "12p", as
+   Lout's "12p", or to "" with a warning if it is not one *)
+PROCEDURE FontSize(s: ARRAY OF CHAR; VAR out: ARRAY OF CHAR);
+  VAR k: INTEGER; m: ARRAY 160 OF CHAR;
+BEGIN
+  out[0] := 0X;
+  IF s = "" THEN RETURN END;
+  k := 0;
+  WHILE (k < LEN(out) - 2) & (((s[k] >= "0") & (s[k] <= "9")) OR (s[k] = ".")) DO out[k] := s[k]; INC(k) END;
+  IF (k > 0) & ((s[k] = 0X) OR (s[k] = "p") & ((s[k + 1] = 0X) OR (s[k + 1] = "t") & (s[k + 2] = 0X))) THEN
+    out[k] := "p"; out[k + 1] := 0X
+  ELSE
+    out[0] := 0X;
+    m := "fontsize: "; PdRun.Append(m, s);
+    PdRun.Append(m, " is not a size in points; Lout's default is used");
+    PdIO.Warn(m)
+  END
+END FontSize;
+
+(* Sets the template's fields for the Lout setup in ctx, from the
+   document doc *)
+PROCEDURE Fields(doc: A.Doc; ctx: T.Value);
+  VAR s: ARRAY 64 OF CHAR; out: ARRAY 16 OF CHAR;
+BEGIN
+  C.DefField(ctx, "lout-doc", T.NewBool(format = DocF));
+  C.DefField(ctx, "lout-report", T.NewBool(format = ReportF));
+  C.DefField(ctx, "lout-book", T.NewBool(format = BookF));
+  PdDiagram.Setting(doc, "lang", s); Language(s, out);
+  IF out # "" THEN C.DefField(ctx, "lout-lang", T.NewString(out)) END;
+  PdDiagram.Setting(doc, "papersize", s); PageType(s, out);
+  IF out # "" THEN C.DefField(ctx, "lout-pagetype", T.NewString(out)) END;
+  PdDiagram.Setting(doc, "fontsize", s); FontSize(s, out);
+  IF out # "" THEN C.DefField(ctx, "lout-fontsize", T.NewString(out)) END;
+  C.DefField(ctx, "lout-packages", T.NewBool(packages));
+  C.DefField(ctx, "toc", T.NewBool(wantToc));
+  C.DefField(ctx, "numbersections", T.NewBool(numbered))
+END Fields;
+
+(* A report's leading text, the blocks before its first heading, for
+   the template's lout-leading-text: after the abstract, if there is
+   one, with @PP before its first paragraph (decision 91) *)
+PROCEDURE LeadingText(doc: A.Doc): L.Doc;
+  VAR d: L.Doc; found: BOOLEAN;
+BEGIN
+  d := NIL; held := NIL;
+  first := (A.GetMeta(doc.meta, "abstract") = NIL) & ~T.Has(C.variables, "abstract");
+  found := Leading(doc.blocks, d);
+  IF d # NIL THEN d := Above(d, Flush()) END;
+  held := NIL; first := FALSE; afterWord := FALSE;
+  RETURN d
+END LeadingText;
+
 (* Writes the document doc as Lout: its body, or, if tmpl is not NIL,
    the template filled in. The body is written a block at a time,
    unless the template uses it more than once. *)
 PROCEDURE WriteDoc*(doc: A.Doc; tmpl: T.Template);
-  VAR ctx: T.Value; main: L.Doc; b: A.Block; slot: T.Template;
+  VAR ctx: T.Value; main, lead: L.Doc; b: A.Block; slot: T.Template;
 BEGIN
   Reset;
   FigureLocation(doc); CodeSettings(doc); Sh.SetCodeStyle(doc.meta);
+  Divisions(doc);
+  lead := NIL;
+  IF format = ReportF THEN
+    lead := LeadingText(doc);
+    IF (lead # NIL) & (tmpl = NIL) THEN
+      PdIO.Warn("the text before a report's first heading needs a template (-s); it is left out")
+    END
+  END;
   IF tmpl = NIL THEN
     L.Open(width); b := doc.blocks;
     WHILE b # NIL DO L.PutAbove(TopBlock(b)); b := b.next END;
@@ -1213,6 +1644,8 @@ BEGIN
     RETURN
   END;
   ctx := C.Build(doc.meta, BlockDoc, InlineDoc);
+  Fields(doc, ctx);
+  IF lead # NIL THEN C.DefField(ctx, "lout-leading-text", T.NewSimple(lead)) END;
   slot := NIL;
   IF ~T.Has(ctx, "body") THEN slot := T.Slot(tmpl, "body") END;
   IF slot = NIL THEN

@@ -1,0 +1,191 @@
+# Written by podoc's default Lout template, for polout 0.3.0 and later
+# (polout -8). The setup is written here, as Lout's doc, report and
+# book files write it, so that the variables can set its options; the
+# writer sets lout-doc, lout-report or lout-book for the format it
+# writes the body for.
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+$if(lout-book)$
+@SysInclude { bookf }
+$elseif(lout-report)$
+@SysInclude { reportf }
+$else$
+@SysInclude { docf }
+$endif$
+@SysInclude { tbl }
+@SysInclude { eq }
+@Use { @BasicSetup
+$if(lout-lang)$
+  @InitialLanguage { $lout-lang$ }
+$endif$
+$if(lout-fontsize)$
+  @InitialFont { Times Base $lout-fontsize$ }
+$endif$
+}
+@Use { @DocumentSetup
+$if(lout-pagetype)$
+  @PageType { $lout-pagetype$ }
+$endif$
+  @MakeContents { $if(toc)$Yes$else$No$endif$ }
+$if(lout-book)$
+  @PageHeaders { Titles }
+$endif$
+}
+$if(lout-book)$
+@Use { @BookSetup
+$if(numbersections)$
+$else$
+  @ChapterNumbers { None }
+  @SectionNumbers { None }
+  @SubSectionNumbers { None }
+  @SubSubSectionNumbers { None }
+  @SubPrefaceNumbers { None }
+  @SubIntroductionNumbers { None }
+  @AppendixNumbers { None }
+  @SubAppendixNumbers { None }
+  @SubSubAppendixNumbers { None }
+$endif$
+}
+$elseif(lout-report)$
+@Use { @ReportSetup
+$if(lout-coversheet)$
+$else$
+  @CoverSheet { No }
+$endif$
+$if(numbersections)$
+$else$
+  @SectionNumbers { None }
+  @SubSectionNumbers { None }
+  @SubSubSectionNumbers { None }
+  @AppendixNumbers { None }
+  @SubAppendixNumbers { None }
+  @SubSubAppendixNumbers { None }
+$endif$
+}
+$else$
+@Use { @OrdinarySetup
+$if(numbersections)$
+$else$
+  @SectionNumbers { None }
+  @SubSectionNumbers { None }
+  @SubSubSectionNumbers { None }
+  @AppendixNumbers { None }
+  @SubAppendixNumbers { None }
+  @SubSubAppendixNumbers { None }
+$endif$
+}
+$endif$
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }
+$if(lout-packages)$
+# Lout's program packages, for lout-code: packages; polout runs
+# without -S to use them
+@SysInclude { cprint }
+@SysInclude { python }
+@SysInclude { perl }
+@SysInclude { java }
+@SysInclude { javascript }
+@SysInclude { haskell }
+@SysInclude { ruby }
+@SysInclude { tcl }
+@SysInclude { eiffel }
+@SysInclude { blue }
+@SysInclude { rsl }
+@SysInclude { ada }
+@SysInclude { oberon }
+$endif$
+$for(header-includes)$
+$header-includes$
+$endfor$
+$if(lout-book)$
+@Book
+$if(title)$
+  @Title { $title$$if(subtitle)$ @LLP $subtitle$$endif$ }
+$endif$
+$if(author)$
+  @Author { $for(author)$$author$$sep$ @LLP $endfor$ }
+$endif$
+$if(edition)$
+  @Edition { $edition$$if(date)$ @LLP $date$$endif$ }
+$elseif(date)$
+  @Edition { $date$ }
+$endif$
+$if(publisher)$
+  @Publisher { $publisher$ }
+$endif$
+//
+$for(include-before)$
+$include-before$
+$endfor$
+$body$
+$for(include-after)$
+$include-after$
+$endfor$
+$elseif(lout-report)$
+@Report
+$if(title)$
+  @Title { $title$$if(subtitle)$ @LLP $subtitle$$endif$ }
+$endif$
+$if(author)$
+  @Author { $for(author)$$author$$sep$ @LLP $endfor$ }
+$endif$
+$if(institute)$
+  @Institution { $for(institute)$$institute$$sep$ @LLP $endfor$ }
+$endif$
+$if(date)$
+  @DateLine { $date$ }
+$endif$
+$if(abstract)$
+  @Abstract {
+$abstract$
+$if(lout-leading-text)$
+$lout-leading-text$
+$endif$
+}
+$elseif(lout-leading-text)$
+  @AbstractTitle {}
+  @Abstract {
+$lout-leading-text$
+}
+$endif$
+//
+$for(include-before)$
+$include-before$
+$endfor$
+$body$
+$for(include-after)$
+$include-after$
+$endfor$
+$else$
+@Doc @Text @Begin
+$if(title)$
+@CentredDisplay { Bold +6p } @Font cragged @Break { $title$ }
+$endif$
+$if(subtitle)$
+@CentredDisplay +3p @Font cragged @Break { $subtitle$ }
+$endif$
+$if(author)$
+@CentredDisplay cragged @Break @I { $for(author)$$author$$sep$ @LLP $endfor$ }
+$endif$
+$if(date)$
+@CentredDisplay cragged @Break { $date$ }
+$endif$
+$if(abstract)$
+@CentredDisplay @B { Abstract }
+@QuotedDisplay {
+$abstract$
+}
+$endif$
+$if(toc)$
+@ContentsGoesHere
+$endif$
+$for(include-before)$
+$include-before$
+$endfor$
+$body$
+$for(include-after)$
+$include-after$
+$endfor$
+@End @Text
+$endif$

@@ -255,7 +255,7 @@ BEGIN
     IF O.wrap = "auto" THEN PdMom.SetWidth(O.columns) ELSE PdMom.SetWidth(0) END;
     PdMom.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "lout" THEN
-    PdLout.SetOptions(O.wrap = "preserve");
+    PdLout.SetOptions(O.wrap = "preserve", O.toc, O.numberSections, O.topLevelDivision);
     IF O.wrap = "auto" THEN PdLout.SetWidth(O.columns) ELSE PdLout.SetWidth(0) END;
     PdLout.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "context" THEN

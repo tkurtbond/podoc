@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # mktemplates: writes src/PdDefaults.Mod, pandoc's default templates
-# and their partials, and podoc's default.mom, from the files in
+# and their partials, and podoc's default.mom and default.lout, from the files in
 # data/templates.
 #   tools/mktemplates > src/PdDefaults.Mod
 import os, sys
@@ -8,7 +8,7 @@ import os, sys
 here = os.path.dirname(os.path.abspath(sys.argv[0]))
 tdir = os.path.join(here, '..', 'data', 'templates')
 names = ['default.html5', 'styles.html', 'styles.citations.html',
-         'default.ms', 'default.mom', 'default.context', 'default.markdown',
+         'default.ms', 'default.mom', 'default.lout', 'default.context', 'default.markdown',
          'default.plain']
 
 def pieces(data):
@@ -33,7 +33,7 @@ def pieces(data):
 w = sys.stdout.write
 w('''MODULE PdDefaults;
 (* PdDefaults: pandoc 3.14's default templates and their partials,
-   and podoc's own default.mom, from data/templates. Written by
+   and podoc's own default.mom and default.lout, from data/templates. Written by
    tools/mktemplates; do not edit. *)
 
 IMPORT PdIO;

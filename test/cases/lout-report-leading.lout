@@ -1,0 +1,34 @@
+# Written by podoc's default Lout template, for polout 0.3.0 and later
+# (polout -8). The setup is written here, as Lout's doc, report and
+# book files write it, so that the variables can set its options; the
+# writer sets lout-doc, lout-report or lout-book for the format it
+# writes the body for.
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+@SysInclude { reportf }
+@SysInclude { tbl }
+@SysInclude { eq }
+@Use { @BasicSetup
+}
+@Use { @DocumentSetup
+  @MakeContents { No }
+}
+@Use { @ReportSetup
+}
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }
+@Report
+  @Title { A Report Without an Abstract }
+  @AbstractTitle {}
+  @Abstract {
+Leading text, which is the abstract.
+}
+//
+@Section
+@Title { First }
+@Tag { "first" }
+@Begin
+@PP
+Text.
+@End @Section

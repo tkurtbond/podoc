@@ -1,0 +1,18 @@
+# A user's template
+@SysInclude { doc }
+@Doc @Text @Begin
+# a doc
+# language de
+# page type Letter
+# numbered
+@Display @Heading { With a User’s Template }
+@BeginSections
+@Section
+@Title { One }
+@Tag { "one" }
+@Begin
+@PP
+Text.
+@End @Section
+@EndSections
+@End @Text

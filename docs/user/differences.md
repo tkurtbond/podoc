@@ -432,8 +432,40 @@ for groff 1.23 and later.
 
 pandoc has no Lout writer; `-t lout` (or `-o x.lout`) is podoc's own,
 for Lout 3.40 and polout. Its output needs `@SysInclude { tbl }` and
-`@SysInclude { eq }` for tables and equations (the template has them
-from Phase 31.4).
+`@SysInclude { eq }` for tables and equations, which the default
+template, `data/templates/default.lout`, podoc's own, includes.
+
+- `documentclass` (a variable or metadata) chooses Lout's format:
+  `report` or `book`, and otherwise a doc (decision 90). The template
+  writes the format's setup itself, with no `mydefs` (decision 80),
+  so that `lang` (Lout's name for the BCP 47 tag's language, `en-GB`
+  kept), `papersize` (Lout's `@PageType`, in any case), `fontsize`
+  (`11pt`), `toc` and `numbersections` can set it; a value Lout has no
+  name for is warned about and left to Lout's default. Headings are
+  numbered only with `-N` or `numbersections`, as pandoc numbers them
+  (decision 111).
+- A report has `@Title`, `@Author`, `@Institution` (from `institute`),
+  `@DateLine` and `@Abstract`, and no cover sheet unless
+  `lout-coversheet` is set (decision 114). The text before its first
+  heading goes in the abstract, after the `abstract`, or as an
+  untitled abstract; without `-s` it is left out, with a warning
+  (decisions 91 and 113).
+- A book has `@Title` (with `subtitle`), `@Author`, `@Edition` (from
+  `edition` and `date`) and `@Publisher` (from `publisher`). A
+  level-1 heading is a chapter, which holds four levels of sections,
+  or with the class `preface`, `introduction` or `appendix`, Lout's
+  `@Preface`, `@Introduction` (two levels each) or `@Appendix` (three)
+  (decision 92). Lout takes one preface and one introduction in a
+  book: another is written as a chapter, with a warning. The text
+  before the first heading is the introduction, or the preface with
+  `lout-leading: preface` (decision 91).
+- `--top-level-division=part` makes a book's level-1 headings parts,
+  which Lout does not have: a part's title and the text after it go
+  on the chapter or appendix that follows (`@PartTitle`, `@PartText`,
+  and `@PartNumber`, in Roman numerals, under `-N`). A part that no
+  chapter follows is written as a chapter, with a warning. `chapter`
+  and `part` for a doc or a report, and `section` for a book, are
+  warned about, and the format's own used (decision 112).
 
 - Tables are `@Tbl`: each row with its own format, spans as `@Tbl`
   writes them, the head in bold with a rule below it, and the caption

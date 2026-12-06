@@ -1,6 +1,6 @@
 MODULE PdDefaults;
 (* PdDefaults: pandoc 3.14's default templates and their partials,
-   and podoc's own default.mom, from data/templates. Written by
+   and podoc's own default.mom and default.lout, from data/templates. Written by
    tools/mktemplates; do not edit. *)
 
 IMPORT PdIO;
@@ -411,6 +411,108 @@ END T4;
 
 PROCEDURE T5;
 BEGIN
+  S("# Written by podoc's default Lout template, for polout 0.3.0"); S(" and later"); C(0AX); S("# (polout -8). The setup is written here, as Lout's doc, rep");
+  S("ort and"); C(0AX); S("# book files write it, so that the variables can set its opt"); S("ions; the");
+  C(0AX); S("# writer sets lout-doc, lout-report or lout-book for the for"); S("mat it"); C(0AX);
+  S("# writes the body for."); C(0AX); S("@SysInclude { langdefs }"); C(0AX);
+  S("@SysInclude { bsf }"); C(0AX); S("@SysInclude { dsf }"); C(0AX);
+  S("$if(lout-book)$"); C(0AX); S("@SysInclude { bookf }"); C(0AX);
+  S("$elseif(lout-report)$"); C(0AX); S("@SysInclude { reportf }"); C(0AX);
+  S("$else$"); C(0AX); S("@SysInclude { docf }"); C(0AX);
+  S("$endif$"); C(0AX); S("@SysInclude { tbl }"); C(0AX);
+  S("@SysInclude { eq }"); C(0AX); S("@Use { @BasicSetup"); C(0AX);
+  S("$if(lout-lang)$"); C(0AX); S("  @InitialLanguage { $lout-lang$ }"); C(0AX);
+  S("$endif$"); C(0AX); S("$if(lout-fontsize)$"); C(0AX);
+  S("  @InitialFont { Times Base $lout-fontsize$ }"); C(0AX); S("$endif$"); C(0AX);
+  S("}"); C(0AX); S("@Use { @DocumentSetup"); C(0AX);
+  S("$if(lout-pagetype)$"); C(0AX); S("  @PageType { $lout-pagetype$ }"); C(0AX);
+  S("$endif$"); C(0AX); S("  @MakeContents { $if(toc)$Yes$else$No$endif$ }"); C(0AX);
+  S("$if(lout-book)$"); C(0AX); S("  @PageHeaders { Titles }"); C(0AX);
+  S("$endif$"); C(0AX); S("}"); C(0AX);
+  S("$if(lout-book)$"); C(0AX); S("@Use { @BookSetup"); C(0AX);
+  S("$if(numbersections)$"); C(0AX); S("$else$"); C(0AX);
+  S("  @ChapterNumbers { None }"); C(0AX); S("  @SectionNumbers { None }"); C(0AX);
+  S("  @SubSectionNumbers { None }"); C(0AX); S("  @SubSubSectionNumbers { None }"); C(0AX);
+  S("  @SubPrefaceNumbers { None }"); C(0AX); S("  @SubIntroductionNumbers { None }"); C(0AX);
+  S("  @AppendixNumbers { None }"); C(0AX); S("  @SubAppendixNumbers { None }"); C(0AX);
+  S("  @SubSubAppendixNumbers { None }"); C(0AX); S("$endif$"); C(0AX);
+  S("}"); C(0AX); S("$elseif(lout-report)$"); C(0AX);
+  S("@Use { @ReportSetup"); C(0AX); S("$if(lout-coversheet)$"); C(0AX);
+  S("$else$"); C(0AX); S("  @CoverSheet { No }"); C(0AX);
+  S("$endif$"); C(0AX); S("$if(numbersections)$"); C(0AX);
+  S("$else$"); C(0AX); S("  @SectionNumbers { None }"); C(0AX);
+  S("  @SubSectionNumbers { None }"); C(0AX); S("  @SubSubSectionNumbers { None }"); C(0AX);
+  S("  @AppendixNumbers { None }"); C(0AX); S("  @SubAppendixNumbers { None }"); C(0AX);
+  S("  @SubSubAppendixNumbers { None }"); C(0AX); S("$endif$"); C(0AX);
+  S("}"); C(0AX); S("$else$"); C(0AX);
+  S("@Use { @OrdinarySetup"); C(0AX); S("$if(numbersections)$"); C(0AX);
+  S("$else$"); C(0AX); S("  @SectionNumbers { None }"); C(0AX);
+  S("  @SubSectionNumbers { None }"); C(0AX); S("  @SubSubSectionNumbers { None }"); C(0AX);
+  S("  @AppendixNumbers { None }"); C(0AX); S("  @SubAppendixNumbers { None }"); C(0AX);
+  S("  @SubSubAppendixNumbers { None }"); C(0AX); S("$endif$"); C(0AX);
+  S("}"); C(0AX); S("$endif$"); C(0AX);
+  S("@SysDatabase @FontDef { fontdefs }"); C(0AX); S("@SysDatabase @RefStyle { refstyle }"); C(0AX);
+  S("$if(lout-packages)$"); C(0AX); S("# Lout's program packages, for lout-code: packages; polout r"); S("uns");
+  C(0AX); S("# without -S to use them"); C(0AX); S("@SysInclude { cprint }");
+  C(0AX); S("@SysInclude { python }"); C(0AX); S("@SysInclude { perl }");
+  C(0AX); S("@SysInclude { java }"); C(0AX); S("@SysInclude { javascript }");
+  C(0AX); S("@SysInclude { haskell }"); C(0AX); S("@SysInclude { ruby }");
+  C(0AX); S("@SysInclude { tcl }"); C(0AX); S("@SysInclude { eiffel }");
+  C(0AX); S("@SysInclude { blue }"); C(0AX); S("@SysInclude { rsl }");
+  C(0AX); S("@SysInclude { ada }"); C(0AX); S("@SysInclude { oberon }");
+  C(0AX); S("$endif$"); C(0AX); S("$for(header-includes)$");
+  C(0AX); S("$header-includes$"); C(0AX); S("$endfor$");
+  C(0AX); S("$if(lout-book)$"); C(0AX); S("@Book");
+  C(0AX); S("$if(title)$"); C(0AX); S("  @Title { $title$$if(subtitle)$ @LLP $subtitle$$endif$ }");
+  C(0AX); S("$endif$"); C(0AX); S("$if(author)$");
+  C(0AX); S("  @Author { $for(author)$$author$$sep$ @LLP $endfor$ }"); C(0AX); S("$endif$");
+  C(0AX); S("$if(edition)$"); C(0AX); S("  @Edition { $edition$$if(date)$ @LLP $date$$endif$ }");
+  C(0AX); S("$elseif(date)$"); C(0AX); S("  @Edition { $date$ }");
+  C(0AX); S("$endif$"); C(0AX); S("$if(publisher)$");
+  C(0AX); S("  @Publisher { $publisher$ }"); C(0AX); S("$endif$");
+  C(0AX); S("//"); C(0AX); S("$for(include-before)$");
+  C(0AX); S("$include-before$"); C(0AX); S("$endfor$");
+  C(0AX); S("$body$"); C(0AX); S("$for(include-after)$");
+  C(0AX); S("$include-after$"); C(0AX); S("$endfor$");
+  C(0AX); S("$elseif(lout-report)$"); C(0AX); S("@Report");
+  C(0AX); S("$if(title)$"); C(0AX); S("  @Title { $title$$if(subtitle)$ @LLP $subtitle$$endif$ }");
+  C(0AX); S("$endif$"); C(0AX); S("$if(author)$");
+  C(0AX); S("  @Author { $for(author)$$author$$sep$ @LLP $endfor$ }"); C(0AX); S("$endif$");
+  C(0AX); S("$if(institute)$"); C(0AX); S("  @Institution { $for(institute)$$institute$$sep$ @LLP $endf");
+  S("or$ }"); C(0AX); S("$endif$"); C(0AX);
+  S("$if(date)$"); C(0AX); S("  @DateLine { $date$ }"); C(0AX);
+  S("$endif$"); C(0AX); S("$if(abstract)$"); C(0AX);
+  S("  @Abstract {"); C(0AX); S("$abstract$"); C(0AX);
+  S("$if(lout-leading-text)$"); C(0AX); S("$lout-leading-text$"); C(0AX);
+  S("$endif$"); C(0AX); S("}"); C(0AX);
+  S("$elseif(lout-leading-text)$"); C(0AX); S("  @AbstractTitle {}"); C(0AX);
+  S("  @Abstract {"); C(0AX); S("$lout-leading-text$"); C(0AX);
+  S("}"); C(0AX); S("$endif$"); C(0AX);
+  S("//"); C(0AX); S("$for(include-before)$"); C(0AX);
+  S("$include-before$"); C(0AX); S("$endfor$"); C(0AX);
+  S("$body$"); C(0AX); S("$for(include-after)$"); C(0AX);
+  S("$include-after$"); C(0AX); S("$endfor$"); C(0AX);
+  S("$else$"); C(0AX); S("@Doc @Text @Begin"); C(0AX);
+  S("$if(title)$"); C(0AX); S("@CentredDisplay { Bold +6p } @Font cragged @Break { $title$ "); S("}");
+  C(0AX); S("$endif$"); C(0AX); S("$if(subtitle)$");
+  C(0AX); S("@CentredDisplay +3p @Font cragged @Break { $subtitle$ }"); C(0AX); S("$endif$");
+  C(0AX); S("$if(author)$"); C(0AX); S("@CentredDisplay cragged @Break @I { $for(author)$$author$$se");
+  S("p$ @LLP $endfor$ }"); C(0AX); S("$endif$"); C(0AX);
+  S("$if(date)$"); C(0AX); S("@CentredDisplay cragged @Break { $date$ }"); C(0AX);
+  S("$endif$"); C(0AX); S("$if(abstract)$"); C(0AX);
+  S("@CentredDisplay @B { Abstract }"); C(0AX); S("@QuotedDisplay {"); C(0AX);
+  S("$abstract$"); C(0AX); S("}"); C(0AX);
+  S("$endif$"); C(0AX); S("$if(toc)$"); C(0AX);
+  S("@ContentsGoesHere"); C(0AX); S("$endif$"); C(0AX);
+  S("$for(include-before)$"); C(0AX); S("$include-before$"); C(0AX);
+  S("$endfor$"); C(0AX); S("$body$"); C(0AX);
+  S("$for(include-after)$"); C(0AX); S("$include-after$"); C(0AX);
+  S("$endfor$"); C(0AX); S("@End @Text"); C(0AX);
+  S("$endif$"); C(0AX)
+END T5;
+
+PROCEDURE T6;
+BEGIN
   S("$if(tagging)$"); C(0AX); S("\setupbackend[format=pdf/ua-2]"); C(0AX);
   S("\enabledirectives[backend.usetags=mkiv]"); C(0AX); S("\setuptagging[state=start]"); C(0AX);
   S("$endif$"); C(0AX); S("$if(context-lang)$"); C(0AX);
@@ -522,20 +624,6 @@ BEGIN
   S("$body$"); C(0AX); C(0AX); S("$for(include-after)$");
   C(0AX); S("$include-after$"); C(0AX); S("$endfor$");
   C(0AX); S("\stoptext"); C(0AX)
-END T5;
-
-PROCEDURE T6;
-BEGIN
-  S("$if(titleblock)$"); C(0AX); S("$titleblock$"); C(0AX);
-  C(0AX); S("$endif$"); C(0AX); S("$for(header-includes)$");
-  C(0AX); S("$header-includes$"); C(0AX); C(0AX);
-  S("$endfor$"); C(0AX); S("$for(include-before)$"); C(0AX);
-  S("$include-before$"); C(0AX); C(0AX); S("$endfor$");
-  C(0AX); S("$if(toc)$"); C(0AX); S("$table-of-contents$");
-  C(0AX); C(0AX); S("$endif$"); C(0AX);
-  S("$body$"); C(0AX); S("$for(include-after)$"); C(0AX);
-  C(0AX); S("$include-after$"); C(0AX); S("$endfor$");
-  C(0AX)
 END T6;
 
 PROCEDURE T7;
@@ -552,6 +640,20 @@ BEGIN
   C(0AX)
 END T7;
 
+PROCEDURE T8;
+BEGIN
+  S("$if(titleblock)$"); C(0AX); S("$titleblock$"); C(0AX);
+  C(0AX); S("$endif$"); C(0AX); S("$for(header-includes)$");
+  C(0AX); S("$header-includes$"); C(0AX); C(0AX);
+  S("$endfor$"); C(0AX); S("$for(include-before)$"); C(0AX);
+  S("$include-before$"); C(0AX); C(0AX); S("$endfor$");
+  C(0AX); S("$if(toc)$"); C(0AX); S("$table-of-contents$");
+  C(0AX); C(0AX); S("$endif$"); C(0AX);
+  S("$body$"); C(0AX); S("$for(include-after)$"); C(0AX);
+  C(0AX); S("$include-after$"); C(0AX); S("$endfor$");
+  C(0AX)
+END T8;
+
 (* Whether there is a default template or partial called name
    ("default.html5", "styles.html", ...); if there is, it is
    text[0 .. len-1] *)
@@ -563,9 +665,10 @@ BEGIN
   ELSIF name = "styles.citations.html" THEN T2
   ELSIF name = "default.ms" THEN T3
   ELSIF name = "default.mom" THEN T4
-  ELSIF name = "default.context" THEN T5
-  ELSIF name = "default.markdown" THEN T6
-  ELSIF name = "default.plain" THEN T7
+  ELSIF name = "default.lout" THEN T5
+  ELSIF name = "default.context" THEN T6
+  ELSIF name = "default.markdown" THEN T7
+  ELSIF name = "default.plain" THEN T8
   ELSE RETURN FALSE
   END;
   text := t; len := n; t := NIL;

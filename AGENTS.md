@@ -112,7 +112,8 @@ Phase 31, a Lout writer and PDF through polout (decisions 78 to
 inlines, `PdLout`, `-t lout`) and 31.2 (tables, images, figures and
 `eq` blocks; images converted to PNG by `PdImages`) and 31.3 (code:
 podoc's highlighting, aligned as `fixed`, and `lout-code: packages`)
-are done. Phase 32, `@Eq` blocks as images for the other formats
+and 31.4 (`default.lout`, `documentclass` doc, report or book,
+`--top-level-division`, parts, leading text) are done. Phase 32, `@Eq` blocks as images for the other formats
 (`-F polout-eq`, decisions 94 to 97), is planned and not started.
 `--pdf-engine=polout` (31.5) is always `-8`; polout 0.3.0 or later,
 `~/.local/bin`. Read

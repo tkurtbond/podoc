@@ -1,0 +1,76 @@
+# Written by podoc's default Lout template, for polout 0.3.0 and later
+# (polout -8). The setup is written here, as Lout's doc, report and
+# book files write it, so that the variables can set its options; the
+# writer sets lout-doc, lout-report or lout-book for the format it
+# writes the body for.
+@SysInclude { langdefs }
+@SysInclude { bsf }
+@SysInclude { dsf }
+@SysInclude { bookf }
+@SysInclude { tbl }
+@SysInclude { eq }
+@Use { @BasicSetup
+}
+@Use { @DocumentSetup
+  @MakeContents { No }
+  @PageHeaders { Titles }
+}
+@Use { @BookSetup
+  @ChapterNumbers { None }
+  @SectionNumbers { None }
+  @SubSectionNumbers { None }
+  @SubSubSectionNumbers { None }
+  @SubPrefaceNumbers { None }
+  @SubIntroductionNumbers { None }
+  @AppendixNumbers { None }
+  @SubAppendixNumbers { None }
+  @SubSubAppendixNumbers { None }
+}
+@SysDatabase @FontDef { fontdefs }
+@SysDatabase @RefStyle { refstyle }
+@Book
+  @Title { A Book With a Preface }
+//
+@Preface
+@Title { Preface }
+@Tag { "preface" }
+@Begin
+@PP
+The preface.
+@BeginSubPrefaces
+@SubPreface
+@Title { Sub-preface }
+@Tag { "sub-preface" }
+@Begin
+@PP
+Text.
+@DP
+@BI { Display heading } @PageMark { "display-heading" }
+@PP
+Text.
+@End @SubPreface
+@EndSubPrefaces
+@End @Preface
+@Introduction
+@Title { Introduction }
+@Tag { "introduction" }
+@Begin
+@PP
+The introduction.
+@BeginSubIntroductions
+@SubIntroduction
+@Title { Sub-introduction }
+@Tag { "sub-introduction" }
+@Begin
+@PP
+Text.
+@End @SubIntroduction
+@EndSubIntroductions
+@End @Introduction
+@Chapter
+@Title { A Chapter }
+@Tag { "a-chapter" }
+@Begin
+@PP
+Text.
+@End @Chapter
