@@ -1,0 +1,34 @@
+== doc.md -t html -F polout-eq
+<p>Before.</p>
+<div class="eq" style="text-align: center">
+<p><img src="eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.svg" alt="x sup 2 + y sup 2 = r sup 2" /></p>
+</div>
+<p>Between.</p>
+<div class="eq" style="text-align: center">
+<p><img src="eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.svg" id="bad" alt="x sup 2 + BAD y" /></p>
+</div>
+<pre class="eq"><code>EMPTY</code></pre>
+<pre class="eq"><code>FAIL</code></pre>
+<pre><code>not an equation</code></pre>
+<div class="eq" style="text-align: center">
+<p><img src="eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.svg" id="circle" alt="x sup 2 + y sup 2 = r sup 2" /></p>
+</div>
+<p>After.</p>
+== warnings
+podoc: [WARNING] Could not convert eq blocks: check that polout is in path.
+podoc: [WARNING] Could not convert eq blocks: check that pdftocairo is in path.
+status 0
+== files
+./eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.svg
+./eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.svg
+== eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+%PDF polout stub: -8 -a -S -PDF:
+x sup 2
++ BAD y
+--></svg>
+== eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.svg
+<svg xmlns="http://www.w3.org/2000/svg"><!--
+%PDF polout stub: -8 -a -S -PDF:
+x sup 2 + y sup 2 = r sup 2
+--></svg>

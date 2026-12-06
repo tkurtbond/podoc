@@ -1,0 +1,27 @@
+#!/bin/sh
+# A stand-in for pdftocairo in tools/runeq's tests: with -svg IN OUT,
+# it writes to OUT an SVG holding IN in a comment; with -png ... IN
+# BASE, it writes to BASE.png the start of a PNG, 410 by 200 pixels
+# whatever the resolution, a line naming its options, and IN. An
+# equation with NOCAIRO in it gets an error and status 1.
+case $1 in
+  -svg) in=$2 ;;
+  -png)
+    opts=
+    while [ $# -gt 2 ]; do opts="$opts $1"; shift; done
+    in=$1 ;;
+  *) echo "pdftocairo stub: no -svg or -png" >&2; exit 99 ;;
+esac
+if grep -q NOCAIRO "$in"; then
+  echo "Syntax Error: stub error" >&2
+  exit 1
+fi
+case $1 in
+  -svg)
+    { echo '<svg xmlns="http://www.w3.org/2000/svg"><!--'; cat "$2"
+      echo '--></svg>'; } > "$3" ;;
+  *)
+    { printf '\211PNG\015\012\032\012\000\000\000\015IHDR'
+      printf '\000\000\001\232\000\000\000\310'
+      printf '\n%% pdftocairo stub:%s\n' "$opts"; cat "$1"; } > "$2.png" ;;
+esac

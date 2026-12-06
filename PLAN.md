@@ -871,6 +871,17 @@ Made by the user on 2026-11-20, on the questions of §15.
      identifier when it has one. polout's status is 0 even for an
      error, so a block becomes an image unless polout fails or its PDF
      is empty.
+122. **An equation in HTML is centred by its own style** (2026-12-06,
+     for Phase 32.2; adds to decision 120). For HTML the Div with the
+     class `eq` gets `style="text-align: center"`, so the image is
+     centred with or without `-s` and whatever the stylesheet; ms,
+     mom and ConTeXt centre the Div themselves and ignore the style.
+     A rule in the default template's styles was the alternative.
+123. **An equation's image in HTML has its text as `alt`**
+     (2026-12-06). The block's `@Eq` text, its lines joined by
+     spaces, is the image's description, so that a screen reader or a
+     browser without images gets something readable; pic and mermaid
+     images keep none.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3051,7 +3062,7 @@ sharing `PdDiagram`.
   missing, one failing. Where polout is installed, a check (skipped
   otherwise) that the PDF's page is the equation's size.
 
-### Phase 32.2: SVG and PNG for HTML
+### Phase 32.2: SVG and PNG for HTML [done]
 
 - pdftocairo for HTML: `-svg`, or `-png -singlefile -transp -r
   <dpi>` with the image's `width` in `px`, as decision 74.
@@ -5703,3 +5714,30 @@ sharing `PdDiagram`.
   `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic, 12
   eq, 6 font and 17 Lout tests; the real eq check among them). Phase
   32.2 next.
+- 2026-12-06: Phase 32.2 done. `PdEq` now sets `eq` blocks for HTML
+  too: polout's PDF goes through pdftocairo, `-svg` or `-png
+  -singlefile -transp -r <dpi>`, into `eq-images/<sha1>.svg` or
+  `.png` (a PNG's name hashes the text with its format and dpi, as
+  pic's), with a PNG's `width` in px from its header unless the block
+  gives a width or height (decision 74). The Div gets `style="text-align:
+  center"` (decision 122) and the image's alt is the block's text on
+  one line (decision 123). The settings `format` (svg, png) and `dpi`
+  (1 to 2400, 192 by default), as an attribute, `eq.diagrams.ID`,
+  `-V eq-format` or the `eq` map (decision 96), bad values warned
+  about and ignored; ms, mom and ConTeXt drop them. pdftocairo
+  missing, one warning, and the blocks stay; its failure, its message
+  passed on and the block stays. `PngSetting`, `DpiSetting` and
+  `PngWidth` moved from `PdPic` to `PdDiagram`, shared by both.
+  Checked by hand: headless Chromium shows the equations of a
+  standalone page centred between paragraphs. `tools/runeq` gains a
+  stand-in pdftocairo and the tests html (SVG), html-cached,
+  html-png (`-V eq-format=png -V eq-dpi=96`), html-settings
+  (`test/eq/html.md`: attributes, a bad format and dpi, a width,
+  pdftocairo failing), html-missing (no pdftocairo) and
+  html-no-polout; and, where polout and pdftocairo are installed,
+  real-svg: x² + y² = r² is an SVG between 50 and 60 by 9 and 15
+  points (55 by 12). `make test` passed on atla under `-O2` and
+  `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic,
+  17 eq, 6 font and 17 Lout tests; the real checks among them;
+  real-svg added and run after, 18 of 18 under both). Phase 32.3
+  next.

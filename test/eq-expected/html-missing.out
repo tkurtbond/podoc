@@ -1,0 +1,15 @@
+== doc.md -t html -F polout-eq
+<p>Before.</p>
+<pre class="eq"><code>x sup 2 + y sup 2 = r sup 2</code></pre>
+<p>Between.</p>
+<pre id="bad" class="eq"><code>x sup 2
++ BAD y</code></pre>
+<pre class="eq"><code>EMPTY</code></pre>
+<pre class="eq"><code>FAIL</code></pre>
+<pre><code>not an equation</code></pre>
+<pre id="circle" class="eq"><code>x sup 2 + y sup 2 = r sup 2</code></pre>
+<p>After.</p>
+== warnings
+podoc: [WARNING] Could not convert eq blocks: check that pdftocairo is in path.
+status 0
+== files

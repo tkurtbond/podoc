@@ -5,12 +5,22 @@ MODULE PdEq;
    writer sets them itself, with or without the filter (decision 94).
 
    Each CodeBlock with the class eq holds Lout's @Eq notation. For the
-   writers ms, mom and context it becomes a Div with the class eq,
-   holding a paragraph of an image, eq-images/SHA1.pdf, where SHA1 is
-   the SHA-1 of the block's text, with the block's identifier and
-   attributes; the writers set such a Div as a centred display
-   (decision 120). The image is made unless it is there already. For
-   the other writers the block stays as it is.
+   writers ms, mom, context and html it becomes a Div with the class
+   eq, holding a paragraph of an image, eq-images/SHA1.EXT, with the
+   block's identifier and attributes but its settings format and dpi;
+   ms, mom and ConTeXt set such a Div as a centred display (decision
+   120), and for HTML it has the style text-align: center (decision
+   122). The image is made unless it is there already. For the other
+   writers the block stays as it is.
+
+   For ms, mom and ConTeXt the image is a PDF, and SHA1 the SHA-1 of the
+   block's text. For HTML it is SVG, or PNG with the setting format
+   png, at dpi dots per inch (192 by default), looked up as the pic
+   blocks' are (PdDiagram, decision 96); a PNG's name is the SHA-1 of
+   the text and its settings, and it gets a width in px that shows it
+   at the equation's size, unless the block gives a width or a height.
+   pdftocairo makes either from polout's PDF. HTML's image has the
+   block's text, its lines joined, as its description (decision 123).
 
    The PDF is made by polout -8 -a -S -PDF, run in a temporary
    directory, on a file of
@@ -28,8 +38,8 @@ MODULE PdEq;
    block becomes an image unless polout fails or makes no PDF, or an
    empty one; then it stays a code block, with a warning.
 
-   polout is looked for once; if it is not found, there is one warning,
-   and the blocks stay code blocks. *)
+   polout, and pdftocairo for HTML, are looked for once; if one is not
+   found, there is a warning, and the blocks stay code blocks. *)
 
 IMPORT Ropes, PdIO, R := PdRun, A := PdAst, D := PdDiagram;
 
@@ -38,25 +48,38 @@ CONST
   ImageDir = "eq-images";
   Before = 3; (* the lines of the file before the block's text *)
   Input = "eq.lout"; (* the file polout reads, in the temporary directory *)
+  Own = "format dpi"; (* the settings not copied to the image *)
 
 TYPE
   Rope = Ropes.Rope;
 
   Walker = POINTER TO WalkerDesc;
   WalkerDesc = RECORD (A.WalkerDesc)
-    checked, found: BOOLEAN; (* whether polout was looked for, and found *)
+    doc: A.Doc;
+    html: BOOLEAN; (* whether the image is for HTML *)
+    checked, found: BOOLEAN; (* whether the programs were looked for, and found *)
     dir: R.Path (* the temporary directory, "" until it is made *)
   END;
 
-(* Whether polout can be run, looking for it the first time; warns once
-   if it cannot *)
+(* Whether polout, and pdftocairo for HTML, can be run, looking for
+   them the first time; warns once for each that cannot *)
 PROCEDURE Found(w: Walker): BOOLEAN;
+
+  PROCEDURE Look(prog: ARRAY OF CHAR);
+    VAR m: ARRAY 100 OF CHAR;
+  BEGIN
+    IF ~R.Found(prog) THEN
+      w.found := FALSE;
+      m := "Could not convert eq blocks: check that "; R.Append(m, prog);
+      R.Append(m, " is in path."); PdIO.Warn(m)
+    END
+  END Look;
+
 BEGIN
   IF ~w.checked THEN
-    w.checked := TRUE; w.found := R.Found(Program);
-    IF ~w.found THEN
-      PdIO.Warn("Could not convert eq blocks: check that polout is in path.")
-    END
+    w.checked := TRUE; w.found := TRUE;
+    Look(Program);
+    IF w.html THEN Look("pdftocairo") END
   END;
   RETURN w.found
 END Found;
@@ -191,19 +214,89 @@ BEGIN
   RETURN TRUE
 END Run;
 
+(* Makes the PDF out, in w's temporary directory, an image for HTML, as
+   PNG at dpi dots per inch if dpi > 0 and else as SVG; sets out to the
+   image; returns whether it did, with warnings if not *)
+PROCEDURE Convert(w: Walker; dpi: LONGINT; VAR out: ARRAY OF CHAR): BOOLEAN;
+  VAR c: R.Command; base, err: R.Path; st: INTEGER; s: ARRAY 100 OF CHAR;
+BEGIN
+  COPY(w.dir, base); R.Append(base, "/eq");
+  COPY(w.dir, err); R.Append(err, "/errors");
+  c := R.New(); R.Add(c, "pdftocairo");
+  IF dpi > 0 THEN
+    (* pdftocairo adds .png to base *)
+    R.Add(c, "-png"); R.Add(c, "-singlefile"); R.Add(c, "-transp");
+    R.Add(c, "-r"); s := ""; R.AppendInt(s, dpi); R.Add(c, s);
+    R.Add(c, out); R.Add(c, base);
+    COPY(base, out); R.Append(out, ".png")
+  ELSE
+    R.Add(c, "-svg"); R.Add(c, out);
+    COPY(base, out); R.Append(out, ".svg"); R.Add(c, out)
+  END;
+  R.AddText(c, " </dev/null >"); R.Add(c, err); R.AddText(c, " 2>&1");
+  st := R.Run(c);
+  IF st # 0 THEN
+    D.PassOn(err);
+    s := "Could not convert eq block: pdftocairo ended with status ";
+    R.AppendInt(s, st); R.Append(s, "; it stays a code block");
+    PdIO.Warn(s);
+    RETURN FALSE
+  END;
+  RETURN TRUE
+END Convert;
+
+(* r's text with its lines, tabs and runs of blanks made single
+   spaces, and none at either end: an equation's description *)
+PROCEDURE OneLine(r: Rope): Rope;
+  VAR t: PdIO.Text; len, i, k: LONGINT; c: CHAR;
+BEGIN
+  len := Ropes.Length(r);
+  NEW(t, len + 1); Ropes.Blit(r, 0, t^, 0, len);
+  i := 0; k := 0;
+  WHILE i < len DO
+    c := t[i];
+    IF (c = 0AX) OR (c = 0DX) OR (c = 09X) THEN c := " " END;
+    IF (c # " ") OR (k > 0) & (t[k - 1] # " ") THEN t[k] := c; INC(k) END;
+    INC(i)
+  END;
+  IF (k > 0) & (t[k - 1] = " ") THEN DEC(k) END;
+  RETURN Ropes.FromSubchars(t^, 0, k)
+END OneLine;
+
 (* b drawn as an image, in eq-images, in a Div with the class eq, or b
    if it cannot be *)
 PROCEDURE ImageBlock(w: Walker; b: A.CodeBlk): A.Block;
-  VAR path, out: R.Path; attr: A.Attr;
+  VAR path, out: R.Path; attr: A.Attr; dpi: LONGINT; r: Rope; found: BOOLEAN;
+    p: A.Block; s: ARRAY 64 OF CHAR; width: ARRAY 32 OF CHAR;
 BEGIN
-  D.ImageName(b.text, ImageDir, "pdf", path);
+  dpi := 0;
+  IF ~w.html THEN D.ImageName(b.text, ImageDir, "pdf", path)
+  ELSIF D.PngSetting(w.doc, b, "eq") THEN
+    dpi := D.DpiSetting(w.doc, b, "eq");
+    (* the settings are part of the name *)
+    s := "format png dpi "; R.AppendInt(s, dpi);
+    D.ImageName(Ropes.Cat(Ropes.AppendChar(b.text, 0AX), A.S(s)), ImageDir, "png", path)
+  ELSE D.ImageName(b.text, ImageDir, "svg", path)
+  END;
   IF ~PdIO.Exists(path) THEN
-    IF ~Found(w) OR ~Run(w, b, out) OR ~D.Place(out, path, ImageDir, "eq") THEN
+    IF ~Found(w) OR ~Run(w, b, out) OR w.html & ~Convert(w, dpi, out)
+        OR ~D.Place(out, path, ImageDir, "eq") THEN
       RETURN b
     END
   END;
+  width := "";
+  IF dpi > 0 THEN
+    r := A.GetKeyVal(b.attr, "width", found);
+    IF ~found THEN r := A.GetKeyVal(b.attr, "height", found) END;
+    IF ~found THEN D.PngWidth(path, dpi, width) END
+  END;
+  p := D.ImagePara(b, path, Own, width);
   attr := A.NewAttr(NIL); A.AddClass(attr, A.S("eq"));
-  RETURN A.NewDiv(attr, D.ImagePara(b, path, "", ""))
+  IF w.html THEN
+    p(A.InlinesBlk).inlines(A.LinkInl).content := A.NewStr(OneLine(b.text));
+    A.AddKeyVal(attr, A.S("style"), A.S("text-align: center"))
+  END;
+  RETURN A.NewDiv(attr, p)
 END ImageBlock;
 
 PROCEDURE (w: Walker) Block*(b: A.Block): A.Block;
@@ -214,13 +307,14 @@ BEGIN
   RETURN b
 END Block;
 
-(* Draws the eq code blocks of d for the writer to (ms, mom and
-   context; the others keep them as code blocks) *)
+(* Draws the eq code blocks of d for the writer to (ms, mom, context
+   and html; the others keep them as code blocks) *)
 PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
   VAR w: Walker;
 BEGIN
-  IF (to = "ms") OR (to = "mom") OR (to = "context") THEN
-    NEW(w); w.checked := FALSE; w.found := FALSE; w.dir := "";
+  IF (to = "ms") OR (to = "mom") OR (to = "context") OR (to = "html") THEN
+    NEW(w); w.doc := d; w.html := to = "html";
+    w.checked := FALSE; w.found := FALSE; w.dir := "";
     A.WalkDoc(w, d);
     IF w.dir # "" THEN R.RemoveDir(w.dir) END
   END

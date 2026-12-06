@@ -1,10 +1,10 @@
 MODULE PdDiagram;
-(* PdDiagram: what the diagram filters, PdMermaid and PdPic, share: a
-   diagram's settings, looked up as decision 52 says, running the
-   program that draws it, and the image files drawn for HTML and other
-   formats (decisions 49, 54 and 75).
+(* PdDiagram: what the diagram filters, PdMermaid, PdPic and PdEq,
+   share: a diagram's settings, looked up as decision 52 says, running
+   the program that draws it, and the image files drawn for HTML and
+   other formats (decisions 49, 54 and 75).
 
-   A diagram's setting key, for the filter prefix (mermaid or pic),
+   A diagram's setting key, for the filter prefix (mermaid, pic or eq),
    comes from the first of these that has it:
 
    0. the block's attribute key;
@@ -18,6 +18,7 @@ IMPORT SYSTEM, Platform, Ropes, PdIO, R := PdRun, A := PdAst, T := PdTemplate,
 
 CONST
   Places* = 4; (* the places a setting is looked for in, 0 .. 3 *)
+  DefaultDpi* = 192; MaxDpi* = 2400; (* a PNG's resolution (decision 74) *)
 
 TYPE
   Rope = Ropes.Rope;
@@ -122,6 +123,43 @@ BEGIN
   PdIO.Warn(m)
 END Ignore;
 
+(* Whether the block b of d is to be drawn as PNG, for the filter
+   prefix: its setting format, the first good one, svg (the default)
+   or png; warns of each one that is neither, and takes the next
+   (decision 71) *)
+PROCEDURE PngSetting*(d: A.Doc; b: A.CodeBlk; prefix: ARRAY OF CHAR): BOOLEAN;
+  VAR level: INTEGER; s: ARRAY 64 OF CHAR;
+BEGIN
+  level := 0;
+  LOOP
+    Lookup(d, b, prefix, "format", TRUE, level, s);
+    IF (s = "") OR (s = "svg") THEN RETURN FALSE
+    ELSIF s = "png" THEN RETURN TRUE
+    END;
+    Ignore(prefix, "format", s, "svg or png")
+  END
+END PngSetting;
+
+(* The setting dpi of the block b of d, for the filter prefix: the
+   first good one, a whole number from 1 to MaxDpi, or DefaultDpi;
+   warns of each one that is not, and takes the next (decision 74) *)
+PROCEDURE DpiSetting*(d: A.Doc; b: A.CodeBlk; prefix: ARRAY OF CHAR): LONGINT;
+  VAR level: INTEGER; s, m: ARRAY 64 OF CHAR; i, n: LONGINT;
+BEGIN
+  level := 0;
+  LOOP
+    Lookup(d, b, prefix, "dpi", TRUE, level, s);
+    IF s = "" THEN RETURN DefaultDpi END;
+    i := 0; n := 0;
+    WHILE (s[i] >= "0") & (s[i] <= "9") & (n <= MaxDpi) DO
+      n := n * 10 + ORD(s[i]) - ORD("0"); INC(i)
+    END;
+    IF (s[i] = 0X) & (n >= 1) & (n <= MaxDpi) THEN RETURN n END;
+    m := "a whole number from 1 to "; R.AppendInt(m, MaxDpi);
+    Ignore(prefix, "dpi", s, m)
+  END
+END DpiSetting;
+
 (* Passes on the lines of the file err, which need not be there, as
    warnings *)
 PROCEDURE PassOn*(VAR err: ARRAY OF CHAR);
@@ -200,6 +238,22 @@ BEGIN
   END;
   RETURN FALSE
 END Dropped;
+
+(* Sets width to the width at which the PNG file path, drawn at dpi
+   dots per inch, shows at its picture's size, in CSS's px, 96 to the
+   inch, from its IHDR; to "" if it cannot be read *)
+PROCEDURE PngWidth*(VAR path: ARRAY OF CHAR; dpi: LONGINT; VAR width: ARRAY OF CHAR);
+  VAR t: PdIO.Text; len, n, i: LONGINT;
+BEGIN
+  width[0] := 0X;
+  PdIO.ReadFile(path, t, len);
+  IF (len >= 24) & (t[1] = "P") & (t[2] = "N") & (t[3] = "G") & (t[12] = "I")
+      & (t[13] = "H") & (t[14] = "D") & (t[15] = "R") THEN
+    n := 0;
+    FOR i := 16 TO 19 DO n := n * 256 + ORD(t[i]) END;
+    R.AppendInt(width, (n * 96 + dpi DIV 2) DIV dpi); R.Append(width, "px")
+  END
+END PngWidth;
 
 (* A paragraph of the image at path, with b's identifier and attributes
    but those named in drop, separated by blanks: the filter's own

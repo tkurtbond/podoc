@@ -59,7 +59,7 @@ MODULE PdPic;
    and the field text of the map pic, as PdDiagram looks it up; a value
    that is neither is warned of, and the next is taken. The settings
    format, svg (the default) or png (decision 71), and dpi, for a PNG, a
-   whole number from 1 to MaxDpi, DefaultDpi by default (decision 74),
+   whole number from 1 to 2400, 192 by default (decision 74),
    are looked up the same way.
 
    mppic is looked for once; if it is not found, there is one warning,
@@ -82,7 +82,6 @@ CONST
   ImageDir = "pic-images";
   Own = "text format dpi"; (* the settings not copied to the image *)
   Margin = 4; (* points around a picture drawn for html *)
-  DefaultDpi = 192; MaxDpi = 2400; (* a PNG's resolution *)
   Start = "\startuseMPgraphic{";
   Centre = "\startalignment[middle]";
   Uncentre = "\stopalignment";
@@ -471,42 +470,6 @@ BEGIN
   RETURN RunStep(c, "pdftocairo", TRUE, err)
 END DrawImage;
 
-(* Whether b is to be drawn as PNG: its setting format, the first good
-   one, svg (the default) or png; warns of each one that is neither,
-   and takes the next (decision 71) *)
-PROCEDURE PngSetting(w: Walker; b: A.CodeBlk): BOOLEAN;
-  VAR level: INTEGER; s: ARRAY 64 OF CHAR;
-BEGIN
-  level := 0;
-  LOOP
-    D.Lookup(w.doc, b, "pic", "format", TRUE, level, s);
-    IF (s = "") OR (s = "svg") THEN RETURN FALSE
-    ELSIF s = "png" THEN RETURN TRUE
-    END;
-    D.Ignore("pic", "format", s, "svg or png")
-  END
-END PngSetting;
-
-(* b's setting dpi, the first good one, a whole number from 1 to MaxDpi,
-   or DefaultDpi; warns of each one that is not, and takes the next
-   (decision 74) *)
-PROCEDURE DpiSetting(w: Walker; b: A.CodeBlk): LONGINT;
-  VAR level: INTEGER; s, m: ARRAY 64 OF CHAR; i, n: LONGINT;
-BEGIN
-  level := 0;
-  LOOP
-    D.Lookup(w.doc, b, "pic", "dpi", TRUE, level, s);
-    IF s = "" THEN RETURN DefaultDpi END;
-    i := 0; n := 0;
-    WHILE (s[i] >= "0") & (s[i] <= "9") & (n <= MaxDpi) DO
-      n := n * 10 + ORD(s[i]) - ORD("0"); INC(i)
-    END;
-    IF (s[i] = 0X) & (n >= 1) & (n <= MaxDpi) THEN RETURN n END;
-    m := "a whole number from 1 to "; R.AppendInt(m, MaxDpi);
-    D.Ignore("pic", "dpi", s, m)
-  END
-END DpiSetting;
-
 (* Whether the text r may read a file, so that its picture can change
    when its text does not (decision 77): it has a .PS line with <, the
    word copy (pic's copy "file") or a line that starts with .so. A plain
@@ -532,22 +495,6 @@ BEGIN
   RETURN FALSE
 END ReadsFile;
 
-(* Sets width to the width at which the PNG file path, drawn at dpi
-   dots per inch, shows at its picture's size, in CSS's px, 96 to the
-   inch, from its IHDR; to "" if it cannot be read *)
-PROCEDURE PngWidth(VAR path: ARRAY OF CHAR; dpi: LONGINT; VAR width: ARRAY OF CHAR);
-  VAR t: PdIO.Text; len, n, i: LONGINT;
-BEGIN
-  width[0] := 0X;
-  PdIO.ReadFile(path, t, len);
-  IF (len >= 24) & (t[1] = "P") & (t[2] = "N") & (t[3] = "G") & (t[12] = "I")
-      & (t[13] = "H") & (t[14] = "D") & (t[15] = "R") THEN
-    n := 0;
-    FOR i := 16 TO 19 DO n := n * 256 + ORD(t[i]) END;
-    R.AppendInt(width, (n * 96 + dpi DIV 2) DIV dpi); R.Append(width, "px")
-  END
-END PngWidth;
-
 (* b drawn as an image, in pic-images, or b if it cannot be: drawn
    unless its file is there already and it reads no file (decisions 75
    and 77) *)
@@ -556,8 +503,8 @@ PROCEDURE ImageBlock(w: Walker; b: A.CodeBlk): A.Block;
     s: ARRAY 64 OF CHAR; width: ARRAY 32 OF CHAR;
 BEGIN
   r := b.text;
-  IF PngSetting(w, b) THEN
-    dpi := DpiSetting(w, b);
+  IF D.PngSetting(w.doc, b, "pic") THEN
+    dpi := D.DpiSetting(w.doc, b, "pic");
     (* the settings are part of the name *)
     s := "format png dpi "; R.AppendInt(s, dpi);
     r := Ropes.Cat(Ropes.AppendChar(r, 0AX), A.S(s));
@@ -574,7 +521,7 @@ BEGIN
   IF dpi > 0 THEN
     r := A.GetKeyVal(b.attr, "width", found);
     IF ~found THEN r := A.GetKeyVal(b.attr, "height", found) END;
-    IF ~found THEN PngWidth(path, dpi, width) END
+    IF ~found THEN D.PngWidth(path, dpi, width) END
   END;
   RETURN D.ImagePara(b, path, Own, width)
 END ImageBlock;

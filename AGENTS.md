@@ -123,7 +123,8 @@ the BSDs) are done. Phase 32, `@Eq` blocks as images for the other formats
 (`-F polout-eq`, decisions 94 to 97, 120 and 121), is under way:
 32.1 (`PdEq`, PDF for ms, mom and ConTeXt, set as a centred
 display; its tests `tools/runeq`, with a stand-in polout in
-`test/eq/bin`) is done.
+`test/eq/bin`) and 32.2 (SVG and PNG for HTML, through pdftocairo,
+decisions 122 and 123) are done.
 `--pdf-engine=polout` is always `-8`; polout 0.3.0 or later,
 `~/.local/bin`. Read
 `docs/research/polout-writer.md` first.
