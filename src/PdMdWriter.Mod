@@ -15,7 +15,7 @@ MODULE PdMdWriter;
    does, in the same order: the metadata first, then the table of
    contents, the body and the notes. *)
 
-IMPORT Ropes, Utf8, Unicode, Utf8Strings, A := PdAst, L := PdLayout, T := PdTemplate,
+IMPORT Ropes, RopesUtf8, Utf8, Unicode, A := PdAst, L := PdLayout, T := PdTemplate,
   C := PdTemplateContext, Sh := PdShared, I := PdMdInline, B := PdMdBase,
   PdWords, PdHtml, PdIO;
 
@@ -361,19 +361,6 @@ BEGIN
   RETURN NIL
 END SingleStr;
 
-(* r in capitals (T.toUpper) *)
-PROCEDURE Upper(r: Rope): Rope;
-  VAR b, d: Buf; n, m: LONGINT;
-BEGIN
-  n := Len(r);
-  IF n = 0 THEN RETURN r END;
-  b := Ropes.ToChars(r);
-  m := Utf8Strings.UpperLength(b^, Unicode.noLanguage);
-  NEW(d, m + 1);
-  IF Utf8Strings.ToUpper(b^, d^, Unicode.noLanguage) THEN END;
-  RETURN Ropes.FromSubchars(d^, 0, m)
-END Upper;
-
 (* Whether r is Haskell's isSpace *)
 PROCEDURE IsHsSpace(r: Utf8.Rune): BOOLEAN;
 BEGIN
@@ -436,7 +423,7 @@ PROCEDURE StrDoc(s: Rope): L.Doc;
   VAR t: Rope;
 BEGIN
   IF ~plain THEN RETURN Lr(Escape(s)) END;
-  IF upper THEN s := Upper(s) END;
+  IF upper THEN s := RopesUtf8.UpperFull(s) END;  (* T.toUpper *)
   IF (script # NoScript) & ScriptRope(s, script, t) THEN s := t END;
   RETURN Lr(s)
 END StrDoc;

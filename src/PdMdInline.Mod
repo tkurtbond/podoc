@@ -15,7 +15,7 @@ MODULE PdMdInline;
    Raw TeX is read in its general form only (RawTeX). Not read yet:
    citations, example references, wikilinks, base64 data URIs. *)
 
-IMPORT Ropes, Utf8, Unicode, A := PdAst, B := PdMdBase, W := PdWords,
+IMPORT Ropes, Utf8, Unicode, Utf8Strings, A := PdAst, B := PdMdBase, W := PdWords,
   CW := PdWidth, PdEntities, PdAscii;
 
 CONST
@@ -966,9 +966,11 @@ BEGIN
 END Reference;
 
 (* toKey of s[from .. to-1]: without its brackets if unbracket and it
-   has them, its words joined by single spaces, in lower case *)
+   has them, its words joined by single spaces, in lower case (T.toLower:
+   in full, a rune alone, so "İ" lowers to "i" U+0307) *)
 PROCEDURE Key*(VAR s: ARRAY OF CHAR; from, to: LONGINT; unbracket: BOOLEAN): A.Rope;
-  VAR w, k: B.Buf; i, j: LONGINT; r: Utf8.Rune;
+  VAR w, k: B.Buf; i, j: LONGINT; r: Utf8.Rune; n, x: INTEGER;
+    m: ARRAY Utf8Strings.longestMapping OF Utf8.Rune;
 BEGIN
   IF unbracket & (to - from >= 2) & (s[from] = "[") & (s[to - 1] = "]") THEN
     INC(from); DEC(to)
@@ -985,7 +987,9 @@ BEGIN
     IF r = 0FFFDH THEN
       WHILE i < j DO B.PutChar(k, w.t[i]); INC(i) END
     ELSE
-      B.PutUtf8(k, Unicode.ToLower(r)); i := j
+      n := Utf8Strings.LowerRunes(r, m);
+      FOR x := 0 TO n - 1 DO B.PutUtf8(k, m[x]) END;
+      i := j
     END
   END;
   RETURN B.BufRope(k)
@@ -1889,10 +1893,12 @@ BEGIN
 END Stringify;
 
 (* inlineListToIdentifier, with pandoc markdown's extensions: the text
-   in lower case, kept only letters, numbers, white space and _ - .;
+   in lower case (T.toLower, a rune alone), kept only letters, numbers,
+   white space and _ - .;
    its words joined by -; anything before its first letter dropped. *)
 PROCEDURE Identifier*(i: A.Inline): A.Rope;
-  VAR s, r: B.Buf; p, q: LONGINT; c: Utf8.Rune; space, started: BOOLEAN;
+  VAR s, r: B.Buf; p, q: LONGINT; c: Utf8.Rune; space, started: BOOLEAN; n, x: INTEGER;
+    m: ARRAY Utf8Strings.longestMapping OF Utf8.Rune;
 BEGIN
   Stringify(i, s);
   B.InitBuf(r); p := 0; space := FALSE; started := FALSE;
@@ -1900,14 +1906,17 @@ BEGIN
     q := p;
     IF ~Utf8.Decode(s.t^, q, c) OR (q <= p) THEN c := 0FFFDH; q := p + 1 END;
     p := q;
-    c := Unicode.ToLower(c);
-    IF Unicode.IsSpace(c) THEN
-      space := TRUE
-    ELSIF Unicode.IsLetter(c) OR started & (Unicode.IsNumber(c)
-        OR (c = ORD("_")) OR (c = ORD("-")) OR (c = ORD("."))) THEN
-      IF space & started THEN B.PutChar(r, "-") END;
-      space := FALSE; started := TRUE;
-      B.PutUtf8(r, c)
+    n := Utf8Strings.LowerRunes(c, m);
+    FOR x := 0 TO n - 1 DO
+      c := m[x];
+      IF Unicode.IsSpace(c) THEN
+        space := TRUE
+      ELSIF Unicode.IsLetter(c) OR started & (Unicode.IsNumber(c)
+          OR (c = ORD("_")) OR (c = ORD("-")) OR (c = ORD("."))) THEN
+        IF space & started THEN B.PutChar(r, "-") END;
+        space := FALSE; started := TRUE;
+        B.PutUtf8(r, c)
+      END
     END
   END;
   RETURN B.BufRope(r)
@@ -1915,15 +1924,17 @@ END Identifier;
 
 (* inlineListToIdentifier, with the extensions gfm_auto_identifiers
    (gfm) and ascii_identifiers (ascii), as textToIdentifier makes it:
-   the text in lower case; kept only letters, numbers, white space and
-   _ - . (gfm: _ -, marks and connector punctuation); its words joined
+   the text in lower case (T.toLower, a rune alone); kept only letters,
+   numbers, white space and _ - . (gfm: _ -, marks and connector
+   punctuation); its words joined
    by - (gfm: each white space a -); with ascii, each character turned
    into ASCII, as toAsciiText does, or dropped; without gfm, anything
    before its first letter dropped. pandoc turns emoji into their
    names first, with gfm or ascii; podoc does not. *)
 PROCEDURE IdentifierExt*(i: A.Inline; gfm, ascii: BOOLEAN): A.Rope;
-  VAR s, r, a: B.Buf; p, q: LONGINT; c: Utf8.Rune; cat: INTEGER;
+  VAR s, r, a: B.Buf; p, q: LONGINT; c: Utf8.Rune; cat, n, x: INTEGER;
     space, keep: BOOLEAN; ch: CHAR;
+    m: ARRAY Utf8Strings.longestMapping OF Utf8.Rune;
 BEGIN
   Stringify(i, s);
   B.InitBuf(r); p := 0; space := FALSE;
@@ -1931,24 +1942,27 @@ BEGIN
     q := p;
     IF ~Utf8.Decode(s.t^, q, c) OR (q <= p) THEN c := 0FFFDH; q := p + 1 END;
     p := q;
-    c := Unicode.ToLower(c);
-    IF Unicode.IsSpace(c) THEN
-      IF gfm THEN B.PutChar(r, "-") ELSE space := TRUE END
-    ELSE
-      keep := Unicode.IsLetter(c) OR Unicode.IsNumber(c)
-        OR (c = ORD("_")) OR (c = ORD("-"));
-      IF ~keep THEN
-        IF gfm THEN
-          cat := Unicode.Category(c);
-          keep := (cat = Unicode.Mn) OR (cat = Unicode.Mc)
-            OR (cat = Unicode.Me) OR (cat = Unicode.Pc)
-        ELSE keep := c = ORD(".")
+    n := Utf8Strings.LowerRunes(c, m);
+    FOR x := 0 TO n - 1 DO
+      c := m[x];
+      IF Unicode.IsSpace(c) THEN
+        IF gfm THEN B.PutChar(r, "-") ELSE space := TRUE END
+      ELSE
+        keep := Unicode.IsLetter(c) OR Unicode.IsNumber(c)
+          OR (c = ORD("_")) OR (c = ORD("-"));
+        IF ~keep THEN
+          IF gfm THEN
+            cat := Unicode.Category(c);
+            keep := (cat = Unicode.Mn) OR (cat = Unicode.Mc)
+              OR (cat = Unicode.Me) OR (cat = Unicode.Pc)
+          ELSE keep := c = ORD(".")
+          END
+        END;
+        IF keep THEN
+          IF space & (r.len > 0) THEN B.PutChar(r, "-") END;
+          space := FALSE;
+          B.PutUtf8(r, c)
         END
-      END;
-      IF keep THEN
-        IF space & (r.len > 0) THEN B.PutChar(r, "-") END;
-        space := FALSE;
-        B.PutUtf8(r, c)
       END
     END
   END;

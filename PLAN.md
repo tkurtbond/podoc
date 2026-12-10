@@ -5797,3 +5797,22 @@ sharing `PdDiagram`.
   before the change: 1240 `ok` lines, 495 of 495 cases, 23 round
   trips, 13 image, 20 mermaid, 28 pic, 18 eq, 6 font and 17 Lout
   tests. Not run on the BSD VMs.
+- 2026-12-10: Case mapping is now pandoc's. Data.Text's `toUpper` and
+  `toLower` are full mappings without context: ß gives SS, İ gives i
+  and U+0307, and Σ always gives σ. pounicode now exports that as
+  `Utf8Strings.UpperRunes` and `LowerRunes` (SpecialCasing's entries
+  with no language and no condition), and the Ropes library
+  `ropesutf8` adds `RopesUtf8.UpperFull` and `LowerFull` over them.
+  The template's `uppercase` and `lowercase`, the markdown writer's
+  capitals, `PdRoff`'s small caps and `MapCase`, `PdRst`'s and
+  `PdOrg`'s `LowerRope`s, and `PdMdInline`'s reference keys and
+  identifiers use them; the private `Upper` and `Lower` procedures
+  are gone. That fixes three differences from pandoc: `ΟΔΟΣ` lowered
+  to `οδος` (pandoc `οδοσ`), small caps of `Straße` were `S\s-2TRAßE\s0`
+  (pandoc `S\s-2TRASSE\s0`), and `[x][İSTANBUL]` matched
+  `[istanbul]`, which pandoc's key does not. The case `unicode-case`
+  (`.html` and `.ms`, from pandoc 3.14) covers all three, and fails
+  on each with the previous commit's podoc. The note in
+  `differences.md` that small caps use the simple mapping is gone.
+  `make test` passed on atla under `-O2` and `-OC`: 497 of 497
+  cases, 23 round trips.

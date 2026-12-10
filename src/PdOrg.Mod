@@ -25,7 +25,7 @@ MODULE PdOrg;
    keywords and #+BEGIN_ blocks (PdOrgInline.Unknown), each nested
    text's origin given to PdOrgInline.Origin for their places. *)
 
-IMPORT Ropes, Utf8, Unicode, PdIO, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
+IMPORT Ropes, RopesUtf8, Utf8, Unicode, PdIO, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
   I := PdOrgInline, M := PdOrgMeta, SH := PdShared, G := PdGridTable;
 
 CONST
@@ -2224,20 +2224,11 @@ BEGIN
   RETURN q + 1
 END Planning;
 
-(* t[from .. to-1] in lower case, as Text's toLower makes it *)
+(* t[from .. to-1] in lower case, as Text's toLower makes it: in full,
+   a rune alone, so "İ" lowers to "i" U+0307 *)
 PROCEDURE LowerRope(from, to: LONGINT): A.Rope;
-  VAR b: B.Buf; p, q: LONGINT; c: Utf8.Rune;
 BEGIN
-  B.InitBuf(b); p := from;
-  WHILE p < to DO
-    q := p;
-    IF ~Utf8.Decode(B.t^, q, c) OR (q <= p) OR (q > to) THEN
-      B.PutChar(b, B.t[p]); INC(p)
-    ELSE
-      B.PutUtf8(b, Unicode.ToLower(c)); p := q
-    END
-  END;
-  RETURN B.BufRope(b)
+  RETURN RopesUtf8.LowerFull(Ropes.FromSubchars(B.t^, from, to - from))
 END LowerRope;
 
 (* Whether there is a byte at p, and it is not a space, a tab or a new

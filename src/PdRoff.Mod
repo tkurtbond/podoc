@@ -4,7 +4,7 @@ MODULE PdRoff;
    RoffChar), small caps, PDF anchors and strings, the font state, the
    plain text of inlines for PDF bookmarks, and tbl tables. *)
 
-IMPORT Ropes, Strings, Utf8, Unicode, A := PdAst, L := PdLayout, Sh := PdShared, PdAscii, PdCode, PdCodeAlign;
+IMPORT Ropes, RopesUtf8, Strings, Utf8, Unicode, A := PdAst, L := PdLayout, Sh := PdShared, PdAscii, PdCode, PdCodeAlign;
 
 TYPE
   Rope = Ropes.Rope;
@@ -38,11 +38,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatC(a: Rope; ch: CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromChar(ch))
-END CatC;
-
 PROCEDURE Len(r: Rope): LONGINT;
 BEGIN
   RETURN Ropes.Length(r)
@@ -53,6 +48,11 @@ BEGIN
   RETURN Ropes.EqualString(r, s)
 END Eq;
 
+PROCEDURE CatC(a: Rope; ch: CHAR): Rope;
+BEGIN
+  RETURN Ropes.Cat(a, Ropes.FromChar(ch))
+END CatC;
+
 (* The rune ru, encoded *)
 PROCEDURE RuneRope(ru: Utf8.Rune): Rope;
   VAR s: ARRAY 8 OF CHAR; k: LONGINT;
@@ -62,21 +62,11 @@ BEGIN
   RETURN NIL
 END RuneRope;
 
-(* r with each rune mapped to upper case (up) or lower case *)
+(* r in upper case (up) or lower case, as pandoc's T.toUpper and
+   T.toLower: in full, a rune alone, so "ß" raises to "SS" *)
 PROCEDURE MapCase*(r: Rope; up: BOOLEAN): Rope;
-  VAR b: Buf; n, i, q: LONGINT; out: Rope; ru: Utf8.Rune;
 BEGIN
-  n := Len(r); b := Ropes.ToChars(r); out := NIL; i := 0;
-  WHILE i < n DO
-    q := i;
-    IF Utf8.Decode(b^, q, ru) & (q > i) THEN
-      IF up THEN ru := Unicode.ToUpper(ru) ELSE ru := Unicode.ToLower(ru) END;
-      out := Cat(out, RuneRope(ru))
-    ELSE out := CatC(out, b[i]); q := i + 1
-    END;
-    i := q
-  END;
-  RETURN out
+  IF up THEN RETURN RopesUtf8.UpperFull(r) ELSE RETURN RopesUtf8.LowerFull(r) END
 END MapCase;
 
 (* Escapes *)
@@ -133,8 +123,9 @@ BEGIN
   RETURN out
 END EscapeStr;
 
-(* toSmallCaps: each run of lower case letters in upper case and
-   smaller, \s-2 ... \s0; everything else escaped *)
+(* toSmallCaps: each run of lower case letters in upper case (T.toUpper,
+   so "ß" raises to "SS") and smaller, \s-2 ... \s0; everything else
+   escaped *)
 PROCEDURE ToSmallCaps*(r: Rope): Rope;
   VAR b: Buf; n, i, q: LONGINT; out, run: Rope; ru: Utf8.Rune; lower: BOOLEAN;
 BEGIN
@@ -144,16 +135,17 @@ BEGIN
     q := i;
     IF ~Utf8.Decode(b^, q, ru) OR (q <= i) THEN ru := -1; q := i + 1 END;
     IF (ru >= 0) & (Unicode.Category(ru) = Unicode.Ll) THEN
-      run := Cat(run, RuneRope(Unicode.ToUpper(ru))); lower := TRUE
+      run := Cat(run, Ropes.Substring(r, i, q - i)); lower := TRUE
     ELSE
       IF lower THEN
-        out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\s-2"), EscapeStr(run)), "\s0"); run := NIL; lower := FALSE
+        out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\s-2"), EscapeStr(RopesUtf8.UpperFull(run))), "\s0");
+        run := NIL; lower := FALSE
       END;
       out := Cat(out, EscapeStr(Ropes.Substring(r, i, q - i)))
     END;
     i := q
   END;
-  IF lower THEN out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\s-2"), EscapeStr(run)), "\s0") END;
+  IF lower THEN out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\s-2"), EscapeStr(RopesUtf8.UpperFull(run))), "\s0") END;
   RETURN out
 END ToSmallCaps;
 

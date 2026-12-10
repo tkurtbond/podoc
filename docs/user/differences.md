@@ -365,8 +365,6 @@ highlighting".
   caught in it: each heading is followed by a printed
   `.pdfbookmark ...` line, and no bookmarks are made. The `.br`
   changes nothing with groff 1.23 or 1.24.
-- Small caps use Unicode's simple upper-case mapping, one character
-  for one.
 - Output is wrapped at `--columns` (72) as pandoc wraps it;
   `--wrap=preserve` keeps the input's line breaks. On the user's 54
   markdown documents, at 40, 72 and 100 columns, with and without

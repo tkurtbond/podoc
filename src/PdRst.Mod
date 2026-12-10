@@ -4,7 +4,7 @@
    substitutions and notes. *)
 MODULE PdRst;
 
-IMPORT Ropes, Strings, Platform, Utf8, Unicode, PdIO, PdJson, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
+IMPORT Ropes, RopesUtf8, Strings, Platform, Utf8, Unicode, PdIO, PdJson, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
   RI := PdRstInline, SH := PdShared, G := PdGridTable;
 
 CONST
@@ -3422,20 +3422,11 @@ END Resolve;
 
 (* Standalone: the title transform and the docinfo *)
 
-(* r with each rune in lower case, as T.toLower *)
+(* r with each rune in lower case, as T.toLower: in full, a rune alone,
+   so "İ" lowers to "i" U+0307 *)
 PROCEDURE LowerRope(r: A.Rope): A.Rope;
-  VAR b, o: B.Buf; i, q: LONGINT; ru: Utf8.Rune;
 BEGIN
-  B.InitBuf(b); MI.PutRope(b, r); B.InitBuf(o); i := 0;
-  WHILE i < b.len DO
-    q := i;
-    IF Utf8.Decode(b.t^, q, ru) & (q > i) THEN
-      B.PutUtf8(o, Unicode.ToLower(ru))
-    ELSE B.PutChar(o, b.t[i]); q := i + 1
-    END;
-    i := q
-  END;
-  RETURN B.BufRope(o)
+  RETURN RopesUtf8.LowerFull(r)
 END LowerRope;
 
 (* Whether a top-level block of bl is a header of level n *)

@@ -24,7 +24,7 @@ MODULE PdTemplate;
    names its place as doctemplates does, "name" (line l, column c), but
    says only what was unexpected there. *)
 
-IMPORT Ropes, Utf8, Unicode, Utf8Strings, PdIO, L := PdLayout;
+IMPORT Ropes, RopesUtf8, Utf8, Unicode, PdIO, L := PdLayout;
 
 CONST
   (* value kinds *)
@@ -1084,30 +1084,6 @@ BEGIN
   RETURN L.Text(s)
 END Number;
 
-PROCEDURE Upper(r: Ropes.Rope): Ropes.Rope;
-  VAR n, m: LONGINT;
-BEGIN
-  n := Ropes.Length(r);
-  PdIO.Reserve(buf, 0, n + 1);
-  Ropes.Blit(r, 0, buf^, 0, n); buf[n] := 0X;
-  m := Utf8Strings.UpperLength(buf^, Unicode.noLanguage);
-  PdIO.Reserve(buf2, 0, m + 1);
-  IF Utf8Strings.ToUpper(buf^, buf2^, Unicode.noLanguage) THEN END;
-  RETURN Ropes.FromSubchars(buf2^, 0, m)
-END Upper;
-
-PROCEDURE Lower(r: Ropes.Rope): Ropes.Rope;
-  VAR n, m: LONGINT;
-BEGIN
-  n := Ropes.Length(r);
-  PdIO.Reserve(buf, 0, n + 1);
-  Ropes.Blit(r, 0, buf^, 0, n); buf[n] := 0X;
-  m := Utf8Strings.LowerLength(buf^, Unicode.noLanguage);
-  PdIO.Reserve(buf2, 0, m + 1);
-  IF Utf8Strings.ToLower(buf^, buf2^, Unicode.noLanguage) THEN END;
-  RETURN Ropes.FromSubchars(buf2^, 0, m)
-END Lower;
-
 (* v with f applied to its text, in its lists and maps too (mapText) *)
 PROCEDURE MapText(v: Value; f: PROCEDURE (r: Ropes.Rope): Ropes.Rope): Value;
   VAR c: Value; e: Entry;
@@ -1240,8 +1216,10 @@ BEGIN
         END
       END;
       RETURN NewSimple(Number(n))
-  | toUpper: RETURN MapText(v, Upper)
-  | toLower: RETURN MapText(v, Lower)
+  (* pandoc's T.toUpper and T.toLower: full, a character alone, so "ß"
+     raises to "SS" and "Σ" lowers to "σ", never the final "ς" *)
+  | toUpper: RETURN MapText(v, RopesUtf8.UpperFull)
+  | toLower: RETURN MapText(v, RopesUtf8.LowerFull)
   | toPairs:
       IF (v # NIL) & (v.kind = MapV) THEN
         c := NewList(); e := v.items;
