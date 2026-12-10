@@ -3,6 +3,29 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
+## 0.3.1 (2026-12-10)
+
+- **Building podoc needs newer libraries**: a pounicode with
+  `Utf8Strings.UpperRunes` and the rest, and the Ropes repository's
+  second library, `ropesutf8`. Install pounicode first, then Ropes
+  (`make -f pocGNUmakefile install`), which builds `ropesutf8`
+  against it.
+- **Case mapping is pandoc's**: Unicode's full mappings without
+  context, as Haskell's `Data.Text` gives them. Fixed, where podoc
+  differed from pandoc:
+  - the template pipe `lowercase` turned `ΟΔΟΣ` into `οδος`; pandoc
+    gives `οδοσ`, always lowering Σ to σ;
+  - small caps in ms and mom wrote `Straße` as `S\s-2TRAßE\s0`; pandoc
+    writes `S\s-2TRASSE\s0`;
+  - a reference `[x][İSTANBUL]` matched a link defined as
+    `[istanbul]`, which pandoc's reference key, `i` and U+0307 for
+    `İ`, does not.
+
+  The same mapping is used for the markdown writer's capitals, heading
+  identifiers, and the rST and Org readers' lowercasing.
+- Inside podoc, rope code now uses the Ropes library's helpers in
+  place of its own copies. Output is unchanged.
+
 ## 0.3.0 (2026-12-06)
 
 - **A Lout writer**, `-t lout` (Phase 31, decisions 78 to 109): blocks
