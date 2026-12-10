@@ -195,17 +195,20 @@ private directories wholesale.
 
 | Library | Use | Notes |
 |---|---|---|
-| pounicode (`Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files`) | identifiers, delimiter rules | |
+| pounicode (`Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files`) | identifiers, delimiter rules, reference keys | needs `Utf8Strings.UpperRunes` and the rest (2026-12-10) |
 | ArgParser | the command line: `--opt=val`, `--opt val`, `-ovalue`, `-o value`, clustered short options | |
 | Ropes | AST strings and all output (scope §12.1) | byte-oriented |
+| RopesUtf8 (library `ropesutf8`, from the Ropes repo) | case mapping: `UpperFull`, `LowerFull`, as pandoc's `T.toUpper`, `T.toLower` | built against pounicode |
 | pounix (`UnixProcesses`, `UnixFiles`) | not used: built for `-OC` only; PDF engines run through `Platform.System` | Unix only |
 | poDateTime | dates, if needed | |
 | polibfyaml | full YAML, a later build option | needs libfyaml; installed for `-OC` only |
 
 ArgParser, Ropes and pounicode must be installed under both models in
-`~/.local/lib/poc` (`POCLIBDIR`). A missing one is installed from its
-checkout under `~/Repos/Oberon`: `make -f pocGNUmakefile install` in
-`ArgParser` and `Ropes`, `make install` in `pounicode`. A library
+`~/.local/lib/poc` (`POCLIBDIR`), with Ropes' `ropesutf8`. A missing
+one is installed from its checkout under `~/Repos/Oberon`: `make
+install` in `pounicode` first, then `make -f pocGNUmakefile install`
+in `ArgParser` and `Ropes` (Ropes builds `ropesutf8` against the
+installed pounicode). A library
 records the poc that built it, and another poc refuses it: rebuild and
 reinstall after upgrading poc.
 

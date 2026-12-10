@@ -30,11 +30,13 @@ podoc uses these repositories:
 |---|---|---|
 | [peaseblossom](https://github.com/tkurtbond/peaseblossom) | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
 | [oberon-argparser](https://github.com/tkurtbond/oberon-argparser) | ArgParser: the command line | `make -f pocGNUmakefile install` |
-| [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | Ropes: the text of the AST and the output | `make -f pocGNUmakefile install` |
 | [pounicode](https://github.com/tkurtbond/pounicode) | `Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files` | `make install` |
+| [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | Ropes: the text of the AST and the output; RopesUtf8: case mapping as pandoc's | `make -f pocGNUmakefile install`, after pounicode |
 
 Each library installs itself under both size models in
-`~/.local/lib/poc`. A library records the `poc` that built it, so
+`~/.local/lib/poc`. Install pounicode before oberon-ropes, whose
+second library, `ropesutf8`, is built against it; podoc needs a
+pounicode with `Utf8Strings.UpperRunes` (2026-12-10) or later. A library records the `poc` that built it, so
 rebuild and reinstall the libraries after upgrading `poc`.
 
 PDF through Lout (`-t lout`, `--pdf-engine=polout`) and equations
