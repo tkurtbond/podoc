@@ -41,11 +41,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
-
 PROCEDURE CatC(a: Rope; ch: CHAR): Rope;
 BEGIN
   RETURN Ropes.Cat(a, Ropes.FromChar(ch))
@@ -167,7 +162,7 @@ END PicCmd;
 
 PROCEDURE PointsDoc(p: LONGREAL): L.Doc;
 BEGIN
-  RETURN L.Cat(L.Space(), DQ(L.Literal(CatS(Sh.IntRope(ENTIER(p)), "p"))))
+  RETURN L.Cat(L.Space(), DQ(L.Literal(Ropes.AppendString(Ropes.FromInt(ENTIER(p)), "p"))))
 END PointsDoc;
 
 (* getSizeAttrs *)
@@ -251,9 +246,9 @@ BEGIN
     m := i(A.MathInl);
     IF m.math = A.InlineMath THEN
       hasInlineMath := TRUE;
-      RETURN StrDoc(CatS(Cat(R("$"), m.text), "$"))
+      RETURN StrDoc(Ropes.AppendString(Cat(R("$"), m.text), "$"))
     END;
-    d := StrDoc(CatS(Cat(R("$$"), m.text), "$$"));
+    d := StrDoc(Ropes.AppendString(Cat(R("$$"), m.text), "$$"));
     RETURN Above3(L.Cat(L.Cr(), Lit(".RS 3")), d, Lit(".RE"))
   | A.RawInline:
     IF Eq(i(A.RawInl).format, "ms") THEN RETURN L.Literal(i(A.RawInl).text) END;
@@ -402,9 +397,9 @@ BEGIN
   IF Len(id) > 0 THEN anchor := Anchor(id) END;
   bookmark := NIL;
   IF hasEngine THEN (* only written then *)
-    IF secnum # NIL THEN t := CatS(secnum, "  ") ELSE t := NIL END;
+    IF secnum # NIL THEN t := Ropes.AppendString(secnum, "  ") ELSE t := NIL END;
     IF groff THEN t := Cat(t, plain) ELSE t := Cat(t, Ro.EscapePDFString(plain)) END;
-    bookmark := L.Cat3(Lit(".pdfhref O "), L.Literal(CatS(Sh.IntRope(h.level), " ")),
+    bookmark := L.Cat3(Lit(".pdfhref O "), L.Literal(Ropes.AppendString(Ropes.FromInt(h.level), " ")),
       L.NoWrap(DQ(L.Literal(t))))
   END;
   toc := NIL;
@@ -414,12 +409,12 @@ BEGIN
     backlink := L.Cat3(backlink, L.Cr(), Lit(" -- "));
     t := NIL;
     FOR k := 1 TO h.level DO t := CatC(t, 9X) END;
-    IF secnum # NIL THEN t := CatS(Cat(t, secnum), "\~\~") END;
+    IF secnum # NIL THEN t := Ropes.AppendString(Cat(t, secnum), "\~\~") END;
     toc := Above3(Lit(".XS"), L.Cat(backlink, DQ(L.NoWrap(L.Cat(L.Literal(t), contents)))),
       Lit(".XE"))
   END;
   firstPara := TRUE;
-  d := Above(L.Cat3(d, L.Space(), L.Literal(Sh.IntRope(h.level))), contents);
+  d := Above(L.Cat3(d, L.Space(), L.Literal(Ropes.FromInt(h.level))), contents);
   (* .br ends the heading's line first: groff 1.25's .SH and .NH box
      the heading until its line is output, and would box (and print)
      the .pdfhref lines too; pandoc writes no .br *)
@@ -506,7 +501,7 @@ BEGIN
     END
   | A.UpperRoman: m := Ro.Roman(l.start + k)
   | A.LowerRoman: m := Ro.MapCase(Ro.Roman(l.start + k), FALSE)
-  ELSE m := Sh.IntRope(l.start + k)
+  ELSE m := Ropes.FromInt(l.start + k)
   END;
   CASE l.delim OF
     A.OneParen: m := CatC(m, ")")
@@ -525,7 +520,7 @@ BEGIN
     w := Len(Marker(l, k)); IF w > indent THEN indent := w END;
     INC(k); it := it.next
   END;
-  INC(indent, 2); ind := Sh.IntRope(indent);
+  INC(indent, 2); ind := Ropes.FromInt(indent);
   d := NIL; k := 0; it := l.items;
   WHILE it # NIL DO
     bs := it.blocks;
@@ -537,7 +532,7 @@ BEGIN
       ELSE first := Block(bs)
       END;
       rest := Blocks(bs.next);
-      x := Above(L.Literal(Cat(CatS(Cat(Cat(R('.IP "'), pad), m), '" '), ind)), first);
+      x := Above(L.Literal(Cat(Ropes.AppendString(Cat(Cat(R('.IP "'), pad), m), '" '), ind)), first);
       IF bs.next # NIL THEN
         x := Above(x, Above3(L.Literal(Cat(R(".RS "), ind)), rest, Lit(".RE")))
       END;
@@ -606,7 +601,7 @@ BEGIN
     PicCmd(img.url, cmd);
     IF cmd[0] = 0X THEN COPY('\" .IMAGE', cmd) END;
     d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)));
-    d := Above(d, L.Literal(Cat(R(".ce "), Sh.IntRope(Ro.Height(capt)))));
+    d := Above(d, L.Literal(Cat(R(".ce "), Ropes.FromInt(Ro.Height(capt)))));
     RETURN Above3(d, capt, Lit(".sp 1"))
   END;
   RETURN DivDoc(f.attr, b)
@@ -748,7 +743,7 @@ BEGIN
   s := NIL; authors := Sh.DocAuthors(meta);
   WHILE authors # NIL DO
     s := Cat(s, Ro.EscapeStr(Sh.Stringify(authors.inlines)));
-    IF authors.next # NIL THEN s := CatS(s, "; ") END;
+    IF authors.next # NIL THEN s := Ropes.AppendString(s, "; ") END;
     authors := authors.next
   END;
   C.DefField(ctx, "author-meta", LitV(s));

@@ -94,7 +94,6 @@ TYPE
     after: ARRAY MaxCols OF BOOLEAN
   END;
 
-
 VAR
   bold, italic: INTEGER; (* the strong and emphasized text the inlines are in *)
   (* options *)
@@ -142,10 +141,6 @@ BEGIN
   RETURN Ropes.FromString(s)
 END R;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
 
 PROCEDURE Len(r: Rope): LONGINT;
 BEGIN
@@ -218,8 +213,8 @@ BEGIN
     ch := Ropes.Fetch(s, k);
     IF (ch = "'") OR (ch = "`") THEN
       IF k > start THEN r := Ropes.Cat(r, Piece(s, start, k)) END;
-      IF ch = "'" THEN r := CatS(r, "{@Char quotesingle}")
-      ELSE r := CatS(r, "{@Char grave}")
+      IF ch = "'" THEN r := Ropes.AppendString(r, "{@Char quotesingle}")
+      ELSE r := Ropes.AppendString(r, "{@Char grave}")
       END;
       start := k + 1
     END
@@ -245,7 +240,7 @@ BEGIN
       IF k > start THEN r := Ropes.Cat(r, Word(s, start, k)); word := TRUE END;
       IF inLines THEN r := Ropes.AppendChar(r, " ")
       ELSIF word THEN r := Ropes.AppendChar(r, "~")
-      ELSE r := CatS(r, "{}~") (* ~ needs an object on its left *)
+      ELSE r := Ropes.AppendString(r, "{}~") (* ~ needs an object on its left *)
       END;
       word := FALSE; INC(k, 2); start := k
     ELSE INC(k)
@@ -355,7 +350,7 @@ END Quoted;
 PROCEDURE Length(out: Rope; th: LONGINT; unit: ARRAY OF CHAR): Rope;
   VAR frac, d: LONGINT;
 BEGIN
-  out := Ropes.Cat(out, Sh.IntRope(th DIV 1000));
+  out := Ropes.Cat(out, Ropes.FromInt(th DIV 1000));
   frac := th MOD 1000;
   IF frac # 0 THEN
     out := Ropes.AppendChar(out, "."); d := 100;
@@ -364,7 +359,7 @@ BEGIN
       frac := frac MOD d; d := d DIV 10
     END
   END;
-  RETURN CatS(out, unit)
+  RETURN Ropes.AppendString(out, unit)
 END Length;
 
 (* Appends to out the code text t, of PdCode's kind kind, quoted as
@@ -387,8 +382,8 @@ BEGIN
     b := k;
     WHILE (b > a) & (Ropes.Fetch(t, b - 1) = " ") DO DEC(b) END;
     IF b > a THEN
-      out := Ropes.Cat(CatS(out, open), Words(Ropes.Substring(t, a, b - a)));
-      out := CatS(out, "}}")
+      out := Ropes.Cat(Ropes.AppendString(out, open), Words(Ropes.Substring(t, a, b - a)));
+      out := Ropes.AppendString(out, "}}")
     END;
     WHILE b < k DO out := Ropes.AppendChar(out, " "); INC(b) END;
     IF k < n THEN out := Ropes.AppendChar(out, 0AX); INC(k) END
@@ -428,17 +423,17 @@ BEGIN
   WHILE l # NIL DO
     IF out # NIL THEN out := Ropes.AppendChar(out, 0AX) END;
     IF l.segs # NIL THEN
-      out := CatS(out, "@OneRow { "); s := l.segs;
+      out := Ropes.AppendString(out, "@OneRow { "); s := l.segs;
       WHILE s # NIL DO
-        IF s # l.segs THEN out := CatS(Length(CatS(out, " |"), codeGap, "f"), " {}")
-        ELSIF s.col > 0 THEN out := CatS(out, "{}")
+        IF s # l.segs THEN out := Ropes.AppendString(Length(Ropes.AppendString(out, " |"), codeGap, "f"), " {}")
+        ELSIF s.col > 0 THEN out := Ropes.AppendString(out, "{}")
         END;
-        IF s.col > 0 THEN out := CatS(Length(CatS(out, " |"), s.col * codeColumn, "ft"), " ") END;
+        IF s.col > 0 THEN out := Ropes.AppendString(Length(Ropes.AppendString(out, " |"), s.col * codeColumn, "ft"), " ") END;
         p := s.pieces;
         WHILE p # NIL DO out := CodePiece(out, p.text, p.kind); p := p.next END;
         s := s.next
       END;
-      out := CatS(out, " }")
+      out := Ropes.AppendString(out, " }")
     END;
     l := l.next
   END;
@@ -511,7 +506,7 @@ BEGIN
   afterWord := FALSE;
   d := L.Cat(Lit("@IncludeGraphic "), Tag(l.url));
   IF Ro.Points(l.attr, "width", p) & (p > 0) THEN
-    d := L.Cat(L.Literal(CatS(Sh.Fixed(p, 1), "p @Wide @Scale ")), d)
+    d := L.Cat(L.Literal(Ropes.AppendString(Sh.Fixed(p, 1), "p @Wide @Scale ")), d)
   END;
   RETURN L.Cat3(Lit("{"), d, Lit("}"))
 END Image;
@@ -565,8 +560,8 @@ BEGIN
     RETURN L.Cat3(L.Cr(), Lit("@LLP"), L.Cr())
   | A.Math: (* as text, as the ms writer writes it (decision 94) *)
     m := i(A.MathInl);
-    IF m.math = A.InlineMath THEN RETURN StrDoc(CatS(Ropes.Cat(R("$"), m.text), "$")) END;
-    RETURN StrDoc(CatS(Ropes.Cat(R("$$"), m.text), "$$"))
+    IF m.math = A.InlineMath THEN RETURN StrDoc(Ropes.AppendString(Ropes.Cat(R("$"), m.text), "$")) END;
+    RETURN StrDoc(Ropes.AppendString(Ropes.Cat(R("$$"), m.text), "$$"))
   | A.RawInline:
     IF Eq(i(A.RawInl).format, "lout") THEN
       afterWord := TRUE;
@@ -719,14 +714,8 @@ END Package;
 (* Whether the text t holds "@End", which would end a package's
    @Begin ... @End too soon *)
 PROCEDURE HasEnd(t: Rope): BOOLEAN;
-  VAR k, n: LONGINT;
 BEGIN
-  n := Len(t) - 3; k := 0;
-  WHILE (k < n) & ~((Ropes.Fetch(t, k) = "@") & (Ropes.Fetch(t, k + 1) = "E")
-      & (Ropes.Fetch(t, k + 2) = "n") & (Ropes.Fetch(t, k + 3) = "d")) DO
-    INC(k)
-  END;
-  RETURN k < n
+  RETURN Ropes.ContainsPattern(t, "@End", 0)
 END HasEnd;
 
 (* A code block, in an indented display: a block of the class eq as
@@ -782,7 +771,7 @@ PROCEDURE ListSym(name: ARRAY OF CHAR): Rope;
   VAR s: Rope;
 BEGIN
   IF first THEN first := FALSE; s := R("@Raw") ELSE s := R("@") END;
-  RETURN CatS(s, name)
+  RETURN Ropes.AppendString(s, name)
 END ListSym;
 
 (* The items of a list, each its item symbol name and its blocks in
@@ -812,13 +801,13 @@ BEGIN
   END;
   IF l.delim = A.OneParen THEN
     s := ListSym("List");
-    IF type # "" THEN s := CatS(CatS(CatS(s, " type { "), type), " }") END;
-    s := CatS(s, " style { num) }")
+    IF type # "" THEN s := Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(s, " type { "), type), " }") END;
+    s := Ropes.AppendString(s, " style { num) }")
   ELSE
     IF l.delim = A.TwoParens THEN s := ListSym("Paren") ELSE s := ListSym("") END;
-    s := CatS(CatS(s, kind), "List")
+    s := Ropes.AppendString(Ropes.AppendString(s, kind), "List")
   END;
-  IF l.start # 1 THEN s := CatS(Ropes.Cat(CatS(s, " start { "), Sh.IntRope(l.start)), " }") END;
+  IF l.start # 1 THEN s := Ropes.AppendString(Ropes.Cat(Ropes.AppendString(s, " start { "), Ropes.FromInt(l.start)), " }") END;
   RETURN Above3(Flush(), L.Literal(s), Items(l.items))
 END OrderedList;
 
@@ -867,41 +856,41 @@ BEGIN
   IF head THEN fmt := R("@Row font { Bold } format { ") ELSE fmt := R("@Row format { ") END;
   cells := NIL; c := r.cells; k := 0;
   WHILE k < n DO
-    IF k > 0 THEN fmt := CatS(fmt, " | ") END;
+    IF k > 0 THEN fmt := Ropes.AppendString(fmt, " | ") END;
     IF sp.rows[k] > 0 THEN
-      IF ~sp.after[k] THEN fmt := CatS(fmt, "@VSpan") END;
+      IF ~sp.after[k] THEN fmt := Ropes.AppendString(fmt, "@VSpan") END;
       DEC(sp.rows[k]); INC(k)
     ELSIF c = NIL THEN (* a row short of cells *)
-      fmt := Ropes.Cat(CatS(fmt, "@Cell "), CellName(k)); INC(k)
+      fmt := Ropes.Cat(Ropes.AppendString(fmt, "@Cell "), CellName(k)); INC(k)
     ELSE
       cs := c.colSpan; IF cs < 1 THEN cs := 1 END;
       IF cs > n - k THEN cs := n - k END;
       rs := c.rowSpan; IF rs < 1 THEN rs := 1 END;
-      IF (cs > 1) & (rs > 1) THEN fmt := CatS(fmt, "@StartHVSpan ")
-      ELSIF cs > 1 THEN fmt := CatS(fmt, "@StartHSpan ")
-      ELSIF rs > 1 THEN fmt := CatS(fmt, "@StartVSpan ")
+      IF (cs > 1) & (rs > 1) THEN fmt := Ropes.AppendString(fmt, "@StartHVSpan ")
+      ELSIF cs > 1 THEN fmt := Ropes.AppendString(fmt, "@StartHSpan ")
+      ELSIF rs > 1 THEN fmt := Ropes.AppendString(fmt, "@StartVSpan ")
       END;
       align := c.align;
       IF align = A.AlignDefault THEN align := aligns[k] END;
       CASE align OF
-        A.AlignRight: fmt := CatS(fmt, "@Cell indent { right } ")
-      | A.AlignCenter: fmt := CatS(fmt, "@Cell indent { ctr } ")
-      ELSE fmt := CatS(fmt, "@Cell ")
+        A.AlignRight: fmt := Ropes.AppendString(fmt, "@Cell indent { right } ")
+      | A.AlignCenter: fmt := Ropes.AppendString(fmt, "@Cell indent { ctr } ")
+      ELSE fmt := Ropes.AppendString(fmt, "@Cell ")
       END;
-      IF rule THEN fmt := CatS(fmt, "rulebelow { yes } ") END;
+      IF rule THEN fmt := Ropes.AppendString(fmt, "rulebelow { yes } ") END;
       fmt := Ropes.Cat(fmt, CellName(k));
       IF c.blocks # NIL THEN
-        cells := Above(cells, Container(L.Literal(CatS(CellName(k), " { ")), c.blocks, " }"))
+        cells := Above(cells, Container(L.Literal(Ropes.AppendString(CellName(k), " { ")), c.blocks, " }"))
       END;
       FOR j := 0 TO cs - 1 DO
-        IF j > 0 THEN fmt := CatS(fmt, " | @HSpan") END;
+        IF j > 0 THEN fmt := Ropes.AppendString(fmt, " | @HSpan") END;
         sp.rows[k + j] := rs - 1; sp.after[k + j] := j > 0
       END;
       INC(k, cs); c := c.next
     END
   END;
-  IF n < MaxCols THEN fmt := Ropes.Cat(CatS(fmt, " | @Cell "), CellName(n)) END;
-  RETURN Above(L.Literal(CatS(fmt, " }")), cells)
+  IF n < MaxCols THEN fmt := Ropes.Cat(Ropes.AppendString(fmt, " | @Cell "), CellName(n)) END;
+  RETURN Above(L.Literal(Ropes.AppendString(fmt, " }")), cells)
 END Row;
 
 (* The rows r, as Row writes them; the last with a rule below if rule *)
@@ -1127,7 +1116,7 @@ BEGIN
   v[9] := 9; s[9] := "IX"; v[10] := 5; s[10] := "V"; v[11] := 4; s[11] := "IV";
   v[12] := 1; s[12] := "I";
   FOR k := 0 TO 12 DO
-    WHILE n >= v[k] DO r := CatS(r, s[k]); n := n - v[k] END
+    WHILE n >= v[k] DO r := Ropes.AppendString(r, s[k]); n := n - v[k] END
   END;
   RETURN r
 END Roman;

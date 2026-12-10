@@ -42,11 +42,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
-
 PROCEDURE Len(r: Rope): LONGINT;
 BEGIN
   RETURN Ropes.Length(r)
@@ -207,9 +202,9 @@ PROCEDURE Pt(x: LONGREAL): L.Doc;
   VAR n: LONGINT; f: Rope;
 BEGIN
   n := ENTIER(x * 100 + 0.5);
-  f := Sh.IntRope(n MOD 100);
+  f := Ropes.FromInt(n MOD 100);
   IF n MOD 100 < 10 THEN f := Cat(R("0"), f) END;
-  RETURN L.Literal(CatS(Cat(CatS(Sh.IntRope(n DIV 100), "."), f), "p"))
+  RETURN L.Literal(Ropes.AppendString(Cat(Ropes.AppendString(Ropes.FromInt(n DIV 100), "."), f), "p"))
 END Pt;
 
 (* The percentage width of attr, in hundredths, 0 if it has none *)
@@ -258,7 +253,7 @@ BEGIN
   hasW := (pct = 0) & Ro.Points(l.attr, "width", pw) & (pw > 0);
   hasH := Ro.Points(l.attr, "height", ph) & (ph > 0);
   IF pct > 0 THEN
-    w := L.Cat3(Lit("\n[.l]/100*"), L.Literal(Sh.IntRope(pct)), Lit("/100"))
+    w := L.Cat3(Lit("\n[.l]/100*"), L.Literal(Ropes.FromInt(pct)), Lit("/100"))
   ELSIF hasW THEN w := Pt(pw)
   END;
   IF hasH THEN h := Pt(ph) END;
@@ -276,7 +271,7 @@ BEGIN
     IF pct = 0 THEN w := L.Cat3(Lit("(\n[.l]<?"), Pt(nw), Lit(")")) END;
     (* groff evaluates from left to right; in basic units, the width
        times the ratio could overflow *)
-    h := L.Cat3(w, Lit("/1000*"), L.Literal(Sh.IntRope(ratio)))
+    h := L.Cat3(w, Lit("/1000*"), L.Literal(Ropes.FromInt(ratio)))
   END;
   RETURN TRUE
 END ImageSize;
@@ -348,8 +343,8 @@ BEGIN
     RETURN L.Cat3(L.Cr(), Lit(".BR"), L.Cr())
   | A.Math:
     m := i(A.MathInl);
-    IF m.math = A.InlineMath THEN RETURN StrDoc(CatS(Cat(R("$"), m.text), "$")) END;
-    d := StrDoc(CatS(Cat(R("$$"), m.text), "$$"));
+    IF m.math = A.InlineMath THEN RETURN StrDoc(Ropes.AppendString(Cat(R("$"), m.text), "$")) END;
+    d := StrDoc(Ropes.AppendString(Cat(R("$$"), m.text), "$$"));
     IF inArg THEN RETURN d END;
     RETURN Above3(L.Cat(L.Cr(), Lit(".BR")), d, Lit(".BR"))
   | A.RawInline:
@@ -392,7 +387,7 @@ BEGIN
   inHeader := TRUE;
   contents := Arg(h.inlines);
   inHeader := FALSE;
-  n := L.Literal(Sh.IntRope(h.level));
+  n := L.Literal(Ropes.FromInt(h.level));
   d := L.Cat(Lit(".HEADING "), n);
   id := AttrId(h.attr);
   IF Len(id) > 0 THEN d := L.Cat3(d, Lit(" NAMED "), Name(id)) END;
@@ -483,17 +478,17 @@ BEGIN
   CASE l.style OF
     A.LowerAlpha: s := R("alpha")
   | A.UpperAlpha: s := R("ALPHA")
-  | A.LowerRoman: s := Cat(R("roman"), Sh.IntRope(l.start + n - 1))
-  | A.UpperRoman: s := Cat(R("ROMAN"), Sh.IntRope(l.start + n - 1))
+  | A.LowerRoman: s := Cat(R("roman"), Ropes.FromInt(l.start + n - 1))
+  | A.UpperRoman: s := Cat(R("ROMAN"), Ropes.FromInt(l.start + n - 1))
   ELSE s := R("DIGIT")
   END;
   CASE l.delim OF
-    A.OneParen: s := CatS(s, " )")
-  | A.TwoParens: s := CatS(s, " ) (")
-  ELSE s := CatS(s, " .")
+    A.OneParen: s := Ropes.AppendString(s, " )")
+  | A.TwoParens: s := Ropes.AppendString(s, " ) (")
+  ELSE s := Ropes.AppendString(s, " .")
   END;
   d := L.Literal(Cat(R(".LIST "), s));
-  IF l.start # 1 THEN d := Above(d, L.Literal(Cat(R(".RESET_LIST "), Sh.IntRope(l.start)))) END;
+  IF l.start # 1 THEN d := Above(d, L.Literal(Cat(R(".RESET_LIST "), Ropes.FromInt(l.start)))) END;
   RETURN Above(d, Items(l.items))
 END OrderedList;
 

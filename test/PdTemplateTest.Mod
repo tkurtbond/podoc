@@ -76,15 +76,6 @@ BEGIN
   p[n - 1] := 0AX; p[n] := 0X
 END Part;
 
-PROCEDURE ShowRope(r: Ropes.Rope);
-  VAR s: POINTER TO ARRAY OF CHAR; n: LONGINT;
-BEGIN
-  n := Ropes.Length(r); NEW(s, n + 1);
-  IF n > 0 THEN Ropes.Blit(r, 0, s^, 0, n) END;
-  s[n] := 0X;
-  Out.String(s^)
-END ShowRope;
-
 (* The golden test test/templates/name.test *)
 PROCEDURE Golden(name: ARRAY OF CHAR);
   VAR path, tpath: ARRAY 256 OF CHAR; t, j, tm: PdIO.Text; len, a, b, jn, tn: LONGINT;
@@ -109,8 +100,8 @@ BEGIN
   IF Ropes.Equal(got, want) THEN Ok(name)
   ELSE
     Bad(name);
-    Out.String("-- got:"); Out.Ln; ShowRope(got);
-    Out.String("-- want:"); Out.Ln; ShowRope(want)
+    Out.String("-- got:"); Out.Ln; Ropes.Write(got);
+    Out.String("-- want:"); Out.Ln; Ropes.Write(want)
   END
 END Golden;
 
@@ -146,7 +137,7 @@ BEGIN
   END;
   got := L.Render(T.Render(tmpl, ctx), w);
   IF Ropes.Equal(got, Ropes.FromSubchars(wt^, 0, wn)) THEN Ok(name)
-  ELSE Bad(name); Out.String("-- got:"); Out.Ln; ShowRope(got); Out.Ln
+  ELSE Bad(name); Out.String("-- got:"); Out.Ln; Ropes.Write(got); Out.Ln
   END
 END Renders;
 

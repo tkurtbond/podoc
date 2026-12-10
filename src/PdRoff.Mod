@@ -8,7 +8,7 @@ IMPORT Ropes, Strings, Utf8, Unicode, A := PdAst, L := PdLayout, Sh := PdShared,
 
 TYPE
   Rope = Ropes.Rope;
-  Buf = POINTER TO ARRAY OF CHAR;
+  Buf = Ropes.Chars;
 
   (* The font features on: italic, bold, code (constant width) and
      the one pandoc calls V *)
@@ -38,11 +38,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
-
 PROCEDURE CatC(a: Rope; ch: CHAR): Rope;
 BEGIN
   RETURN Ropes.Cat(a, Ropes.FromChar(ch))
@@ -58,16 +53,6 @@ BEGIN
   RETURN Ropes.EqualString(r, s)
 END Eq;
 
-(* The text of r in a new buffer, 0X after it *)
-PROCEDURE ToBuf(r: Rope): Buf;
-  VAR b: Buf; n: LONGINT;
-BEGIN
-  n := Len(r); NEW(b, n + 1);
-  IF n > 0 THEN Ropes.Blit(r, 0, b^, 0, n) END;
-  b[n] := 0X;
-  RETURN b
-END ToBuf;
-
 (* The rune ru, encoded *)
 PROCEDURE RuneRope(ru: Utf8.Rune): Rope;
   VAR s: ARRAY 8 OF CHAR; k: LONGINT;
@@ -81,7 +66,7 @@ END RuneRope;
 PROCEDURE MapCase*(r: Rope; up: BOOLEAN): Rope;
   VAR b: Buf; n, i, q: LONGINT; out: Rope; ru: Utf8.Rune;
 BEGIN
-  n := Len(r); b := ToBuf(r); out := NIL; i := 0;
+  n := Len(r); b := Ropes.ToChars(r); out := NIL; i := 0;
   WHILE i < n DO
     q := i;
     IF Utf8.Decode(b^, q, ru) & (q > i) THEN
@@ -103,7 +88,7 @@ PROCEDURE EscapeStr*(r: Rope): Rope;
 BEGIN
   n := Len(r);
   IF n = 0 THEN RETURN NIL END;
-  b := ToBuf(r);
+  b := Ropes.ToChars(r);
   out := NIL; start := 0; i := 0;
   WHILE i < n DO
     rep[0] := 0X; k := 1;
@@ -139,7 +124,7 @@ BEGIN
     END;
     IF rep[0] # 0X THEN
       IF i > start THEN out := Cat(out, Ropes.Substring(r, start, i - start)) END;
-      out := CatS(out, rep); INC(i, k); start := i
+      out := Ropes.AppendString(out, rep); INC(i, k); start := i
     ELSE INC(i)
     END
   END;
@@ -153,7 +138,7 @@ END EscapeStr;
 PROCEDURE ToSmallCaps*(r: Rope): Rope;
   VAR b: Buf; n, i, q: LONGINT; out, run: Rope; ru: Utf8.Rune; lower: BOOLEAN;
 BEGIN
-  n := Len(r); b := ToBuf(r);
+  n := Len(r); b := Ropes.ToChars(r);
   out := NIL; run := NIL; lower := FALSE; i := 0;
   WHILE i < n DO
     q := i;
@@ -162,13 +147,13 @@ BEGIN
       run := Cat(run, RuneRope(Unicode.ToUpper(ru))); lower := TRUE
     ELSE
       IF lower THEN
-        out := CatS(Cat(CatS(out, "\s-2"), EscapeStr(run)), "\s0"); run := NIL; lower := FALSE
+        out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\s-2"), EscapeStr(run)), "\s0"); run := NIL; lower := FALSE
       END;
       out := Cat(out, EscapeStr(Ropes.Substring(r, i, q - i)))
     END;
     i := q
   END;
-  IF lower THEN out := CatS(Cat(CatS(out, "\s-2"), EscapeStr(run)), "\s0") END;
+  IF lower THEN out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\s-2"), EscapeStr(run)), "\s0") END;
   RETURN out
 END ToSmallCaps;
 
@@ -177,7 +162,7 @@ PROCEDURE ToAscii*(r: Rope): Rope;
   VAR b, o: Buf; n, i, q, k, j: LONGINT; ru: Utf8.Rune; ch: CHAR;
     d: ARRAY 12 OF CHAR;
 BEGIN
-  n := Len(r); b := ToBuf(r);
+  n := Len(r); b := Ropes.ToChars(r);
   NEW(o, 10 * n + 1); k := 0; i := 0; (* a byte gives at most _u1114111_ *)
   WHILE i < n DO
     q := i;
@@ -212,7 +197,7 @@ PROCEDURE EscapePDFString*(r: Rope): Rope;
   VAR b, o: Buf; n, i, q, k: LONGINT; ru, lo, hi: LONGINT; x: Utf8.Rune;
     plain: BOOLEAN; ch: CHAR;
 BEGIN
-  n := Len(r); b := ToBuf(r);
+  n := Len(r); b := Ropes.ToChars(r);
   plain := TRUE; i := 0;
   WHILE plain & (i < n) DO
     ch := b[i];
@@ -260,13 +245,13 @@ PROCEDURE EscapeUri*(r: Rope): Rope;
   VAR b: Buf; n, i: LONGINT; out: Rope; ch: CHAR; s: ARRAY 4 OF CHAR; hex: ARRAY 17 OF CHAR;
 BEGIN
   hex := "0123456789ABCDEF";
-  n := Len(r); b := ToBuf(r); out := NIL;
+  n := Len(r); b := Ropes.ToChars(r); out := NIL;
   FOR i := 0 TO n - 1 DO
     ch := b[i];
     IF UriChar(ch) THEN out := CatC(out, ch)
     ELSE
       s[0] := "%"; s[1] := hex[ORD(ch) DIV 16]; s[2] := hex[ORD(ch) MOD 16]; s[3] := 0X;
-      out := CatS(out, s)
+      out := Ropes.AppendString(out, s)
     END
   END;
   RETURN out
@@ -277,16 +262,12 @@ END EscapeUri;
 (* The extension of the path s, as takeExtension finds it, with its
    period; NIL if it has none *)
 PROCEDURE Extension*(s: Rope): Rope;
-  VAR n, i: LONGINT; ch: CHAR;
+  VAR i: LONGINT; stops: Ropes.CharSet;
 BEGIN
-  n := Len(s); i := n;
-  WHILE i > 0 DO
-    DEC(i); ch := Ropes.Fetch(s, i);
-    IF ch = "/" THEN RETURN NIL
-    ELSIF ch = "." THEN RETURN Ropes.Substring(s, i, n - i)
-    END
-  END;
-  RETURN NIL
+  Ropes.MakeCharSet("./", stops);
+  i := Ropes.RIndexSet(s, stops, TRUE, Len(s) - 1);
+  IF (i < 0) OR (Ropes.Fetch(s, i) = "/") THEN RETURN NIL END;
+  RETURN Ropes.Substring(s, i, Len(s) - i)
 END Extension;
 
 (* The dimension key of attr in points (inPoints), FALSE if it has
@@ -298,7 +279,7 @@ BEGIN
   v := A.GetKeyVal(attr, key, found);
   IF ~found OR ~Sh.NumUnit(v, int, frac, unit) THEN RETURN FALSE END;
   num := int;
-  IF frac # NIL THEN num := Cat(CatS(num, "."), frac) END;
+  IF frac # NIL THEN num := Cat(Ropes.AppendString(num, "."), frac) END;
   IF Len(num) >= LEN(s) THEN RETURN FALSE END;
   Ropes.ToString(num, s);
   Strings.StrToLongReal(s, x);
@@ -323,17 +304,17 @@ BEGIN
   IF (n >= 4000) OR (n < 0) THEN RETURN R("?") END;
   r := NIL;
   WHILE n >= 1000 DO r := CatC(r, "M"); DEC(n, 1000) END;
-  IF n >= 900 THEN r := CatS(r, "CM"); DEC(n, 900) END;
+  IF n >= 900 THEN r := Ropes.AppendString(r, "CM"); DEC(n, 900) END;
   IF n >= 500 THEN r := CatC(r, "D"); DEC(n, 500) END;
-  IF n >= 400 THEN r := CatS(r, "CD"); DEC(n, 400) END;
+  IF n >= 400 THEN r := Ropes.AppendString(r, "CD"); DEC(n, 400) END;
   WHILE n >= 100 DO r := CatC(r, "C"); DEC(n, 100) END;
-  IF n >= 90 THEN r := CatS(r, "XC"); DEC(n, 90) END;
+  IF n >= 90 THEN r := Ropes.AppendString(r, "XC"); DEC(n, 90) END;
   IF n >= 50 THEN r := CatC(r, "L"); DEC(n, 50) END;
-  IF n >= 40 THEN r := CatS(r, "XL"); DEC(n, 40) END;
+  IF n >= 40 THEN r := Ropes.AppendString(r, "XL"); DEC(n, 40) END;
   WHILE n >= 10 DO r := CatC(r, "X"); DEC(n, 10) END;
-  IF n = 9 THEN r := CatS(r, "IX"); n := 0 END;
+  IF n = 9 THEN r := Ropes.AppendString(r, "IX"); n := 0 END;
   IF n >= 5 THEN r := CatC(r, "V"); DEC(n, 5) END;
-  IF n = 4 THEN r := CatS(r, "IV"); n := 0 END;
+  IF n = 4 THEN r := Ropes.AppendString(r, "IV"); n := 0 END;
   WHILE n >= 1 DO r := CatC(r, "I"); DEC(n) END;
   RETURN r
 END Roman;
@@ -428,8 +409,8 @@ BEGIN
   p := s.pieces;
   WHILE p # NIL DO
     CASE p.kind OF
-      PdCode.Reserved: out := CatS(Cat(CatS(out, bold), EscapeStr(p.text)), back)
-    | PdCode.Comment: out := CatS(Cat(CatS(out, italic), EscapeStr(p.text)), back)
+      PdCode.Reserved: out := Ropes.AppendString(Cat(Ropes.AppendString(out, bold), EscapeStr(p.text)), back)
+    | PdCode.Comment: out := Ropes.AppendString(Cat(Ropes.AppendString(out, italic), EscapeStr(p.text)), back)
     ELSE out := Cat(out, EscapeStr(p.text))
     END;
     p := p.next
@@ -447,14 +428,14 @@ PROCEDURE AlignedLine(l: PdCodeAlign.Line; upto: PdCodeAlign.Segment; align: INT
 BEGIN
   out := NIL; s := l.segs;
   WHILE (s # NIL) & (s # upto) DO
-    col := Sh.IntRope(s.col);
+    col := Ropes.FromInt(s.col);
     IF s = l.segs THEN
-      IF s.col > 0 THEN out := CatS(Cat(CatS(out, "\h'|"), col), "u*\n[PdCodeCol]u'")
-      ELSIF Ropes.Fetch(s.pieces.text, 0) = "." THEN out := CatS(out, "\&")
+      IF s.col > 0 THEN out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\h'|"), col), "u*\n[PdCodeCol]u'")
+      ELSIF Ropes.Fetch(s.pieces.text, 0) = "." THEN out := Ropes.AppendString(out, "\&")
       END
     ELSIF align = PdCodeAlign.Fixed THEN
-      out := CatS(Cat(CatS(out, "\h'("), col), "u*\n[PdCodeCol]u-\n[.k]u)>?\n[PdCodeGap]u'")
-    ELSE out := CatS(Cat(CatS(out, "\h'|\n[PdG"), Sh.IntRope(s.group.id)), "]u'")
+      out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\h'("), col), "u*\n[PdCodeCol]u-\n[.k]u)>?\n[PdCodeGap]u'")
+    ELSE out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\h'|\n[PdG"), Ropes.FromInt(s.group.id)), "]u'")
     END;
     out := SegText(out, s, bold, italic, back);
     s := s.next
@@ -477,20 +458,20 @@ PROCEDURE AlignedCode*(text: Rope; lang: PdCode.Language; align: INTEGER;
 BEGIN
   IF lang = NIL THEN sp := NIL ELSE sp := PdCode.Scan(lang, text) END;
   b := PdCodeAlign.Layout(text, sp);
-  out := CatC(CatS(CatC(R(".if !r PdCodeCol .nr PdCodeCol 0.5m"), 0AX), ".if !r PdCodeGap .nr PdCodeGap 1m"), 0AX);
+  out := CatC(Ropes.AppendString(CatC(R(".if !r PdCodeCol .nr PdCodeCol 0.5m"), 0AX), ".if !r PdCodeGap .nr PdCodeGap 1m"), 0AX);
   IF align # PdCodeAlign.Fixed THEN
     g := b.groups;
     WHILE g # NIL DO
-      reg := CatS(Sh.IntRope(g.id), " ");
-      out := Cat(CatS(out, ".nr PdG"), reg);
-      IF align = PdCodeAlign.Hybrid THEN out := CatS(Cat(out, Sh.IntRope(g.col)), "*\n[PdCodeCol]")
-      ELSE out := CatS(out, "0")
+      reg := Ropes.AppendString(Ropes.FromInt(g.id), " ");
+      out := Cat(Ropes.AppendString(out, ".nr PdG"), reg);
+      IF align = PdCodeAlign.Hybrid THEN out := Ropes.AppendString(Cat(out, Ropes.FromInt(g.col)), "*\n[PdCodeCol]")
+      ELSE out := Ropes.AppendString(out, "0")
       END;
       out := CatC(out, 0AX);
       m := g.members;
       WHILE m # NIL DO
-        out := CatS(Cat(CatS(Cat(CatS(out, ".nr PdG"), reg), "\n[PdG"), Sh.IntRope(g.id)), "]>?(\w'\&");
-        out := CatS(Cat(out, AlignedLine(m.line, m.seg, align, bold, italic, back)), "'u+\n[PdCodeGap]u)");
+        out := Ropes.AppendString(Cat(Ropes.AppendString(Cat(Ropes.AppendString(out, ".nr PdG"), reg), "\n[PdG"), Ropes.FromInt(g.id)), "]>?(\w'\&");
+        out := Ropes.AppendString(Cat(out, AlignedLine(m.line, m.seg, align, bold, italic, back)), "'u+\n[PdCodeGap]u)");
         out := CatC(out, 0AX);
         m := m.next
       END;
@@ -536,11 +517,11 @@ BEGIN
   out := NIL;
   WHILE i # NIL DO
     CASE i.kind OF
-      A.Space, A.SoftBreak: out := CatS(out, " ")
+      A.Space, A.SoftBreak: out := Ropes.AppendString(out, " ")
     | A.LineBreak: out := CatC(out, 0AX)
     | A.Span: IF ~Scripts(out, i(A.ContInl).content, sup) THEN RETURN FALSE END
     | A.Str:
-      b := ToBuf(i(A.StrInl).text); n := Len(i(A.StrInl).text); k := 0;
+      b := Ropes.ToChars(i(A.StrInl).text); n := Len(i(A.StrInl).text); k := 0;
       WHILE k < n DO
         q := k;
         IF ~Utf8.Decode(b^, q, ru) OR (q <= k) THEN RETURN FALSE END;
@@ -578,7 +559,7 @@ BEGIN
   WHILE i # NIL DO
     CASE i.kind OF
       A.Str: r := Cat(r, i(A.StrInl).text)
-    | A.Space, A.SoftBreak: r := CatS(r, " ")
+    | A.Space, A.SoftBreak: r := Ropes.AppendString(r, " ")
     | A.LineBreak: r := CatC(r, 0AX)
     | A.Code: r := Cat(r, i(A.CodeInl).text)
     | A.Math: r := Cat(r, i(A.MathInl).text)
@@ -587,23 +568,23 @@ BEGIN
       IF Eq(t.format, "plain") THEN r := Cat(r, t.text) END
     | A.Quoted:
       IF i(A.QuotedInl).quote = A.DoubleQuote THEN
-        r := CatS(r, "“"); PlainTo(r, nt, nn, i(A.ContInl).content); r := CatS(r, "”")
+        r := Ropes.AppendString(r, "“"); PlainTo(r, nt, nn, i(A.ContInl).content); r := Ropes.AppendString(r, "”")
       ELSE
-        r := CatS(r, "‘"); PlainTo(r, nt, nn, i(A.ContInl).content); r := CatS(r, "’")
+        r := Ropes.AppendString(r, "‘"); PlainTo(r, nt, nn, i(A.ContInl).content); r := Ropes.AppendString(r, "’")
       END
     | A.Image:
-      r := CatS(r, "["); PlainTo(r, nt, nn, i(A.ContInl).content); r := CatS(r, "]")
+      r := Ropes.AppendString(r, "["); PlainTo(r, nt, nn, i(A.ContInl).content); r := Ropes.AppendString(r, "]")
     | A.SmallCaps:
       c := NIL; PlainTo(c, nt, nn, i(A.ContInl).content); r := Cat(r, MapCase(c, TRUE))
     | A.Superscript, A.Subscript:
       IF ~Scripts(r, i(A.ContInl).content, i.kind = A.Superscript) THEN
-        IF i.kind = A.Superscript THEN r := CatS(r, "^(") ELSE r := CatS(r, "_(") END;
-        PlainTo(r, nt, nn, i(A.ContInl).content); r := CatS(r, ")")
+        IF i.kind = A.Superscript THEN r := Ropes.AppendString(r, "^(") ELSE r := Ropes.AppendString(r, "_(") END;
+        PlainTo(r, nt, nn, i(A.ContInl).content); r := Ropes.AppendString(r, ")")
       END
     | A.Note:
       INC(nn);
-      r := CatS(Cat(CatS(r, "["), Sh.IntRope(nn)), "]");
-      nt := CatS(Cat(CatS(CatC(CatC(nt, 0AX), 0AX), "["), Sh.IntRope(nn)), "] ");
+      r := Ropes.AppendString(Cat(Ropes.AppendString(r, "["), Ropes.FromInt(nn)), "]");
+      nt := Ropes.AppendString(Cat(Ropes.AppendString(CatC(CatC(nt, 0AX), 0AX), "["), Ropes.FromInt(nn)), "] ");
       nt := Cat(nt, Sh.StringifyBlocks(i(A.NoteInl).blocks))
     ELSE
       IF i IS A.ContInl THEN PlainTo(r, nt, nn, i(A.ContInl).content) END
@@ -694,7 +675,7 @@ BEGIN
     | A.AlignCenter: s := CatC(s, "c")
     ELSE s := CatC(s, "l")
     END;
-    IF widths[k] # 0 THEN s := CatS(Cat(CatS(s, "w("), Sh.Fixed(70 * widths[k], 1)), "n)") END;
+    IF widths[k] # 0 THEN s := Ropes.AppendString(Cat(Ropes.AppendString(s, "w("), Sh.Fixed(70 * widths[k], 1)), "n)") END;
     INC(k); cs := cs.next
   END;
   desc := L.Literal(CatC(s, "."));
@@ -716,7 +697,7 @@ BEGIN
     WHILE (k < rows.n) & (k < ncols) DO
       d := blocks(rows.cells[k]);
       IF ~simple THEN
-        d := L.Above(L.Literal(CatS(Cat(R(".nr LL "), Sh.Fixed(widths[k] * 70, 1)), "n")), d)
+        d := L.Above(L.Literal(Ropes.AppendString(Cat(R(".nr LL "), Sh.Fixed(widths[k] * 70, 1)), "n")), d)
       END;
       AddDoc(cols, lastCol, d); INC(k)
     END;

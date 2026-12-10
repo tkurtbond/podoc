@@ -48,20 +48,8 @@ PROCEDURE^ StringifyBlocksTo(VAR r: Rope; b: A.Block);
 
 PROCEDURE Add(VAR r: Rope; s: ARRAY OF CHAR);
 BEGIN
-  r := Ropes.Cat(r, Ropes.FromString(s))
+  r := Ropes.AppendString(r, s)
 END Add;
-
-(* Whether the rope r starts with s *)
-PROCEDURE StartsWith*(r: Rope; s: ARRAY OF CHAR): BOOLEAN;
-  VAR i: LONGINT;
-BEGIN
-  i := 0;
-  WHILE (i < LEN(s)) & (s[i] # 0X) DO
-    IF (i >= Ropes.Length(r)) OR (Ropes.Fetch(r, i) # s[i]) THEN RETURN FALSE END;
-    INC(i)
-  END;
-  RETURN TRUE
-END StartsWith;
 
 PROCEDURE StringifyTo(VAR r: Rope; i: A.Inline);
 BEGIN
@@ -73,7 +61,7 @@ BEGIN
     | A.Math: r := Ropes.Cat(r, i(A.MathInl).text)
     | A.RawInline:
       IF Ropes.EqualString(i(A.RawInl).format, "html")
-         & StartsWith(i(A.RawInl).text, "<br") THEN
+         & Ropes.HasPrefix(i(A.RawInl).text, "<br") THEN
         Add(r, " ")
       END
     | A.Quoted:
@@ -192,19 +180,6 @@ BEGIN
   RETURN FALSE
 END HasKey;
 
-(* The decimal digits of n *)
-PROCEDURE IntRope*(n: LONGINT): Rope;
-  VAR s: ARRAY 24 OF CHAR; d: ARRAY 24 OF CHAR; i, k: INTEGER; neg: BOOLEAN;
-BEGIN
-  neg := n < 0; IF neg THEN n := -n END;
-  i := 0;
-  REPEAT d[i] := CHR(ORD("0") + n MOD 10); n := n DIV 10; INC(i) UNTIL n = 0;
-  k := 0; IF neg THEN s[0] := "-"; k := 1 END;
-  WHILE i > 0 DO DEC(i); s[k] := d[i]; INC(k) END;
-  s[k] := 0X;
-  RETURN Ropes.FromString(s)
-END IntRope;
-
 (* combineAttr a b: a's id unless it is empty; the classes of a, then
    those of b, each once; the key-values of b, after those of a whose
    keys b does not have *)
@@ -292,7 +267,7 @@ BEGIN
     num := NIL;
     FOR i := 0 TO n - 1 DO
       IF i > 0 THEN num := Ropes.Cat(num, Ropes.FromString(".")) END;
-      num := Ropes.Cat(num, IntRope(newNum[i]))
+      num := Ropes.Cat(num, Ropes.FromInt(newNum[i]))
     END;
     A.AddKeyVal(dattr, A.S("number"), num);
     A.AddKeyVal(hattr, A.S("number"), num)

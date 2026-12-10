@@ -14,7 +14,7 @@ IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
 
 TYPE
   Rope = Ropes.Rope;
-  Buf = POINTER TO ARRAY OF CHAR;
+  Buf = Ropes.Chars;
   Hang = POINTER TO ARRAY OF LONGINT;
   Aligns = POINTER TO ARRAY OF INTEGER;
 
@@ -53,11 +53,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
-
 (* a, s and a new line *)
 PROCEDURE CatL(a: Rope; s: ARRAY OF CHAR): Rope;
 BEGIN
@@ -74,16 +69,6 @@ BEGIN
   RETURN Ropes.EqualString(r, s)
 END Eq;
 
-(* The text of r in a new buffer, 0X after it *)
-PROCEDURE ToBuf(r: Rope): Buf;
-  VAR b: Buf; n: LONGINT;
-BEGIN
-  n := Len(r); NEW(b, n + 1);
-  IF n > 0 THEN Ropes.Blit(r, 0, b^, 0, n) END;
-  b[n] := 0X;
-  RETURN b
-END ToBuf;
-
 (* r with & < > written as entities; with quotes, " and ' too (as an
    attribute's value); with fe, U+FE0E (text presentation) after the
    arrows U+21A9 and U+2194 that lack it, as pandoc's strToHtml *)
@@ -92,7 +77,7 @@ PROCEDURE Escape(r: Rope; quotes, fe: BOOLEAN): Rope;
 BEGIN
   n := Len(r);
   IF n = 0 THEN RETURN NIL END;
-  b := ToBuf(r);
+  b := Ropes.ToChars(r);
   out := NIL; start := 0; i := 0;
   WHILE i < n DO
     ch := b[i]; ent[0] := 0X;
@@ -104,13 +89,13 @@ BEGIN
     END;
     IF ent[0] # 0X THEN
       IF i > start THEN out := Cat(out, Ropes.FromSubchars(b^, start, i - start)) END;
-      out := CatS(out, ent); INC(i); start := i
+      out := Ropes.AppendString(out, ent); INC(i); start := i
     ELSIF fe & (ch = 0E2X) & (i + 2 < n) & (b[i + 1] = 86X)
        & ((b[i + 2] = 0A9X) OR (b[i + 2] = 94X))
        & ~((i + 5 < n) & (b[i + 3] = 0EFX) & (b[i + 4] = 0B8X) & (b[i + 5] = 8EX)) THEN
       out := Cat(out, Ropes.FromSubchars(b^, start, i + 3 - start));
       ent[0] := 0EFX; ent[1] := 0B8X; ent[2] := 8EX; ent[3] := 0X;
-      out := CatS(out, ent); INC(i, 3); start := i
+      out := Ropes.AppendString(out, ent); INC(i, 3); start := i
     ELSE INC(i)
     END
   END;
@@ -141,7 +126,7 @@ END IsKnown;
 PROCEDURE KeyName(key: Rope): Rope;
 BEGIN
   IF (IsKnown(key) & ~Eq(key, "label")) OR (Ropes.IndexChar(key, ":", 0) >= 0)
-     OR Sh.StartsWith(key, "data-") OR Sh.StartsWith(key, "aria-") THEN
+     OR Ropes.HasPrefix(key, "data-") OR Ropes.HasPrefix(key, "aria-") THEN
     RETURN key
   END;
   RETURN Cat(R("data-"), key)
@@ -150,7 +135,7 @@ END KeyName;
 (* r, then ' name="value"', value escaped *)
 PROCEDURE Pair(r, name, value: Rope): Rope;
 BEGIN
-  RETURN CatS(Cat(CatS(Cat(CatS(r, " "), name), '="'), Escape(value, TRUE, FALSE)), '"')
+  RETURN Ropes.AppendString(Cat(Ropes.AppendString(Cat(Ropes.AppendString(r, " "), name), '="'), Escape(value, TRUE, FALSE)), '"')
 END Pair;
 
 PROCEDURE PairS(r: Rope; name: ARRAY OF CHAR; value: Rope): Rope;
@@ -173,7 +158,7 @@ BEGIN
       dup := FALSE; m := classes;
       WHILE (m # l) & ~dup DO dup := Ropes.Equal(m.s, l.s); m := m.next END;
       IF ~dup THEN
-        IF cls # NIL THEN cls := CatS(cls, " ") END;
+        IF cls # NIL THEN cls := Ropes.AppendString(cls, " ") END;
         cls := Cat(cls, l.s)
       END
     END;
@@ -362,7 +347,7 @@ END IsSpace;
 PROCEDURE CssRules(s: Rope): A.KeyVal;
   VAR b: Buf; n, i, ps, vs: LONGINT; a: A.Attr; p, v: Rope; first: BOOLEAN;
 BEGIN
-  b := ToBuf(s); n := Len(s); i := 0; a := A.NewAttr(NIL); first := TRUE;
+  b := Ropes.ToChars(s); n := Len(s); i := 0; a := A.NewAttr(NIL); first := TRUE;
   LOOP
     IF (i >= n) OR (b[i] = ":") THEN
       IF first THEN RETURN NIL END;
@@ -391,7 +376,7 @@ BEGIN
   p := kvs;
   WHILE (p # NIL) & ~Eq(p.key, "style") DO p := p.next END;
   IF p = NIL THEN
-    RETURN NewKV(R("style"), CatS(CatS(CatS(R(key), ": "), value), ";"), kvs)
+    RETURN NewKV(R("style"), Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(R(key), ": "), value), ";"), kvs)
   END;
   rules := CssRules(p.value); q := rules; found := FALSE;
   WHILE (q # NIL) & ~found DO
@@ -401,8 +386,8 @@ BEGIN
   IF ~found THEN rules := NewKV(R(key), R(value), rules) END;
   style := NIL; q := rules;
   WHILE q # NIL DO
-    IF style # NIL THEN style := CatS(style, " ") END;
-    style := CatS(Cat(CatS(Cat(style, q.key), ": "), q.value), ";");
+    IF style # NIL THEN style := Ropes.AppendString(style, " ") END;
+    style := Ropes.AppendString(Cat(Ropes.AppendString(Cat(style, q.key), ": "), q.value), ";");
     q := q.next
   END;
   a := A.NewAttr(NIL); q := kvs;
@@ -441,7 +426,7 @@ PROCEDURE SpanTag(c: Rope; VAR open, close: ARRAY OF CHAR);
 BEGIN
   IF Eq(c, "kbd") OR Eq(c, "mark") OR Eq(c, "dfn") OR Eq(c, "abbr") THEN
     Ropes.ToString(Cat(R("<"), c), open);
-    Ropes.ToString(CatS(Cat(R("</"), c), ">"), close)
+    Ropes.ToString(Ropes.AppendString(Cat(R("</"), c), ">"), close)
   ELSIF Eq(c, "smallcaps") THEN COPY('<span class="smallcaps"', open); COPY("</span>", close)
   ELSIF Eq(c, "underline") THEN COPY("<u", open); COPY("</u>", close)
   ELSE open[0] := 0X; close[0] := 0X
@@ -454,13 +439,13 @@ PROCEDURE Span(a: A.Attr; content: A.Inline): Rope;
     found: BOOLEAN;
 BEGIN
   IF CslDivClass(a) THEN
-    RETURN CatS(Cat(CatS(Cat(R('<div class="'), a.classes.s), '">'), Inlines(content)), "</div>")
+    RETURN Ropes.AppendString(Cat(Ropes.AppendString(Cat(R('<div class="'), a.classes.s), '">'), Inlines(content)), "</div>")
   END;
   classes := Classes(a); kvs := KVs(a);
   styles := NIL;
-  IF HasStr(classes, "csl-no-emph") THEN styles := CatS(styles, "font-style:normal;") END;
-  IF HasStr(classes, "csl-no-strong") THEN styles := CatS(styles, "font-weight:normal;") END;
-  IF HasStr(classes, "csl-no-smallcaps") THEN styles := CatS(styles, "font-variant:normal;") END;
+  IF HasStr(classes, "csl-no-emph") THEN styles := Ropes.AppendString(styles, "font-style:normal;") END;
+  IF HasStr(classes, "csl-no-strong") THEN styles := Ropes.AppendString(styles, "font-weight:normal;") END;
+  IF HasStr(classes, "csl-no-smallcaps") THEN styles := Ropes.AppendString(styles, "font-variant:normal;") END;
   IF styles # NIL THEN kvs := NewKV(R("style"), styles, kvs) END;
   found := FALSE; cs := NIL; innerOpen := NIL; innerClose := NIL;
   outerOpen := NIL; outerClose := NIL;
@@ -469,7 +454,7 @@ BEGIN
     SpanTag(c.s, open, close);
     IF open[0] # 0X THEN
       IF ~found THEN outerOpen := R(open); outerClose := R(close); found := TRUE
-      ELSE innerOpen := CatS(CatS(innerOpen, open), ">"); innerClose := Cat(R(close), innerClose)
+      ELSE innerOpen := Ropes.AppendString(Ropes.AppendString(innerOpen, open), ">"); innerClose := Cat(R(close), innerClose)
       END
     ELSIF found THEN cs := NewStrL(c.s, cs)
     END;
@@ -477,18 +462,18 @@ BEGIN
   END;
   h := Inlines(content);
   IF found THEN
-    RETURN Cat(Cat(Cat(CatS(Cat(outerOpen, AttrStr(Id(a), cs, kvs)), ">"), innerOpen),
+    RETURN Cat(Cat(Cat(Ropes.AppendString(Cat(outerOpen, AttrStr(Id(a), cs, kvs)), ">"), innerOpen),
       Cat(h, innerClose)), outerClose)
   END;
   classes := WithoutClass(WithoutClass(WithoutClass(classes, "csl-no-emph"),
     "csl-no-strong"), "csl-no-smallcaps");
-  RETURN CatS(Cat(CatS(Cat(R("<span"), AttrStr(Id(a), classes, kvs)), ">"), h), "</span>")
+  RETURN Ropes.AppendString(Cat(Ropes.AppendString(Cat(R("<span"), AttrStr(Id(a), classes, kvs)), ">"), h), "</span>")
 END Span;
 
 (* Element: <tag>content</tag> *)
 PROCEDURE Wrap(tag: ARRAY OF CHAR; content: Rope): Rope;
 BEGIN
-  RETURN CatS(CatS(CatS(Cat(CatS(CatS(R("<"), tag), ">"), content), "</"), tag), ">")
+  RETURN Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(Cat(Ropes.AppendString(Ropes.AppendString(R("<"), tag), ">"), content), "</"), tag), ">")
 END Wrap;
 
 (* Highlighted code (Phase 24.5; decision 46) *)
@@ -499,8 +484,8 @@ END Wrap;
 PROCEDURE CodePiece(out, r: Rope; kind: INTEGER; block: BOOLEAN): Rope;
 BEGIN
   IF block THEN r := Escape(r, TRUE, FALSE) ELSE r := Text(r) END;
-  IF kind = PdCode.Reserved THEN RETURN CatS(Cat(CatS(out, "<b>"), r), "</b>")
-  ELSIF kind = PdCode.Comment THEN RETURN CatS(Cat(CatS(out, "<i>"), r), "</i>")
+  IF kind = PdCode.Reserved THEN RETURN Ropes.AppendString(Cat(Ropes.AppendString(out, "<b>"), r), "</b>")
+  ELSIF kind = PdCode.Comment THEN RETURN Ropes.AppendString(Cat(Ropes.AppendString(out, "<i>"), r), "</i>")
   END;
   RETURN Cat(out, r)
 END CodePiece;
@@ -524,9 +509,9 @@ END Highlight;
 PROCEDURE Gap(out: Rope; n: LONGINT): Rope;
 BEGIN
   IF n > 0 THEN
-    out := CatS(out, '<span class="pd-gap">');
-    WHILE n > 0 DO out := CatS(out, " "); DEC(n) END;
-    out := CatS(out, "</span>")
+    out := Ropes.AppendString(out, '<span class="pd-gap">');
+    WHILE n > 0 DO out := Ropes.AppendString(out, " "); DEC(n) END;
+    out := Ropes.AppendString(out, "</span>")
   END;
   RETURN out
 END Gap;
@@ -549,17 +534,17 @@ BEGIN
   WHILE l # NIL DO
     s := l.segs;
     IF (s # NIL) & (s.col > 0) THEN
-      out := CatS(Cat(CatS(out, '<span class="pd-ind" style="--pd-w:'), Sh.IntRope(s.col)), '">');
-      out := CatS(Gap(out, s.gap), "</span>")
+      out := Ropes.AppendString(Cat(Ropes.AppendString(out, '<span class="pd-ind" style="--pd-w:'), Ropes.FromInt(s.col)), '">');
+      out := Ropes.AppendString(Gap(out, s.gap), "</span>")
     END;
     WHILE s # NIL DO
       IF s.next # NIL THEN
-        out := CatS(Cat(CatS(out, '<span class="pd-seg" style="--pd-w:'), Sh.IntRope(s.next.col - s.col)), '">')
+        out := Ropes.AppendString(Cat(Ropes.AppendString(out, '<span class="pd-seg" style="--pd-w:'), Ropes.FromInt(s.next.col - s.col)), '">')
       END;
       IF s # l.segs THEN out := Gap(out, s.gap) END;
       p := s.pieces;
       WHILE p # NIL DO out := CodePiece(out, p.text, p.kind, TRUE); p := p.next END;
-      IF s.next # NIL THEN out := CatS(out, "</span>") END;
+      IF s.next # NIL THEN out := Ropes.AppendString(out, "</span>") END;
       s := s.next
     END;
     out := Gap(out, l.trail);
@@ -597,7 +582,7 @@ BEGIN
     IF style = Sh.CodeNone THEN lang := NIL END;
     attr := AttrOf(c.attr); code := R("<code>"); body := Highlight(c.text, lang, TRUE)
   END;
-  RETURN CatS(Cat(Cat(CatS(Cat(R("<pre"), attr), ">"), code), body), "</code></pre>")
+  RETURN Ropes.AppendString(Cat(Cat(Ropes.AppendString(Cat(R("<pre"), attr), ">"), code), body), "</code></pre>")
 END CodeBlock;
 
 (* Inline code: highlighted, in either style, if it has a language
@@ -612,7 +597,7 @@ BEGIN
   ELSIF HasStr(classes, "variable") THEN tag := "var"; classes := DeleteClass(classes, "variable")
   ELSE tag := "code"
   END;
-  RETURN CatS(CatS(CatS(Cat(CatS(Cat(CatS(R("<"), tag), AttrStr(Id(i.attr), classes, KVs(i.attr))), ">"),
+  RETURN Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(Cat(Ropes.AppendString(Cat(Ropes.AppendString(R("<"), tag), AttrStr(Id(i.attr), classes, KVs(i.attr))), ">"),
     text), "</"), tag), ">")
 END Code;
 
@@ -631,19 +616,19 @@ BEGIN
   IF inLink > 0 THEN RETURN Span(i.attr, i.content) END;
   INC(inLink); text := Inlines(i.content); DEC(inLink);
   kvs := KVs(i.attr);
-  IF (inCite > 0) & Sh.StartsWith(i.url, "#ref-") THEN
+  IF (inCite > 0) & Ropes.HasPrefix(i.url, "#ref-") THEN
     kvs := NewKV(R("role"), R("doc-biblioref"), kvs)
   END;
-  IF Sh.StartsWith(i.url, "mailto:") THEN
+  IF Ropes.HasPrefix(i.url, "mailto:") THEN
     r := PairS(R("<a"), "href", i.url)
   ELSE
     r := PairS(R("<a"), "href", Href(i.url))
   END;
   r := Cat(r, AttrStr(Id(i.attr), Classes(i.attr), kvs));
-  IF ~Sh.StartsWith(i.url, "mailto:") & (Len(i.title) > 0) THEN
+  IF ~Ropes.HasPrefix(i.url, "mailto:") & (Len(i.title) > 0) THEN
     r := PairS(r, "title", i.title)
   END;
-  RETURN CatS(Cat(CatS(r, ">"), text), "</a>")
+  RETURN Ropes.AppendString(Cat(Ropes.AppendString(r, ">"), text), "</a>")
 END Link;
 
 (* Dimensions of images *)
@@ -658,7 +643,7 @@ END IsDigit;
 PROCEDURE ShowDouble(int, frac: Rope): Rope;
   VAR digits: Rope; b: Buf; n, i, j, first, last, exp: LONGINT; r: Rope;
 BEGIN
-  digits := Cat(int, frac); b := ToBuf(digits); n := Len(digits);
+  digits := Cat(int, frac); b := Ropes.ToChars(digits); n := Len(digits);
   first := 0; WHILE (first < n) & (b[first] = "0") DO INC(first) END;
   IF first = n THEN RETURN R("0.0") END;
   last := n - 1; WHILE b[last] = "0" DO DEC(last) END;
@@ -670,20 +655,20 @@ BEGIN
       FOR i := first TO first + exp - 1 DO
         IF i <= last THEN r := Ropes.AppendChar(r, b[i]) ELSE r := Ropes.AppendChar(r, "0") END
       END;
-      r := CatS(r, ".")
+      r := Ropes.AppendString(r, ".")
     END;
     j := first + exp;
-    IF j > last THEN r := CatS(r, "0")
+    IF j > last THEN r := Ropes.AppendString(r, "0")
     ELSE FOR i := j TO last DO r := Ropes.AppendChar(r, b[i]) END
     END;
     IF exp < 7 THEN RETURN r END
   END;
   IF (exp = 0) THEN RETURN r END;
-  r := Ropes.FromChar(b[first]); r := CatS(r, ".");
-  IF first = last THEN r := CatS(r, "0")
+  r := Ropes.FromChar(b[first]); r := Ropes.AppendString(r, ".");
+  IF first = last THEN r := Ropes.AppendString(r, "0")
   ELSE FOR i := first + 1 TO last DO r := Ropes.AppendChar(r, b[i]) END
   END;
-  RETURN Cat(CatS(r, "e"), Sh.IntRope(exp - 1))
+  RETURN Cat(Ropes.AppendString(r, "e"), Ropes.FromInt(exp - 1))
 END ShowDouble;
 
 (* Adds to a the attribute for the dimension name (width or height)
@@ -697,11 +682,11 @@ BEGIN
   IF (Len(unit) = 0) OR Eq(unit, "px") THEN
     A.AddKeyVal(a, R(name), Sh.StripZeros(int))
   ELSIF Eq(unit, "%") THEN
-    A.AddKeyVal(a, R("style"), CatS(Cat(CatS(R(name), ":"), ShowDouble(int, frac)), "%"))
+    A.AddKeyVal(a, R("style"), Ropes.AppendString(Cat(Ropes.AppendString(R(name), ":"), ShowDouble(int, frac)), "%"))
   ELSIF Eq(unit, "cm") OR Eq(unit, "mm") OR Eq(unit, "in") OR Eq(unit, "inch")
      OR Eq(unit, "pt") OR Eq(unit, "pc") OR Eq(unit, "em") THEN
     IF Eq(unit, "inch") THEN unit := R("in") END;
-    A.AddKeyVal(a, R("style"), Cat(Cat(CatS(R(name), ":"), Sh.ShowFl(int, frac)), unit))
+    A.AddKeyVal(a, R("style"), Cat(Cat(Ropes.AppendString(R(name), ":"), Sh.ShowFl(int, frac)), unit))
   END
 END AddDimension;
 
@@ -719,7 +704,7 @@ BEGIN
   style := NIL; hasStyle := FALSE; b := A.NewAttr(NIL); kv := a.attrs;
   WHILE kv # NIL DO
     IF Eq(kv.key, "style") THEN
-      IF hasStyle THEN style := CatS(style, ";") END;
+      IF hasStyle THEN style := Ropes.AppendString(style, ";") END;
       style := Cat(style, kv.value); hasStyle := TRUE
     ELSE A.AddKeyVal(b, kv.key, kv.value)
     END;
@@ -734,7 +719,7 @@ END ImgAttrs;
 PROCEDURE MediaCategory(url: Rope): INTEGER;
   VAR b: Buf; n, i, slash, dot: LONGINT; ext: ARRAY 32 OF CHAR; t: Rope;
 BEGIN
-  IF Sh.StartsWith(url, "data:") THEN
+  IF Ropes.HasPrefix(url, "data:") THEN
     i := Ropes.IndexChar(url, "/", 5);
     IF i < 0 THEN i := Len(url) END;
     t := Ropes.Substring(url, 5, i - 5);
@@ -744,7 +729,7 @@ BEGIN
     END;
     RETURN PdMime.Other
   END;
-  b := ToBuf(url); n := Len(url);
+  b := Ropes.ToChars(url); n := Len(url);
   IF (n >= 3) & (b[n - 3] = ".") & (b[n - 2] = "g") & (b[n - 1] = "z") THEN DEC(n, 3) END;
   i := 0; WHILE (i < n) & (b[i] # "?") & (b[i] # "#") DO INC(i) END;
   n := i;
@@ -773,23 +758,23 @@ BEGIN
     IF i.content = NIL THEN
       IF cat = PdMime.Video THEN alt := R("Video") ELSE alt := R("Audio") END
     END;
-    RETURN CatS(CatS(CatS(Cat(CatS(PairS(CatS(Cat(CatS(R("<"), tag), r), ' controls=""><a'),
+    RETURN Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(Cat(Ropes.AppendString(PairS(Ropes.AppendString(Cat(Ropes.AppendString(R("<"), tag), r), ' controls=""><a'),
       "href", i.url), ">"), Text(alt)), "</a></"), tag), ">")
   ELSIF cat = PdMime.Other THEN
-    RETURN CatS(Cat(R("<embed"), r), " />")
+    RETURN Ropes.AppendString(Cat(R("<embed"), r), " />")
   END;
   IF i.content # NIL THEN
     alt := A.GetKeyVal(i.attr, "alt", found);
     IF ~found THEN r := PairS(r, "alt", Sh.Stringify(i.content)) END
   END;
-  RETURN CatS(Cat(R("<img"), r), " />")
+  RETURN Ropes.AppendString(Cat(R("<img"), r), " />")
 END Image;
 
 PROCEDURE Note(i: A.NoteInl): Rope;
   VAR n, contents: Rope; last, b, nb: A.Block; link: A.Inline; la: A.Attr;
     ib: A.InlinesBlk; l: A.Inlines; empty: BOOLEAN;
 BEGIN
-  n := Sh.IntRope(noteCount + 1);
+  n := Ropes.FromInt(noteCount + 1);
   contents := NIL;
   IF i.blocks # NIL THEN
     la := A.NewAttr(NIL); A.AddClass(la, R("footnote-back"));
@@ -815,8 +800,8 @@ BEGIN
     contents := Cat(contents, Block(ib, empty))
   END;
   INC(noteCount);
-  notes := Cat(notes, CatL(Cat(CatS(PairS(R("<li"), "id", Cat(idPrefix, Cat(R("fn"), n))), ">"), contents), "</li>"));
-  RETURN CatS(Cat(CatS(PairS(PairS(CatS(PairS(R("<a"), "href", Cat(Cat(R("#"), idPrefix), Cat(R("fn"), n))),
+  notes := Cat(notes, CatL(Cat(Ropes.AppendString(PairS(R("<li"), "id", Cat(idPrefix, Cat(R("fn"), n))), ">"), contents), "</li>"));
+  RETURN Ropes.AppendString(Cat(Ropes.AppendString(PairS(PairS(Ropes.AppendString(PairS(R("<a"), "href", Cat(Cat(R("#"), idPrefix), Cat(R("fn"), n))),
     ' class="footnote-ref"'), "id", Cat(idPrefix, Cat(R("fnref"), n))), "role", R("doc-noteref")),
     "><sup>"), n), "</sup></a>")
 END Note;
@@ -837,21 +822,21 @@ BEGIN
   | A.Superscript: r := Wrap("sup", Inlines(i(A.ContInl).content))
   | A.Subscript: r := Wrap("sub", Inlines(i(A.ContInl).content))
   | A.SmallCaps:
-    r := CatS(Cat(R('<span class="smallcaps">'), Inlines(i(A.ContInl).content)), "</span>")
+    r := Ropes.AppendString(Cat(R('<span class="smallcaps">'), Inlines(i(A.ContInl).content)), "</span>")
   | A.Quoted:
     IF i(A.QuotedInl).quote = A.DoubleQuote THEN
-      r := CatS(Cat(R("“"), Inlines(i(A.ContInl).content)), "”")
+      r := Ropes.AppendString(Cat(R("“"), Inlines(i(A.ContInl).content)), "”")
     ELSE
-      r := CatS(Cat(R("‘"), Inlines(i(A.ContInl).content)), "’")
+      r := Ropes.AppendString(Cat(R("‘"), Inlines(i(A.ContInl).content)), "’")
     END
   | A.Cite:
     c := i(A.CiteInl).citations;
     WHILE c # NIL DO
-      r := Cat(r, c.id); IF c.next # NIL THEN r := CatS(r, " ") END;
+      r := Cat(r, c.id); IF c.next # NIL THEN r := Ropes.AppendString(r, " ") END;
       c := c.next
     END;
     INC(inCite);
-    r := CatS(Cat(CatS(PairS(R('<span class="citation"'), "data-cites", r), ">"),
+    r := Ropes.AppendString(Cat(Ropes.AppendString(PairS(R('<span class="citation"'), "data-cites", r), ">"),
       Inlines(i(A.ContInl).content)), "</span>");
     DEC(inCite)
   | A.Code: r := Code(i(A.CodeInl))
@@ -860,7 +845,7 @@ BEGIN
     IF i(A.MathInl).math = A.InlineMath THEN r := R('<span class="math inline">')
     ELSE r := R('<span class="math display">')
     END;
-    r := CatS(Cat(r, Escape(i(A.MathInl).text, FALSE, FALSE)), "</span>")
+    r := Ropes.AppendString(Cat(r, Escape(i(A.MathInl).text, FALSE, FALSE)), "</span>")
   | A.RawInline:
     f := i(A.RawInl);
     IF IsHtml(f.format) THEN r := f.text END
@@ -888,14 +873,14 @@ BEGIN
   contents := Inlines(h.inlines);
   num := A.GetKeyVal(h.attr, "number", found);
   IF numberSections & found & (Len(num) > 0) & ~A.HasClass(h.attr, "unnumbered") THEN
-    contents := Cat(CatS(Cat(R('<span class="header-section-number">'), num), "</span> "), contents)
+    contents := Cat(Ropes.AppendString(Cat(R('<span class="header-section-number">'), num), "</span> "), contents)
   END;
   classes := Classes(h.attr);
   IF h.level > 6 THEN classes := NewStrL(R("heading"), classes); tag := "p"
   ELSIF h.level < 1 THEN tag := "p" (* from incrementSection *)
   ELSE tag := "h0"; tag[1] := CHR(ORD("0") + h.level)
   END;
-  RETURN CatS(CatS(CatS(Cat(CatS(Cat(CatS(R("<"), tag), AttrStr(Id(h.attr), classes, KVs(h.attr))), ">"),
+  RETURN Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(Cat(Ropes.AppendString(Cat(Ropes.AppendString(R("<"), tag), AttrStr(Id(h.attr), classes, KVs(h.attr))), ">"),
     contents), "</"), tag), ">")
 END Header;
 
@@ -919,7 +904,7 @@ BEGIN
     r := CatL(Cat(R("<section"), AttrStr(ident, dclasses, dkvs)), ">");
     r := Cat(Cat(r, header), nl);
     IF h.next # NIL THEN r := Cat(Cat(r, inner), nl) END;
-    RETURN CatS(r, "</section>")
+    RETURN Ropes.AppendString(r, "</section>")
   END;
   r := AddAttrs(header, AttrStr(ident, MinusClasses(dclasses, hclasses), MinusKVs(dkvs, hkvs)));
   IF h.next # NIL THEN r := Cat(Cat(r, nl), inner) END;
@@ -968,7 +953,7 @@ BEGIN
     kv := KVs(d.attr);
     WHILE kv # NIL DO
       IF Eq(kv.key, "width") THEN
-        A.AddKeyVal(a, R("style"), CatS(Cat(R("width:"), kv.value), ";"))
+        A.AddKeyVal(a, R("style"), Ropes.AppendString(Cat(R("width:"), kv.value), ";"))
       END;
       kv := kv.next
     END
@@ -984,13 +969,13 @@ BEGIN
   IF entry THEN DEC(inCslEntry) END;
   contents := Cat(Cat(nl, contents), nl);
   IF A.HasClass(d.attr, "notes") THEN
-    RETURN CatS(Cat(CatS(Cat(R("<div"), AttrOf(d.attr)), ">"), contents), "</div>")
+    RETURN Ropes.AppendString(Cat(Ropes.AppendString(Cat(R("<div"), AttrOf(d.attr)), ">"), contents), "</div>")
   END;
   classes := Classes(d.attr);
   IF HasStr(classes, "section") THEN tag := "section"; classes := WithoutClass(classes, "section")
   ELSE tag := "div"
   END;
-  RETURN CatS(CatS(CatS(Cat(CatS(Cat(CatS(R("<"), tag), AttrStr(Id(d.attr), classes, a.attrs)), ">"),
+  RETURN Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(Cat(Ropes.AppendString(Cat(Ropes.AppendString(R("<"), tag), AttrStr(Id(d.attr), classes, a.attrs)), ">"),
     contents), "</"), tag), ">")
 END Div;
 
@@ -1013,8 +998,8 @@ PROCEDURE ListItem(b: A.Block): Rope;
 BEGIN
   IF ~TaskItem(b, checked) THEN RETURN Blocks(b) END;
   r := R('<label><input type="checkbox"');
-  IF checked THEN r := CatS(r, ' checked=""') END;
-  r := CatS(Cat(CatS(r, " />"), Inlines(b(A.InlinesBlk).inlines.next.next)), "</label>");
+  IF checked THEN r := Ropes.AppendString(r, ' checked=""') END;
+  r := Ropes.AppendString(Cat(Ropes.AppendString(r, " />"), Inlines(b(A.InlinesBlk).inlines.next.next)), "</label>");
   IF b.kind = A.Para THEN r := Wrap("p", r) END;
   IF b.next # NIL THEN r := Cat(Cat(r, nl), Blocks(b.next)) END;
   RETURN r
@@ -1025,7 +1010,7 @@ PROCEDURE List(open, close: Rope; items: A.BlockList): Rope;
 BEGIN
   r := open;
   WHILE items # NIL DO
-    r := CatS(Cat(CatS(Cat(r, nl), "<li>"), ListItem(items.blocks)), "</li>");
+    r := Ropes.AppendString(Cat(Ropes.AppendString(Cat(r, nl), "<li>"), ListItem(items.blocks)), "</li>");
     items := items.next
   END;
   RETURN Cat(Cat(r, nl), close)
@@ -1044,17 +1029,17 @@ PROCEDURE OrderedList(l: A.OrderedBlk): Rope;
   VAR open: Rope;
 BEGIN
   open := R("<ol");
-  IF l.start # 1 THEN open := PairS(open, "start", Sh.IntRope(l.start)) END;
-  IF l.style = A.Example THEN open := CatS(open, ' class="example"') END;
+  IF l.start # 1 THEN open := PairS(open, "start", Ropes.FromInt(l.start)) END;
+  IF l.style = A.Example THEN open := Ropes.AppendString(open, ' class="example"') END;
   CASE l.style OF
     A.DefaultStyle:
-  | A.Example, A.Decimal: open := CatS(open, ' type="1"')
-  | A.LowerAlpha: open := CatS(open, ' type="a"')
-  | A.UpperAlpha: open := CatS(open, ' type="A"')
-  | A.LowerRoman: open := CatS(open, ' type="i"')
-  | A.UpperRoman: open := CatS(open, ' type="I"')
+  | A.Example, A.Decimal: open := Ropes.AppendString(open, ' type="1"')
+  | A.LowerAlpha: open := Ropes.AppendString(open, ' type="a"')
+  | A.UpperAlpha: open := Ropes.AppendString(open, ' type="A"')
+  | A.LowerRoman: open := Ropes.AppendString(open, ' type="i"')
+  | A.UpperRoman: open := Ropes.AppendString(open, ' type="I"')
   END;
-  RETURN List(CatS(open, ">"), R("</ol>"), l.items)
+  RETURN List(Ropes.AppendString(open, ">"), R("</ol>"), l.items)
 END OrderedList;
 
 PROCEDURE DefinitionList(l: A.DefListBlk): Rope;
@@ -1071,13 +1056,13 @@ BEGIN
     END;
     it := it.next
   END;
-  RETURN CatS(Cat(r, nl), "</dl>")
+  RETURN Ropes.AppendString(Cat(r, nl), "</dl>")
 END DefinitionList;
 
 PROCEDURE Figure(f: A.FigureBlk): Rope;
   VAR r, capt, alt: Rope; i: A.Inline; found, hidden: BOOLEAN;
 BEGIN
-  r := Cat(Cat(CatS(Cat(R("<figure"), AttrOf(f.attr)), ">"), nl), Blocks(f.blocks));
+  r := Cat(Cat(Ropes.AppendString(Cat(R("<figure"), AttrOf(f.attr)), ">"), nl), Blocks(f.blocks));
   r := Cat(r, nl);
   IF f.caption.blocks # NIL THEN
     hidden := FALSE;
@@ -1090,12 +1075,12 @@ BEGIN
       END
     END;
     capt := Blocks(f.caption.blocks);
-    IF hidden THEN r := CatS(r, '<figcaption aria-hidden="true">')
-    ELSE r := CatS(r, "<figcaption>")
+    IF hidden THEN r := Ropes.AppendString(r, '<figcaption aria-hidden="true">')
+    ELSE r := Ropes.AppendString(r, "<figcaption>")
     END;
-    r := Cat(CatS(Cat(r, capt), "</figcaption>"), nl)
+    r := Cat(Ropes.AppendString(Cat(r, capt), "</figcaption>"), nl)
   END;
-  RETURN CatS(r, "</figure>")
+  RETURN Ropes.AppendString(r, "</figure>")
 END Figure;
 
 (* Tables *)
@@ -1164,11 +1149,11 @@ BEGIN
   | A.AlignDefault:
   END;
   IF th THEN tag := "th" ELSE tag := "td" END;
-  r := CatS(R("<"), tag);
-  IF nc.colSpan # 1 THEN r := PairS(r, "colspan", Sh.IntRope(nc.colSpan)) END;
-  IF nc.rowSpan # 1 THEN r := PairS(r, "rowspan", Sh.IntRope(nc.rowSpan)) END;
-  r := CatS(Cat(r, AttrStr(Id(attr), Classes(attr), kvs)), ">");
-  RETURN CatL(CatS(CatS(Cat(r, Blocks(blocks)), "</"), tag), ">")
+  r := Ropes.AppendString(R("<"), tag);
+  IF nc.colSpan # 1 THEN r := PairS(r, "colspan", Ropes.FromInt(nc.colSpan)) END;
+  IF nc.rowSpan # 1 THEN r := PairS(r, "rowspan", Ropes.FromInt(nc.rowSpan)) END;
+  r := Ropes.AppendString(Cat(r, AttrStr(Id(attr), Classes(attr), kvs)), ">");
+  RETURN CatL(Ropes.AppendString(Ropes.AppendString(Cat(r, Blocks(blocks)), "</"), tag), ">")
 END CellHtml;
 
 PROCEDURE RowHtml(attr: A.Attr; stub, body: NCell; th: BOOLEAN; aligns: Aligns): Rope;
@@ -1213,7 +1198,7 @@ BEGIN
     row := row.next
   END;
   IF empty THEN RETURN NIL END;
-  RETURN Cat(CatS(CatS(CatS(Cat(CatS(Cat(CatS(R("<"), tag), AttrOf(p.attr)), ">"),
+  RETURN Cat(Ropes.AppendString(Ropes.AppendString(Ropes.AppendString(Cat(Ropes.AppendString(Cat(Ropes.AppendString(R("<"), tag), AttrOf(p.attr)), ">"),
     HeadRows(p.rows, ncols, th, aligns)), "</"), tag), ">"), nl)
 END TablePart;
 
@@ -1221,7 +1206,7 @@ PROCEDURE TableBody(tb: A.TableBody; ncols: LONGINT; aligns: Aligns): Rope;
   VAR r: Rope; rhc, n, i: LONGINT; stubHang, bodyHang: Hang; rows: A.Row;
     cells: A.Cell; stub, body: NCells;
 BEGIN
-  r := CatS(Cat(R("<tbody"), AttrOf(tb.attr)), ">");
+  r := Ropes.AppendString(Cat(R("<tbody"), AttrOf(tb.attr)), ">");
   IF tb.head # NIL THEN r := Cat(r, HeadRows(tb.head, ncols, TRUE, aligns)) END;
   rhc := tb.rowHeadColumns;
   IF rhc > ncols THEN rhc := ncols END;
@@ -1236,7 +1221,7 @@ BEGIN
     r := Cat(r, RowHtml(rows.attr, stub.first, body.first, FALSE, aligns));
     rows := rows.next; INC(i)
   END;
-  RETURN CatS(r, "</tbody>")
+  RETURN Ropes.AppendString(r, "</tbody>")
 END TableBody;
 
 PROCEDURE Table(t: A.TableBlk): Rope;
@@ -1256,9 +1241,9 @@ BEGIN
   r := A.GetKeyVal(t.attr, "style", found);
   IF ~found & (total > 0) & (total < 1) THEN
     (* truncated, as pandoc 3.14 does (3.10 rounded) *)
-    kvs := NewKV(R("style"), CatS(Cat(R("width:"), Sh.IntRope(ENTIER(total * 100))), "%;"), kvs)
+    kvs := NewKV(R("style"), Ropes.AppendString(Cat(R("width:"), Ropes.FromInt(ENTIER(total * 100))), "%;"), kvs)
   END;
-  r := Cat(CatS(Cat(R("<table"), AttrStr(Id(t.attr), Classes(t.attr), kvs)), ">"), nl);
+  r := Cat(Ropes.AppendString(Cat(R("<table"), AttrStr(Id(t.attr), Classes(t.attr), kvs)), ">"), nl);
   IF t.caption.blocks # NIL THEN
     r := Cat(Cat(r, Wrap("caption", Blocks(t.caption.blocks))), nl)
   END;
@@ -1266,8 +1251,8 @@ BEGIN
     cols := CatL(NIL, "<colgroup>"); cs := t.colSpecs;
     WHILE cs # NIL DO
       IF cs.hasWidth THEN
-        cols := CatS(cols, '<col style="width: ');
-        cols := CatL(Cat(cols, Sh.IntRope(ENTIER(100 * cs.width))), '%" />')
+        cols := Ropes.AppendString(cols, '<col style="width: ');
+        cols := CatL(Cat(cols, Ropes.FromInt(ENTIER(100 * cs.width))), '%" />')
       ELSE cols := CatL(cols, "<col />")
       END;
       cs := cs.next
@@ -1282,7 +1267,7 @@ BEGIN
     tb := tb.next
   END;
   r := Cat(r, TablePart(t.foot, "tfoot", FALSE, ncols, aligns));
-  RETURN CatS(Cat(r, nl), "</table>")
+  RETURN Ropes.AppendString(Cat(r, nl), "</table>")
 END Table;
 
 PROCEDURE Block(b: A.Block; VAR empty: BOOLEAN): Rope;
@@ -1305,14 +1290,14 @@ BEGIN
       IF l.next # NIL THEN r := CatL(r, "<br />") END;
       l := l.next
     END;
-    r := CatS(Cat(R('<div class="line-block">'), r), "</div>")
+    r := Ropes.AppendString(Cat(R('<div class="line-block">'), r), "</div>")
   | A.CodeBlock:
     r := CodeBlock(b(A.CodeBlk))
   | A.RawBlock:
     IF IsHtml(b(A.RawBlk).format) THEN r := b(A.RawBlk).text ELSE empty := TRUE END
   | A.BlockQuote:
     r := Cat(Cat(CatL(NIL, "<blockquote>"), Blocks(b(A.BlocksBlk).blocks)),
-      CatS(nl, "</blockquote>"))
+      Ropes.AppendString(nl, "</blockquote>"))
   | A.OrderedList: r := OrderedList(b(A.OrderedBlk))
   | A.BulletList: r := BulletList(b(A.ListBlk))
   | A.DefinitionList: r := DefinitionList(b(A.DefListBlk))
@@ -1440,10 +1425,10 @@ END TableOfContents;
 PROCEDURE EscapeXml(s: Rope): Rope;
   VAR b: Buf; n, i: LONGINT; r: Rope; ch: CHAR;
 BEGIN
-  r := Escape(s, FALSE, FALSE); n := Len(r); b := ToBuf(r); r := NIL;
+  r := Escape(s, FALSE, FALSE); n := Len(r); b := Ropes.ToChars(r); r := NIL;
   FOR i := 0 TO n - 1 DO
     ch := b[i];
-    IF ch = 22X THEN r := CatS(r, "&quot;")
+    IF ch = 22X THEN r := Ropes.AppendString(r, "&quot;")
     ELSIF (ch >= " ") OR (ch = 9X) OR (ch = 0AX) OR (ch = 0DX) THEN r := Ropes.AppendChar(r, ch)
     END
   END;
@@ -1560,18 +1545,15 @@ BEGIN
 END DaysIn;
 
 PROCEDURE Pad(VAR r: Rope; v, width: LONGINT);
-  VAR s: Rope;
 BEGIN
-  s := Sh.IntRope(v);
-  WHILE Len(s) < width DO s := Cat(R("0"), s) END;
-  r := Cat(r, s)
+  r := Cat(r, Ropes.PadLeft(Ropes.FromInt(v), width, "0"))
 END Pad;
 
 (* The date s as YYYY-MM-DD, as pandoc's normalizeDate, or NIL *)
 PROCEDURE NormalizeDate(s: Rope): Rope;
   VAR b: Buf; n, y, m, d, k: LONGINT; ok: BOOLEAN; r: Rope;
 BEGIN
-  s := Ropes.Trim(s); b := ToBuf(s); n := Len(s); ok := FALSE; k := 0;
+  s := Ropes.Trim(s); b := Ropes.ToChars(s); n := Len(s); ok := FALSE; k := 0;
   WHILE ~ok & (k < 10) DO
     CASE k OF
       0: ok := MatchDate(b^, n, "%m/%d/%y", y, m, d)
@@ -1589,7 +1571,7 @@ BEGIN
     INC(k)
   END;
   IF ~ok OR (y < 1601) OR (y > 9999) THEN RETURN NIL END;
-  r := NIL; Pad(r, y, 4); r := CatS(r, "-"); Pad(r, m, 2); r := CatS(r, "-"); Pad(r, d, 2);
+  r := NIL; Pad(r, y, 4); r := Ropes.AppendString(r, "-"); Pad(r, m, 2); r := Ropes.AppendString(r, "-"); Pad(r, d, 2);
   RETURN r
 END NormalizeDate;
 
@@ -1639,7 +1621,7 @@ BEGIN
   IF notes # NIL THEN
     body := Cat(Cat(body, nl), PairS(R("<section"), "id", Cat(idPrefix, R("footnotes"))));
     body := CatL(body, ' class="footnotes footnotes-end-of-document" role="doc-endnotes">');
-    body := CatS(CatL(Cat(CatL(CatL(body, "<hr />"), "<ol>"), notes), "</ol>"), "</section>")
+    body := Ropes.AppendString(CatL(Cat(CatL(CatL(body, "<hr />"), "<ol>"), notes), "</ol>"), "</section>")
   END;
   RETURN body
 END AddNotes;
@@ -1679,7 +1661,7 @@ BEGIN
   END;
   IF cslSeen THEN
     C.DefField(ctx, "csl-css", T.NewBool(TRUE));
-    IF cslHasSpacing THEN C.DefField(ctx, "csl-entry-spacing", Lit(CatS(cslSpacing, "em"))) END
+    IF cslHasSpacing THEN C.DefField(ctx, "csl-entry-spacing", Lit(Ropes.AppendString(cslSpacing, "em"))) END
   END;
   IF mathSeen THEN C.DefField(ctx, "math", T.NewString("")) END;
   IF proportionalSeen THEN C.DefField(ctx, "code-proportional", T.NewBool(TRUE)) END;
@@ -1711,7 +1693,7 @@ END WriteDoc;
 
 PROCEDURE Known(s: ARRAY OF CHAR);
 BEGIN
-  known := CatS(known, s)
+  known := Ropes.AppendString(known, s)
 END Known;
 
 BEGIN

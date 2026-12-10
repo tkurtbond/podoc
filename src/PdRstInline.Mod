@@ -433,7 +433,7 @@ PROCEDURE IsURI*(VAR b: B.Buf): BOOLEAN;
 BEGIN
   IF b.len = 0 THEN RETURN FALSE END;
   b.t[b.len] := 0X;
-  n := W.Scheme(b.t, 0);
+  n := W.Scheme(b.t^, 0);
   IF (n = 0) OR (b.t[n] # ":") THEN RETURN FALSE END;
   FOR i := 0 TO b.len - 1 DO
     c := b.t[i];

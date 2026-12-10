@@ -118,6 +118,7 @@ TYPE
   Reals = POINTER TO ARRAY OF LONGREAL;
 
 VAR
+  white, blanks: Ropes.CharSet; (* B.IsWhite's characters; 0X .. " " *)
   (* the extensions *)
   autoIds*, asciiIds*, gfmIds*, citations*, specialStrings*, taskLists*,
   smart*, smartQuotes*, fancyLists*, eastAsian*: BOOLEAN;
@@ -740,10 +741,29 @@ BEGIN
   RETURN p
 END Attributes;
 
+(* Each word of v, between runs of the characters of set, as a class of a *)
+PROCEDURE AddClasses(a: A.Attr; v: A.Rope; VAR set: Ropes.CharSet);
+  VAR i, len: LONGINT;
+BEGIN
+  i := 0;
+  REPEAT
+    Ropes.FindToken(v, set, FALSE, i, i, len);
+    IF len > 0 THEN A.AddClass(a, Ropes.Substring(v, i, len)); INC(i, len) END
+  UNTIL len = 0
+END AddClasses;
+
+PROCEDURE InitSets;
+  VAR i: INTEGER;
+BEGIN
+  FOR i := 0 TO 255 DO
+    white.has[i] := B.IsWhite(CHR(i)); blanks.has[i] := i <= ORD(" ")
+  END
+END InitSets;
+
 (* attrFromBlockAttributes: the identifier from the pair id, the
    classes the words of the pair class, and the other pairs *)
 PROCEDURE DivAttr(VAR ba: BlockAttrs): A.Attr;
-  VAR a: A.Attr; kv: A.KeyVal; id, cls: BOOLEAN; n, i, j: LONGINT;
+  VAR a: A.Attr; kv: A.KeyVal; id, cls: BOOLEAN;
 BEGIN
   a := A.NewAttr(NIL); id := FALSE; cls := FALSE;
   kv := ba.kv.attrs;
@@ -752,14 +772,7 @@ BEGIN
       IF ~id THEN a.id := kv.value; id := TRUE END
     ELSIF Ropes.EqualString(kv.key, "class") THEN
       IF ~cls THEN
-        cls := TRUE; n := Ropes.Length(kv.value); i := 0;
-        WHILE i < n DO
-          WHILE (i < n) & B.IsWhite(Ropes.Fetch(kv.value, i)) DO INC(i) END;
-          j := i;
-          WHILE (j < n) & ~B.IsWhite(Ropes.Fetch(kv.value, j)) DO INC(j) END;
-          IF j > i THEN A.AddClass(a, Ropes.Substring(kv.value, i, j - i)) END;
-          i := j
-        END
+        cls := TRUE; AddClasses(a, kv.value, white)
       END
     ELSE A.AddKeyVal(a, kv.key, kv.value)
     END;
@@ -1969,7 +1982,7 @@ BEGIN
   (* the suffixes before s.n + 1 are used already *)
   REPEAT
     INC(s.n);
-    id := Ropes.Cat(Ropes.Cat(base, A.S("-")), SH.IntRope(s.n))
+    id := Ropes.Cat(Ropes.Cat(base, A.S("-")), Ropes.FromInt(s.n))
   UNTIL (Find(id) = NIL) OR (s.n >= 60000);
   IF Find(id) # NIL THEN RETURN base END;
   Use(id);
@@ -2422,7 +2435,7 @@ END Property;
 (* propertiesToAttr: the identifier from custom_id or id, the classes
    from class and unnumbered, the other properties as pairs *)
 PROCEDURE PropAttr(props: Prop): A.Attr;
-  VAR a: A.Attr; id, v: A.Rope; b: B.Buf; i, j, n: LONGINT; ch: CHAR;
+  VAR a: A.Attr; id, v: A.Rope;
 BEGIN
   id := Property(props, "custom_id");
   IF id = NIL THEN id := Property(props, "id") END;
@@ -2430,22 +2443,11 @@ BEGIN
   a := A.NewAttr(id);
   v := Property(props, "class");
   IF v # NIL THEN (* its words *)
-    n := Ropes.Length(v); i := 0;
-    WHILE i < n DO
-      WHILE (i < n) & (Ropes.Fetch(v, i) <= " ") DO INC(i) END;
-      j := i;
-      WHILE (j < n) & (Ropes.Fetch(v, j) > " ") DO INC(j) END;
-      IF j > i THEN A.AddClass(a, Ropes.Substring(v, i, j - i)) END;
-      i := j
-    END
+    AddClasses(a, v, blanks)
   END;
   v := Property(props, "unnumbered");
   IF v # NIL THEN (* isNonNil *)
-    n := Ropes.Length(v); B.InitBuf(b);
-    FOR i := 0 TO n - 1 DO
-      ch := Ropes.Fetch(v, i); B.PutChar(b, B.Lower(ch))
-    END;
-    v := B.BufRope(b);
+    v := Ropes.LowercaseAscii(v);
     IF ~Ropes.EqualString(v, "()") & ~Ropes.EqualString(v, "{}")
         & ~Ropes.EqualString(v, "nil") THEN
       A.AddClass(a, A.S("unnumbered"))
@@ -2903,6 +2905,7 @@ BEGIN
 END Read;
 
 BEGIN
+  InitSets;
   autoIds := TRUE; asciiIds := FALSE; gfmIds := FALSE; citations := TRUE;
   specialStrings := TRUE; taskLists := TRUE; smart := FALSE;
   smartQuotes := FALSE; fancyLists := FALSE; eastAsian := FALSE;

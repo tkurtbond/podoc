@@ -5772,3 +5772,28 @@ sharing `PdDiagram`.
   was installed in `~/.local/bin` on those five, and with it
   `make test` passed again on each, now 18 eq tests (real and
   real-svg) and 17 Lout tests (real).
+- 2026-12-10: Rope helpers moved into Ropes (Ropes' PLAN.md, Phase
+  E1.4), with the Ropes poc library from Ropes commit 49d7cb3
+  installed for both models. The writers' private `CatS` gave way to
+  `Ropes.AppendString`, their `ToBuf` to `Ropes.ToChars` (their `Buf`
+  is now `Ropes.Chars`, and `PdWords.Scheme` takes an open array), and
+  `PdShared.IntRope` and `StartsWith` to `Ropes.FromInt` and
+  `HasPrefix`. `PdMdWriter` uses `Make`, `LongestRun`, `Lines` and
+  `TrimSet` (with every character up to the space, as before);
+  `PdFilters`' subs use `ReplaceAll`, so an empty key no longer loops
+  for ever; `PdMdBase.PutRope` (new, behind `PdMdInline.PutRope`),
+  `PdInclude.PutRope` and `PdRst.CatRope` copy with `Blit` instead of
+  a `Fetch` per character; `PdRst` uses `HasPrefix` and `HasSuffix`,
+  `PdInclude` `HasPrefix`, `PdLout.HasEnd` `ContainsPattern`,
+  `PdHtml.Pad` `PadLeft`, `PdRoff.Extension` `RIndexSet`,
+  `PdMdBase` and `PdOrg` `LowercaseAscii`, and PdOrg's two class
+  splitters one `AddClasses` on `FindToken`. The template tests use
+  `Ropes.Write`, `MatchAt` and `ContainsPattern`. Kept:
+  `PdMs`/`PdMom.StartsWithChar` and the last-character checks in
+  `PdEq` and `PdPic` (one `Fetch` each); `PdEq.OneLine`, which, unlike
+  `CollapseBlanks`, keeps a form feed; `PdRst.Trim` and `TrimR`, whose
+  white space differs from Ropes'; the UTF-8 `LowerRope`s of `PdRst`
+  and `PdOrg`. `make test` passed on atla under `-O2` and `-OC`, as
+  before the change: 1240 `ok` lines, 495 of 495 cases, 23 round
+  trips, 13 image, 20 mermaid, 28 pic, 18 eq, 6 font and 17 Lout
+  tests. Not run on the BSD VMs.

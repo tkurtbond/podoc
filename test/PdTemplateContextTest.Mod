@@ -20,15 +20,6 @@ BEGIN
   Out.String("FAIL - "); Out.String(name); Out.Ln; INC(failures)
 END Bad;
 
-PROCEDURE ShowRope(r: Ropes.Rope);
-  VAR s: POINTER TO ARRAY OF CHAR; n: LONGINT;
-BEGIN
-  n := Ropes.Length(r); NEW(s, n + 1);
-  IF n > 0 THEN Ropes.Blit(r, 0, s^, 0, n) END;
-  s[n] := 0X;
-  Out.String(s^)
-END ShowRope;
-
 (* The plain writer *)
 
 PROCEDURE Inlines(i: A.Inline): L.Doc;
@@ -73,7 +64,7 @@ BEGIN
   END;
   got := L.Render(T.Render(tmpl, ctx), 0);
   IF Ropes.Equal(got, Ropes.FromString(want)) THEN Ok(name)
-  ELSE Bad(name); Out.String("-- got:"); Out.Ln; ShowRope(got); Out.Ln
+  ELSE Bad(name); Out.String("-- got:"); Out.Ln; Ropes.Write(got); Out.Ln
   END
 END Renders;
 
@@ -86,28 +77,9 @@ BEGIN
   WHILE want[i] # 0X DO IF want[i] = "|" THEN want[i] := 0AX END; INC(i) END;
   got := L.Render(T.Render(tmpl, ctx), 0);
   IF Ropes.Equal(got, Ropes.FromString(want)) THEN Ok(name)
-  ELSE Bad(name); Out.String("-- got:"); Out.Ln; ShowRope(got); Out.Ln
+  ELSE Bad(name); Out.String("-- got:"); Out.Ln; Ropes.Write(got); Out.Ln
   END
 END RendersT;
-
-(* Whether the text of r has s at from *)
-PROCEDURE HasAt(r: Ropes.Rope; from: LONGINT; s: ARRAY OF CHAR): BOOLEAN;
-  VAR n: LONGINT;
-BEGIN
-  n := 0; WHILE s[n] # 0X DO INC(n) END;
-  RETURN (from + n <= Ropes.Length(r))
-    & Ropes.Equal(Ropes.Substring(r, from, n), Ropes.FromString(s))
-END HasAt;
-
-(* Whether r contains s *)
-PROCEDURE Contains(r: Ropes.Rope; s: ARRAY OF CHAR): BOOLEAN;
-  VAR i: LONGINT;
-BEGIN
-  FOR i := 0 TO Ropes.Length(r) - 1 DO
-    IF HasAt(r, i, s) THEN RETURN TRUE END
-  END;
-  RETURN FALSE
-END Contains;
 
 PROCEDURE Meta(): A.MetaMapV;
   VAR m, sub: A.MetaMapV; l: A.MetaListV; il: A.Inlines; b: A.Blocks;
@@ -175,10 +147,10 @@ BEGIN
   C.GetDefault("html5", tmpl);
   T.Put(ctx, "pagetitle", T.NewString("PT"));
   got := L.Render(T.Render(tmpl, ctx), 0);
-  IF HasAt(got, 0, "<!DOCTYPE html>") & Contains(got, "<title>PT</title>")
-     & Contains(got, "<style>") & Contains(got, "<body>") THEN
+  IF Ropes.MatchAt(got, 0, "<!DOCTYPE html>") & Ropes.ContainsPattern(got, "<title>PT</title>", 0)
+     & Ropes.ContainsPattern(got, "<style>", 0) & Ropes.ContainsPattern(got, "<body>", 0) THEN
     Ok("the built-in html5 template and its partial")
-  ELSE Bad("the built-in html5 template and its partial"); ShowRope(got)
+  ELSE Bad("the built-in html5 template and its partial"); Ropes.Write(got)
   END;
   C.SetDataDir("");
   C.Get("default.markdown", "markdown", tmpl);

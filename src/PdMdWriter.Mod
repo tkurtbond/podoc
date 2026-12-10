@@ -25,7 +25,7 @@ CONST
 
 TYPE
   Rope = Ropes.Rope;
-  Buf = PdIO.Text;
+  Buf = Ropes.Chars;
 
   NoteList = POINTER TO NoteDesc;
   NoteDesc = RECORD
@@ -47,7 +47,7 @@ TYPE
     next: IdList
   END;
 
-  Lines = POINTER TO ARRAY OF Rope;
+  Lines = Ropes.Pieces;
   CellText = POINTER TO CellTextDesc;
   CellTextDesc = RECORD
     lines: Lines;
@@ -77,6 +77,7 @@ TYPE
   GridRows = RECORD first, last: GRow END;
 
 VAR
+  blanks: Ropes.CharSet; (* 0X .. " ", which Strip trims *)
   (* options *)
   preserve, wantToc, numberSections: BOOLEAN;
   tocDepth: INTEGER;
@@ -115,11 +116,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
-
 PROCEDURE CatC(a: Rope; ch: CHAR): Rope;
 BEGIN
   RETURN Ropes.Cat(a, Ropes.FromChar(ch))
@@ -135,50 +131,11 @@ BEGIN
   RETURN Ropes.EqualString(r, s)
 END Eq;
 
-(* The text of r in a new buffer, 0X after it *)
-PROCEDURE ToBuf(r: Rope): Buf;
-  VAR b: Buf; n: LONGINT;
-BEGIN
-  n := Len(r); NEW(b, n + 1);
-  IF n > 0 THEN Ropes.Blit(r, 0, b^, 0, n) END;
-  b[n] := 0X;
-  RETURN b
-END ToBuf;
-
-(* n spaces *)
-PROCEDURE Spaces(n: LONGINT): Rope;
-BEGIN
-  IF n <= 0 THEN RETURN NIL END;
-  RETURN Ropes.Make(n, " ")
-END Spaces;
-
-(* The longest run of ch in r *)
-PROCEDURE LongestRun(r: Rope; ch: CHAR): LONGINT;
-  VAR b: Buf; n, i, run, max: LONGINT;
-BEGIN
-  n := Len(r); b := ToBuf(r); run := 0; max := 0;
-  FOR i := 0 TO n - 1 DO
-    IF b[i] = ch THEN INC(run); IF run > max THEN max := run END
-    ELSE run := 0
-    END
-  END;
-  RETURN max
-END LongestRun;
-
-PROCEDURE StartsWith(r: Rope; s: ARRAY OF CHAR): BOOLEAN;
-BEGIN
-  RETURN Sh.StartsWith(r, s)
-END StartsWith;
-
-(* r without whitespace at either end (T.strip) *)
+(* r without whitespace at either end (T.strip): podoc counts every
+   character up to the space as white space *)
 PROCEDURE Strip(r: Rope): Rope;
-  VAR b: Buf; n, i, j: LONGINT;
 BEGIN
-  n := Len(r); b := ToBuf(r); i := 0; j := n;
-  WHILE (i < j) & (b[i] <= " ") DO INC(i) END;
-  WHILE (j > i) & (b[j - 1] <= " ") DO DEC(j) END;
-  IF i >= j THEN RETURN NIL END;
-  RETURN Ropes.FromSubchars(b^, i, j - i)
+  RETURN Ropes.TrimSet(r, blanks)
 END Strip;
 
 (* Docs *)
@@ -231,7 +188,7 @@ PROCEDURE Escape(r: Rope): Rope;
 BEGIN
   n := Len(r);
   IF n = 0 THEN RETURN NIL END;
-  b := ToBuf(r); B.InitBuf(o); i := 0;
+  b := Ropes.ToChars(r); B.InitBuf(o); i := 0;
   IF b[0] = "#" THEN
     j := 1; WHILE b[j] = "#" DO INC(j) END;
     IF (j = n) OR (b[j] = " ") OR (b[j] = 9X) THEN B.PutChar(o, "\") END;
@@ -276,7 +233,7 @@ END Escape;
 PROCEDURE EscAttr(r: Rope): Rope;
   VAR b: Buf; n, i: LONGINT; o: B.Buf;
 BEGIN
-  n := Len(r); b := ToBuf(r); B.InitBuf(o);
+  n := Len(r); b := Ropes.ToChars(r); B.InitBuf(o);
   FOR i := 0 TO n - 1 DO
     IF (b[i] = '"') OR (b[i] = "\") THEN B.PutChar(o, "\") END;
     B.PutChar(o, b[i])
@@ -296,7 +253,7 @@ PROCEDURE EscapeURI(r: Rope): Rope;
     hex: ARRAY 17 OF CHAR;
 BEGIN
   hex := "0123456789ABCDEF";
-  n := Len(r); b := ToBuf(r); B.InitBuf(o);
+  n := Len(r); b := Ropes.ToChars(r); B.InitBuf(o);
   FOR i := 0 TO n - 1 DO
     ch := b[i];
     IF (ch = " ") OR (ch >= 9X) & (ch <= 0DX) OR (ch = "<") OR (ch = ">") OR (ch = "|")
@@ -313,9 +270,9 @@ END EscapeURI;
 PROCEDURE IsUri(r: Rope): BOOLEAN;
   VAR b: Buf; n, k: LONGINT;
 BEGIN
-  n := Len(r); b := ToBuf(r); k := 0;
+  n := Len(r); b := Ropes.ToChars(r); k := 0;
   WHILE (k < n) & (b[k] # ":") DO INC(k) END;
-  RETURN (k > 0) & (k < n - 1) & (PdWords.Scheme(b, 0) = k)
+  RETURN (k > 0) & (k < n - 1) & (PdWords.Scheme(b^, 0) = k)
 END IsUri;
 
 (* Attributes *)
@@ -347,7 +304,7 @@ BEGIN
     END;
     kv := a.attrs;
     WHILE kv # NIL DO
-      Add(CatC(Cat(CatS(EscAttr(kv.key), '="'), EscAttr(kv.value)), '"'));
+      Add(CatC(Cat(Ropes.AppendString(EscAttr(kv.key), '="'), EscAttr(kv.value)), '"'));
       kv := kv.next
     END
   END;
@@ -410,7 +367,7 @@ PROCEDURE Upper(r: Rope): Rope;
 BEGIN
   n := Len(r);
   IF n = 0 THEN RETURN r END;
-  b := ToBuf(r);
+  b := Ropes.ToChars(r);
   m := Utf8Strings.UpperLength(b^, Unicode.noLanguage);
   NEW(d, m + 1);
   IF Utf8Strings.ToUpper(b^, d^, Unicode.noLanguage) THEN END;
@@ -463,7 +420,7 @@ END ScriptRune;
 PROCEDURE ScriptRope(r: Rope; kind: INTEGER; VAR out: Rope): BOOLEAN;
   VAR b: Buf; n, i, j: LONGINT; o: B.Buf; ru, s: Utf8.Rune; e: ARRAY 8 OF CHAR;
 BEGIN
-  n := Len(r); b := ToBuf(r); B.InitBuf(o); i := 0;
+  n := Len(r); b := Ropes.ToChars(r); B.InitBuf(o); i := 0;
   WHILE i < n DO
     j := i;
     IF ~Utf8.Decode(b^, j, ru) OR ~ScriptRune(ru, kind, s) THEN RETURN FALSE END;
@@ -569,7 +526,7 @@ BEGIN
   linktitle := NIL;
   IF Len(title) > 0 THEN linktitle := CatC(Cat(R(' "'), title), '"') END;
   suffix := src;
-  IF StartsWith(src, "mailto:") THEN suffix := Ropes.Substring(src, 7, Len(src) - 7) END;
+  IF Ropes.HasPrefix(src, "mailto:") THEN suffix := Ropes.Substring(src, 7, Len(src) - 7) END;
   useAuto := FALSE;
   IF IsUri(src) & ((attr = NIL) OR (Len(attr.id) = 0) & (attr.attrs = NIL)) THEN
     IF attr = NIL THEN c := NIL ELSE c := attr.classes END;
@@ -606,9 +563,9 @@ BEGIN
   IF notes = NIL THEN notes := n ELSE lastNote.next := n END;
   lastNote := n; INC(noteCount);
   IF plain THEN
-    RETURN Lr(CatC(Cat(R("["), Cat(idPrefix, Sh.IntRope(noteNum + noteCount - 1))), "]"))
+    RETURN Lr(CatC(Cat(R("["), Cat(idPrefix, Ropes.FromInt(noteNum + noteCount - 1))), "]"))
   END;
-  RETURN Lr(CatC(Cat(R("[^"), Cat(idPrefix, Sh.IntRope(noteNum + noteCount - 1))), "]"))
+  RETURN Lr(CatC(Cat(R("[^"), Cat(idPrefix, Ropes.FromInt(noteNum + noteCount - 1))), "]"))
 END NoteRef;
 
 PROCEDURE Span(i: A.SpanInl): L.Doc;
@@ -638,7 +595,7 @@ PROCEDURE Code(i: A.CodeInl): L.Doc;
   VAR n: LONGINT; marker, spacer: Rope; d: L.Doc;
 BEGIN
   IF plain THEN RETURN Lr(i.text) END;
-  n := LongestRun(i.text, "`");
+  n := Ropes.LongestRun(i.text, "`");
   marker := Ropes.Make(n + 1, "`");
   spacer := NIL; IF n > 0 THEN spacer := R(" ") END;
   d := Lr(Cat(Cat(Cat(Cat(marker, spacer), i.text), spacer), marker));
@@ -654,8 +611,8 @@ BEGIN
     RETURN NIL
   END;
   IF IsMarkdownFormat(i.format) THEN RETURN Lr(i.text) END;
-  ticks := Ropes.Make(LongestRun(i.text, "`") + 1, "`");
-  RETURN Lr(CatC(Cat(CatS(Cat(Cat(ticks, i.text), ticks), "{="), i.format), "}"))
+  ticks := Ropes.Make(Ropes.LongestRun(i.text, "`") + 1, "`");
+  RETURN Lr(CatC(Cat(Ropes.AppendString(Cat(Cat(ticks, i.text), ticks), "{="), i.format), "}"))
 END Raw;
 
 PROCEDURE Inline(i: A.Inline): L.Doc;
@@ -719,11 +676,11 @@ BEGIN
       (* texmath's fallback: the TeX between dollars *)
       IF i(A.MathInl).math = A.InlineMath THEN
         d := StrDoc(CatC(Cat(R("$"), Strip(i(A.MathInl).text)), "$"))
-      ELSE d := L.Cat3(L.Cr(), StrDoc(CatS(Cat(R("$$"), i(A.MathInl).text), "$$")), L.Cr())
+      ELSE d := L.Cat3(L.Cr(), StrDoc(Ropes.AppendString(Cat(R("$$"), i(A.MathInl).text), "$$")), L.Cr())
       END
     ELSIF i(A.MathInl).math = A.InlineMath THEN
       d := Lr(CatC(Cat(R("$"), Strip(i(A.MathInl).text)), "$"))
-    ELSE d := Lr(CatS(Cat(R("$$"), i(A.MathInl).text), "$$"))
+    ELSE d := Lr(Ropes.AppendString(Cat(R("$$"), i(A.MathInl).text), "$$"))
     END
   | A.RawInline: d := Raw(i(A.RawInl))
   | A.Link: d := LinkForm(i(A.LinkInl).attr, i(A.LinkInl).content, i(A.LinkInl).url, i(A.LinkInl).title)
@@ -819,7 +776,7 @@ PROCEDURE IsOrderedListMarker(t: Rope): BOOLEAN;
 BEGIN
   n := Len(t);
   IF n = 0 THEN RETURN FALSE END;
-  b := ToBuf(t);
+  b := Ropes.ToChars(t);
   IF (b[n - 1] # ".") & (b[n - 1] # ")") THEN RETURN FALSE END;
   (* choice: the first delimiter and number that parse *)
   FOR d := 0 TO 2 DO
@@ -873,7 +830,7 @@ PROCEDURE^ Block(b: A.Block): L.Doc;
 PROCEDURE EscapeMarker(r: Rope): Rope;
   VAR b: Buf; n, i: LONGINT; o: B.Buf;
 BEGIN
-  n := Len(r); b := ToBuf(r); B.InitBuf(o);
+  n := Len(r); b := Ropes.ToChars(r); B.InitBuf(o);
   FOR i := 0 TO n - 1 DO
     IF (b[i] = ".") OR (b[i] = "(") OR (b[i] = ")") THEN B.PutChar(o, "\") END;
     B.PutChar(o, b[i])
@@ -936,7 +893,7 @@ BEGIN
   autoId := base;
   IF Used(autoId) THEN
     k := 1;
-    REPEAT autoId := Cat(CatC(base, "-"), Sh.IntRope(k)); INC(k)
+    REPEAT autoId := Cat(CatC(base, "-"), Ropes.FromInt(k)); INC(k)
     UNTIL ~Used(autoId) OR (k > 60000)
   END;
   Use(autoId);
@@ -965,22 +922,10 @@ END Header;
 (* The lines of r (T.lines): split on new lines, a final empty line
    dropped *)
 PROCEDURE SplitLines(r: Rope; VAR n: LONGINT): Lines;
-  VAR ls: Lines; len, i, j, k: LONGINT;
+  VAR ls: Lines;
 BEGIN
-  len := Len(r); n := 0;
-  i := 0;
-  WHILE i < len DO
-    j := Ropes.IndexChar(r, 0AX, i);
-    IF j < 0 THEN j := len END;
-    INC(n); i := j + 1
-  END;
-  NEW(ls, n + 1);
-  i := 0; k := 0;
-  WHILE i < len DO
-    j := Ropes.IndexChar(r, 0AX, i);
-    IF j < 0 THEN j := len END;
-    ls[k] := Ropes.Substring(r, i, j - i); INC(k); i := j + 1
-  END;
+  ls := Ropes.Lines(r);
+  IF ls = NIL THEN n := 0; NEW(ls, 1) ELSE n := LEN(ls^) END;
   RETURN ls
 END SplitLines;
 
@@ -992,8 +937,8 @@ BEGIN
     max := 2;
     FOR k := 0 TO n - 1 DO
       s := Strip(ls[k]); w := Len(s);
-      IF (w >= 3) & StartsWith(s, "```") THEN
-        b := ToBuf(s); all := TRUE;
+      IF (w >= 3) & Ropes.HasPrefix(s, "```") THEN
+        b := Ropes.ToChars(s); all := TRUE;
         WHILE w > 0 DO DEC(w); IF b[w] # "`" THEN all := FALSE END END;
         IF all & (Len(s) > max) THEN max := Len(s) END
       END
@@ -1108,17 +1053,17 @@ BEGIN
   IF (n >= 4000) OR (n < 0) THEN RETURN R("?") END;
   r := NIL;
   WHILE n >= 1000 DO r := CatC(r, "M"); DEC(n, 1000) END;
-  IF n >= 900 THEN r := CatS(r, "CM"); DEC(n, 900) END;
+  IF n >= 900 THEN r := Ropes.AppendString(r, "CM"); DEC(n, 900) END;
   IF n >= 500 THEN r := CatC(r, "D"); DEC(n, 500) END;
-  IF n >= 400 THEN r := CatS(r, "CD"); DEC(n, 400) END;
+  IF n >= 400 THEN r := Ropes.AppendString(r, "CD"); DEC(n, 400) END;
   WHILE n >= 100 DO r := CatC(r, "C"); DEC(n, 100) END;
-  IF n >= 90 THEN r := CatS(r, "XC"); DEC(n, 90) END;
+  IF n >= 90 THEN r := Ropes.AppendString(r, "XC"); DEC(n, 90) END;
   IF n >= 50 THEN r := CatC(r, "L"); DEC(n, 50) END;
-  IF n >= 40 THEN r := CatS(r, "XL"); DEC(n, 40) END;
+  IF n >= 40 THEN r := Ropes.AppendString(r, "XL"); DEC(n, 40) END;
   WHILE n >= 10 DO r := CatC(r, "X"); DEC(n, 10) END;
-  IF n = 9 THEN r := CatS(r, "IX"); n := 0 END;
+  IF n = 9 THEN r := Ropes.AppendString(r, "IX"); n := 0 END;
   IF n >= 5 THEN r := CatC(r, "V"); DEC(n, 5) END;
-  IF n = 4 THEN r := CatS(r, "IV"); n := 0 END;
+  IF n = 4 THEN r := Ropes.AppendString(r, "IV"); n := 0 END;
   WHILE n >= 1 DO r := CatC(r, "I"); DEC(n) END;
   RETURN r
 END Roman;
@@ -1136,7 +1081,7 @@ BEGIN
     END
   | A.UpperRoman: m := Roman(l.start + k)
   | A.LowerRoman: m := Ropes.LowercaseAscii(Roman(l.start + k))
-  ELSE m := Sh.IntRope(l.start + k)
+  ELSE m := Ropes.FromInt(l.start + k)
   END;
   CASE l.delim OF
     A.OneParen: m := CatC(m, ")")
@@ -1154,8 +1099,8 @@ BEGIN
   d := NIL; it := l.items; k := 0;
   WHILE it # NIL DO
     m := Marker(l, k); len := Len(m);
-    IF len < 3 THEN m := Cat(m, Spaces(3 - len)); len := 3 END;
-    IF 4 - len > 0 THEN sps := Spaces(4 - len) ELSE sps := R(" ") END;
+    IF len < 3 THEN m := Cat(m, Ropes.Make(3 - len, " ")); len := 3 END;
+    IF 4 - len > 0 THEN sps := Ropes.Make(4 - len, " ") ELSE sps := R(" ") END;
     ind := len + 1; IF ind < 4 THEN ind := 4 END;
     d := Join(d, L.Hang(ind, Lr(Cat(m, sps)), ItemContents(it.blocks)), tight);
     INC(k); it := it.next
@@ -1226,7 +1171,7 @@ BEGIN
         END
       END;
       title := img.title;
-      IF StartsWith(title, "fig:") THEN title := Ropes.Substring(title, 4, Len(title) - 4) END;
+      IF Ropes.HasPrefix(title, "fig:") THEN title := Ropes.Substring(title, 4, Len(title) - 4) END;
       descr := ToInlines(f.caption.blocks);
       alt := Sh.Stringify(img.content);
       IF (img.content # NIL) & ~Ropes.Equal(Sh.Stringify(descr), alt) THEN
@@ -1249,7 +1194,7 @@ END Figure;
 PROCEDURE RemoveBlankLines(r: Rope): Rope;
   VAR b: Buf; n, i: LONGINT; o: B.Buf; afterNl: BOOLEAN; ch: CHAR;
 BEGIN
-  n := Len(r); b := ToBuf(r); B.InitBuf(o); afterNl := FALSE;
+  n := Len(r); b := Ropes.ToChars(r); B.InitBuf(o); afterNl := FALSE;
   FOR i := 0 TO n - 1 DO
     ch := b[i];
     IF ch = 0AX THEN
@@ -1363,9 +1308,9 @@ BEGIN
       ELSE pad := 0
       END;
       IF (pad < 0) OR (li >= rc[k].n) THEN pad := 0 END; (* a missing line is empty *)
-      line := Cat(Cat(line, Spaces(pad)), s);
+      line := Cat(Cat(line, Ropes.Make(pad, " ")), s);
       (* the last column is not padded on the right *)
-      IF k < nc - 1 THEN line := Cat(line, Spaces(w - pad - len)) END
+      IF k < nc - 1 THEN line := Cat(line, Ropes.Make(w - pad - len, " ")) END
     END;
     IF li > 0 THEN out := CatC(out, 0AX) END;
     out := Cat(out, line)
@@ -1650,7 +1595,7 @@ BEGIN
   n := Len(t1);
   IF n = 0 THEN RETURN t2 END;
   n2 := Len(t2); IF n2 < n THEN n := n2 END;
-  a := ToBuf(t1); b := ToBuf(t2); B.InitBuf(o);
+  a := Ropes.ToChars(t1); b := Ropes.ToChars(t2); B.InitBuf(o);
   FOR i := 0 TO n - 1 DO
     x := a[i]; y := b[i];
     IF (x = "+") OR (y = "+") THEN z := "+"
@@ -1698,15 +1643,15 @@ BEGIN
   out := NIL;
   FOR li := 0 TO h - 1 DO
     IF li > 0 THEN out := CatC(out, 0AX) END;
-    out := CatS(out, "| ");
+    out := Ropes.AppendString(out, "| ");
     FOR k := 0 TO r.n - 1 DO
       c := r.cells[k];
-      IF k > 0 THEN out := CatS(out, " | ") END;
+      IF k > 0 THEN out := Ropes.AppendString(out, " | ") END;
       IF li < c.ct.n THEN s := c.ct.lines[li] ELSE s := NIL END;
       w := c.width - L.Width(s); IF w < 0 THEN w := 0 END;
-      out := Cat(Cat(out, s), Spaces(w))
+      out := Cat(Cat(out, s), Ropes.Make(w, " "))
     END;
-    out := CatS(out, " |")
+    out := Ropes.AppendString(out, " |")
   END;
   RETURN out
 END FormatRow;
@@ -1798,16 +1743,16 @@ PROCEDURE PipeTable(headless: BOOLEAN; head: RowCells; rows: RowArr; nr: LONGINT
       IF ~pad THEN out := CatC(Cat(CatC(out, " "), y), " ")
       ELSIF aligns[k] = A.AlignCenter THEN
         len := len + 2; left := (x - len) DIV 2; IF left < 0 THEN left := 0 END;
-        out := CatC(Cat(CatC(Cat(out, Spaces(left)), " "), y), " ");
-        IF x - len - left > 0 THEN out := Cat(out, Spaces(x - len - left)) END
+        out := CatC(Cat(CatC(Cat(out, Ropes.Make(left, " ")), " "), y), " ");
+        IF x - len - left > 0 THEN out := Cat(out, Ropes.Make(x - len - left, " ")) END
       ELSIF aligns[k] = A.AlignRight THEN
         len := len + 1;
-        IF x > len THEN out := Cat(out, Spaces(x - len)) END;
+        IF x > len THEN out := Cat(out, Ropes.Make(x - len, " ")) END;
         out := CatC(Cat(out, y), " ")
       ELSE
         len := len + 1;
         out := Cat(CatC(out, " "), y);
-        IF x > len THEN out := Cat(out, Spaces(x - len)) END
+        IF x > len THEN out := Cat(out, Ropes.Make(x - len, " ")) END
       END
     END;
     RETURN CatC(out, "|")
@@ -1937,14 +1882,14 @@ BEGIN
   save := upper; upper := up;
   contents := BlockList(blocks);
   upper := save;
-  n := Cat(idPrefix, Sh.IntRope(num));
+  n := Cat(idPrefix, Ropes.FromInt(num));
   size := 4 + L.Width(n);
   IF (blocks # NIL) & ((blocks.kind = A.Para) OR (blocks.kind = A.Plain)) THEN
-    IF 4 - size > 0 THEN spacer := Lr(Spaces(4 - size)) ELSE spacer := Lit(" ") END
+    IF 4 - size > 0 THEN spacer := Lr(Ropes.Make(4 - size, " ")) ELSE spacer := Lit(" ") END
   ELSE spacer := L.Cr()
   END;
   IF plain THEN RETURN L.Cat3(Lr(CatC(Cat(R("["), n), "]")), spacer, contents) END;
-  RETURN L.Hang(4, L.Cat(Lr(CatS(Cat(R("[^"), n), "]:")), spacer), contents)
+  RETURN L.Hang(4, L.Cat(Lr(Ropes.AppendString(Cat(R("[^"), n), "]:")), spacer), contents)
 END NoteDoc;
 
 (* notesAndRefs: the notes so far, written, then forgotten *)
@@ -2118,7 +2063,7 @@ BEGIN
     IF v.kind = T.ListV THEN
       IF v.items # NIL THEN d := L.Above(d, L.Above(key, ValToYaml(v))) END
     ELSIF v.kind = T.MapV THEN
-      IF v.items = NIL THEN d := L.Above(d, Lr(CatS(es[i].key, ": {}")))
+      IF v.items = NIL THEN d := L.Above(d, Lr(Ropes.AppendString(es[i].key, ": {}")))
       ELSE d := L.Above(d, L.Above(key, L.Nest(2, ValToYaml(v))))
       END
     ELSIF (v.kind = T.SimpleV) & L.IsEmpty(v.doc) THEN
@@ -2311,7 +2256,14 @@ BEGIN
   L.Close
 END WriteDoc;
 
+PROCEDURE InitBlanks;
+  VAR i: INTEGER;
 BEGIN
+  FOR i := 0 TO 255 DO blanks.has[i] := i <= ORD(" ") END
+END InitBlanks;
+
+BEGIN
+  InitBlanks;
   preserve := FALSE; wantToc := FALSE; numberSections := FALSE; tocDepth := 3; idPrefix := NIL;
   notes := NIL; lastNote := NIL; noteCount := 0; noteNum := 1; ClearIds;
   inList := FALSE; escapeSpaces := FALSE; noBreaks := FALSE;

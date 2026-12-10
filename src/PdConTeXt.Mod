@@ -14,7 +14,7 @@ IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
 
 TYPE
   Rope = Ropes.Rope;
-  Buf = PdIO.Text;
+  Buf = Ropes.Chars;
   RefsFinder = POINTER TO RECORD (A.WalkerDesc) refs, hanging: BOOLEAN END;
   CodeFinder = POINTER TO RECORD (A.WalkerDesc) found: BOOLEAN END;
 
@@ -43,11 +43,6 @@ BEGIN
   RETURN Ropes.Cat(a, b)
 END Cat;
 
-PROCEDURE CatS(a: Rope; s: ARRAY OF CHAR): Rope;
-BEGIN
-  RETURN Ropes.Cat(a, Ropes.FromString(s))
-END CatS;
-
 PROCEDURE CatC(a: Rope; ch: CHAR): Rope;
 BEGIN
   RETURN Ropes.Cat(a, Ropes.FromChar(ch))
@@ -62,16 +57,6 @@ PROCEDURE Eq(r: Rope; s: ARRAY OF CHAR): BOOLEAN;
 BEGIN
   RETURN Ropes.EqualString(r, s)
 END Eq;
-
-(* The text of r in a new buffer, 0X after it *)
-PROCEDURE ToBuf(r: Rope): Buf;
-  VAR b: Buf; n: LONGINT;
-BEGIN
-  n := Len(r); NEW(b, n + 1);
-  IF n > 0 THEN Ropes.Blit(r, 0, b^, 0, n) END;
-  b[n] := 0X;
-  RETURN b
-END ToBuf;
 
 PROCEDURE HexDigit(v: LONGINT): CHAR;
 BEGIN
@@ -130,7 +115,7 @@ END Comma;
 PROCEDURE Escape(r: Rope): Rope;
   VAR b: Buf; n, i, start: LONGINT; out: Rope; ch: CHAR; rep: ARRAY 24 OF CHAR; k: INTEGER;
 BEGIN
-  n := Len(r); b := ToBuf(r); out := NIL; start := 0; i := 0;
+  n := Len(r); b := Ropes.ToChars(r); out := NIL; start := 0; i := 0;
   WHILE i < n DO
     ch := b[i]; rep[0] := 0X; k := 1;
     CASE ch OF
@@ -159,7 +144,7 @@ BEGIN
     END;
     IF rep[0] # 0X THEN
       IF i > start THEN out := Cat(out, Ropes.FromSubchars(b^, start, i - start)) END;
-      out := CatS(out, rep);
+      out := Ropes.AppendString(out, rep);
       INC(i, k); start := i
     ELSE INC(i)
     END
@@ -175,7 +160,7 @@ PROCEDURE ToLabel(r: Rope): Rope;
   VAR b, o: Buf; n, i, k: LONGINT; ch: CHAR;
 BEGIN
   n := Len(r); IF n = 0 THEN RETURN NIL END;
-  b := ToBuf(r); NEW(o, 4 * n); k := 0;
+  b := Ropes.ToChars(r); NEW(o, 4 * n); k := 0;
   FOR i := 0 TO n - 1 DO
     ch := b[i];
     CASE ch OF
@@ -193,7 +178,7 @@ PROCEDURE EscUrl(r: Rope): Rope;
   VAR b, o: Buf; n, i, k: LONGINT; ch: CHAR;
 BEGIN
   n := Len(r); IF n = 0 THEN RETURN NIL END;
-  b := ToBuf(r); NEW(o, 2 * n); k := 0;
+  b := Ropes.ToChars(r); NEW(o, 2 * n); k := 0;
   FOR i := 0 TO n - 1 DO
     ch := b[i];
     IF (ch = "#") OR (ch = "%") THEN o[k] := "\"; INC(k) END;
@@ -206,7 +191,7 @@ END EscUrl;
 PROCEDURE UnEscape(r: Rope): Rope;
   VAR b: Buf; n, i: LONGINT; out: Rope; h1, h2: INTEGER;
 BEGIN
-  n := Len(r); b := ToBuf(r); out := NIL; i := 0;
+  n := Len(r); b := Ropes.ToChars(r); out := NIL; i := 0;
   WHILE i < n DO
     IF b[i] = "%" THEN h1 := HexValue(b[i + 1]); IF h1 >= 0 THEN h2 := HexValue(b[i + 2]) END
     ELSE h1 := -1
@@ -222,9 +207,9 @@ END UnEscape;
 PROCEDURE IsUri(r: Rope): BOOLEAN;
   VAR b: Buf; n, k: LONGINT;
 BEGIN
-  n := Len(r); b := ToBuf(r); k := 0;
+  n := Len(r); b := Ropes.ToChars(r); k := 0;
   WHILE (k < n) & (b[k] # ":") DO INC(k) END;
-  RETURN (k > 0) & (k < n) & (PdWords.Scheme(b, 0) = k)
+  RETURN (k > 0) & (k < n) & (PdWords.Scheme(b^, 0) = k)
 END IsUri;
 
 (* Inlines *)
@@ -272,8 +257,8 @@ BEGIN
     r := R("\type[escape=yes]{"); n := Len(s);
     FOR i := 0 TO n - 1 DO
       c := Ropes.Fetch(s, i);
-      IF c = "{" THEN r := CatS(r, "/BTEX\letteropenbrace /ETEX")
-      ELSIF c = "}" THEN r := CatS(r, "/BTEX\letterclosebrace /ETEX")
+      IF c = "{" THEN r := Ropes.AppendString(r, "/BTEX\letteropenbrace /ETEX")
+      ELSIF c = "}" THEN r := Ropes.AppendString(r, "/BTEX\letterclosebrace /ETEX")
       ELSE r := CatC(r, c)
       END
     END;
@@ -306,7 +291,7 @@ BEGIN
         IF i > start THEN out := Cat(out, Escape(Ropes.Substring(r, start, i - start))) END;
         out := CatC(out, "~")
       ELSE
-        out := CatS(Cat(out, Escape(Ropes.Substring(r, start, i + 1 - start))), "\kern0pt")
+        out := Ropes.AppendString(Cat(out, Escape(Ropes.Substring(r, start, i + 1 - start))), "\kern0pt")
       END;
       start := i + 1
     END
@@ -324,7 +309,7 @@ BEGIN
   FOR i := 0 TO n DO
     IF (i = n) OR (Ropes.Fetch(c, i) = 0AX) THEN
       IF i > start THEN
-        out := CatS(Cat(CatS(out, open), CodeText(Ropes.Substring(c, start, i - start), tilde, kern)), close)
+        out := Ropes.AppendString(Cat(Ropes.AppendString(out, open), CodeText(Ropes.Substring(c, start, i - start), tilde, kern)), close)
       END;
       IF i < n THEN out := CatC(out, 0AX) END;
       start := i + 1
@@ -350,8 +335,8 @@ BEGIN
     piece := Ropes.Substring(text, sp.start, sp.len);
     CASE sp.kind OF
       PdCode.Reserved:
-      IF proportional THEN out := CatC(Cat(CatS(out, "{\PdCodeB{}"), Escape(piece)), "}")
-      ELSE out := CatS(Cat(CatS(out, "/BTEX\bf "), Escape(piece)), "/ETEX")
+      IF proportional THEN out := CatC(Cat(Ropes.AppendString(out, "{\PdCodeB{}"), Escape(piece)), "}")
+      ELSE out := Ropes.AppendString(Cat(Ropes.AppendString(out, "/BTEX\bf "), Escape(piece)), "/ETEX")
       END
     | PdCode.Comment:
       IF proportional THEN out := CodeComment(out, piece, "{\PdCodeI{}", "}", FALSE, TRUE)
@@ -409,14 +394,14 @@ BEGIN
   out := R("\PdLine"); s := l.segs;
   WHILE (s # NIL) & (s # upto) DO
     IF (s = l.segs) OR (align = PdCodeAlign.Fixed) THEN
-      out := CatS(Cat(CatS(out, "\PdSeg{"), Sh.IntRope(s.col)), "\PdColumn}{")
-    ELSE out := CatS(Cat(CatS(out, "\PdSeg{\getvalue{PdG"), Sh.IntRope(s.group.id)), "}}{")
+      out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\PdSeg{"), Ropes.FromInt(s.col)), "\PdColumn}{")
+    ELSE out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\PdSeg{\getvalue{PdG"), Ropes.FromInt(s.group.id)), "}}{")
     END;
     p := s.pieces;
     WHILE p # NIL DO
       CASE p.kind OF
-        PdCode.Reserved: out := CatC(Cat(CatS(out, "{\PdCodeB{}"), CodeText(p.text, TRUE, TRUE)), "}")
-      | PdCode.Comment: out := CatC(Cat(CatS(out, "{\PdCodeI{}"), CodeText(p.text, TRUE, TRUE)), "}")
+        PdCode.Reserved: out := CatC(Cat(Ropes.AppendString(out, "{\PdCodeB{}"), CodeText(p.text, TRUE, TRUE)), "}")
+      | PdCode.Comment: out := CatC(Cat(Ropes.AppendString(out, "{\PdCodeI{}"), CodeText(p.text, TRUE, TRUE)), "}")
       ELSE out := Cat(out, CodeText(p.text, TRUE, TRUE))
       END;
       p := p.next
@@ -442,28 +427,28 @@ BEGIN
   IF align # PdCodeAlign.Fixed THEN
     g := b.groups;
     WHILE g # NIL DO
-      name := Cat(R("PdG"), Sh.IntRope(g.id));
-      out := CatS(Cat(CatS(out, "\setvalue{"), name), "}{");
-      IF align = PdCodeAlign.Hybrid THEN out := CatS(Cat(out, Sh.IntRope(g.col)), "\PdColumn}")
-      ELSE out := CatS(out, "0pt}")
+      name := Cat(R("PdG"), Ropes.FromInt(g.id));
+      out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\setvalue{"), name), "}{");
+      IF align = PdCodeAlign.Hybrid THEN out := Ropes.AppendString(Cat(out, Ropes.FromInt(g.col)), "\PdColumn}")
+      ELSE out := Ropes.AppendString(out, "0pt}")
       END;
       out := CatC(out, 0AX);
       m := g.members;
       WHILE m # NIL DO
-        out := CatS(Cat(CatS(out, "\PdMeasure{"), name), "}{\PdCodeR");
+        out := Ropes.AppendString(Cat(Ropes.AppendString(out, "\PdMeasure{"), name), "}{\PdCodeR");
         out := CatC(CatC(Cat(out, AlignedLine(m.line, m.seg, align)), "}"), 0AX);
         m := m.next
       END;
       g := g.next
     END
   END;
-  out := CatC(CatS(out, "\startlines[style=\PdCodeR]"), 0AX);
+  out := CatC(Ropes.AppendString(out, "\startlines[style=\PdCodeR]"), 0AX);
   l := b.lines;
   WHILE l # NIL DO
     out := CatC(Cat(out, AlignedLine(l, NIL, align)), 0AX);
     l := l.next
   END;
-  RETURN L.Literal(CatS(out, "\stoplines"))
+  RETURN L.Literal(Ropes.AppendString(out, "\stoplines"))
 END AlignedCode;
 
 (* A code block, as \starttyping, or in the mono style with a language
@@ -502,13 +487,13 @@ BEGIN
   WHILE sp # NIL DO
     piece := Ropes.Substring(s, sp.start, sp.len);
     CASE sp.kind OF
-      PdCode.Reserved: r := CatS(Cat(CatS(r, "/BTEX\bf "), Escape(piece)), "/ETEX")
+      PdCode.Reserved: r := Ropes.AppendString(Cat(Ropes.AppendString(r, "/BTEX\bf "), Escape(piece)), "/ETEX")
     | PdCode.Comment: r := CodeComment(r, piece, "/BTEX{\it ", "}/ETEX", TRUE, FALSE)
     ELSE
       FOR i := 0 TO sp.len - 1 DO
         c := Ropes.Fetch(piece, i);
-        IF c = "{" THEN r := CatS(r, "/BTEX\letteropenbrace /ETEX")
-        ELSIF c = "}" THEN r := CatS(r, "/BTEX\letterclosebrace /ETEX")
+        IF c = "{" THEN r := Ropes.AppendString(r, "/BTEX\letteropenbrace /ETEX")
+        ELSIF c = "}" THEN r := Ropes.AppendString(r, "/BTEX\letterclosebrace /ETEX")
         ELSE r := CatC(r, c)
         END
       END
@@ -535,8 +520,8 @@ BEGIN
     q := px DIV 96; rem := px MOD 96;
     FOR i := 0 TO 5 DO rem := rem * 10; digits[i] := CHR(ORD("0") + rem DIV 96); rem := rem MOD 96 END;
     digits[6] := 0X;
-    s := Sh.ShowFl(Sh.IntRope(q), R(digits));
-    s := CatS(s, "in")
+    s := Sh.ShowFl(Ropes.FromInt(q), R(digits));
+    s := Ropes.AppendString(s, "in")
   ELSIF Eq(unit, "%") THEN
     (* showFl (a / 100) *)
     n := Len(int);
@@ -545,14 +530,14 @@ BEGIN
       s := R("0");
       IF n = 1 THEN frac := Cat(Cat(R("0"), int), frac) ELSE frac := Cat(int, frac) END
     END;
-    s := CatS(Sh.ShowFl(s, frac), "\textwidth")
-  ELSIF Eq(unit, "inch") THEN s := CatS(Sh.ShowFl(int, frac), "in")
+    s := Ropes.AppendString(Sh.ShowFl(s, frac), "\textwidth")
+  ELSIF Eq(unit, "inch") THEN s := Ropes.AppendString(Sh.ShowFl(int, frac), "in")
   ELSIF Eq(unit, "cm") OR Eq(unit, "mm") OR Eq(unit, "in")
      OR Eq(unit, "pt") OR Eq(unit, "pc") OR Eq(unit, "em") THEN
     s := Cat(Sh.ShowFl(int, frac), unit)
   ELSE RETURN NIL
   END;
-  RETURN L.Literal(Cat(CatS(R(name), "="), s))
+  RETURN L.Literal(Cat(Ropes.AppendString(R(name), "="), s))
 END Dim;
 
 PROCEDURE Image(i: A.LinkInl): L.Doc;
@@ -560,7 +545,7 @@ PROCEDURE Image(i: A.LinkInl): L.Doc;
 BEGIN
   src := i.url;
   IF ~IsUri(src) THEN src := UnEscape(src) END;
-  b := ToBuf(src); n := Len(src);
+  b := Ropes.ToChars(src); n := Len(src);
   FOR k := 0 TO n - 1 DO IF b[k] = "\" THEN b[k] := "/" END END;
   src := Ropes.FromSubchars(b^, 0, n);
   d := L.Cat(Lit("\externalfigure"), Brackets(L.Literal(src)));
@@ -578,9 +563,9 @@ BEGIN
   c := i.content; src := i.url;
   IF (c # NIL) & (c.next = NIL) & (c.kind = A.Str)
      & Ropes.Equal(c(A.StrInl).text, UnEscape(src)) THEN
-    ref := Cat(R("url"), Sh.IntRope(nextRef)); INC(nextRef);
-    src := Cat(CatS(Cat(R("\useURL["), ref), "]["), EscUrl(src));
-    src := CatS(Cat(CatS(src, "]\from["), ref), "]");
+    ref := Cat(R("url"), Ropes.FromInt(nextRef)); INC(nextRef);
+    src := Cat(Ropes.AppendString(Cat(R("\useURL["), ref), "]["), EscUrl(src));
+    src := Ropes.AppendString(Cat(Ropes.AppendString(src, "]\from["), ref), "]");
     RETURN L.Literal(src)
   END;
   contents := Inlines(c);
@@ -659,7 +644,7 @@ PROCEDURE FromBCP47(s: Rope): Rope;
 BEGIN
   n := Len(s);
   IF n = 0 THEN RETURN NIL END;
-  b := ToBuf(s); i := 0; k := 0; lang := NIL; region := NIL; script := NIL; nv := 0;
+  b := Ropes.ToChars(s); i := 0; k := 0; lang := NIL; region := NIL; script := NIL; nv := 0;
   WHILE i <= n DO
     start := i;
     WHILE (i < n) & (b[i] # "-") & (b[i] # "_") DO INC(i) END;
@@ -708,7 +693,7 @@ BEGIN
   IF found THEN lng := FromBCP47(lng) END;
   IF lng # NIL THEN d := Braces(L.Cat3(Lit("\language"), Brackets(L.Literal(lng)), d)) END;
   IF (i.attr # NIL) & (Len(i.attr.id) > 0) THEN
-    d := L.Cat(L.Literal(CatS(CatC(Cat(R("\reference["), i.attr.id), "]"), "{}")), d)
+    d := L.Cat(L.Literal(Ropes.AppendString(CatC(Cat(R("\reference["), i.attr.id), "]"), "{}")), d)
   END;
   RETURN d
 END Span;
@@ -775,8 +760,8 @@ BEGIN
   IF A.HasClass(attr, "unlisted") THEN
     IF level = 0 THEN RETURN Lit("title") END;
     r := NIL;
-    FOR k := 2 TO level DO r := CatS(r, "sub") END;
-    RETURN L.Literal(CatS(r, "subject"))
+    FOR k := 2 TO level DO r := Ropes.AppendString(r, "sub") END;
+    RETURN L.Literal(Ropes.AppendString(r, "subject"))
   ELSIF section THEN RETURN Lit("sectionlevel")
   END;
   RETURN NIL
@@ -830,7 +815,7 @@ BEGIN
   END;
   txt := Blocks(b);
   IF (attr # NIL) & (Len(attr.id) > 0) THEN
-    txt := Above(L.Literal(CatS(CatC(Cat(R("\reference["), ToLabel(attr.id)), "]"), "{}%")), txt)
+    txt := Above(L.Literal(Ropes.AppendString(CatC(Cat(R("\reference["), ToLabel(attr.id)), "]"), "{}%")), txt)
   END;
   v := A.GetKeyVal(attr, "dir", found);
   IF found & Eq(v, "rtl") THEN txt := Above3(Lit("\startalignment[righttoleft]"), txt, Lit("\stopalignment"))
@@ -871,7 +856,7 @@ BEGIN
   level := listLevel; INC(listLevel);
   x := Items(l.items);
   listLevel := level;
-  IF l.start # 1 THEN specs2 := Cat(R("start="), Sh.IntRope(l.start)) ELSE specs2 := NIL END;
+  IF l.start # 1 THEN specs2 := Cat(R("start="), Ropes.FromInt(l.start)) ELSE specs2 := NIL END;
   s := NIL;
   CASE l.delim OF
     A.Period: s := R("stopper=.")
@@ -893,7 +878,7 @@ BEGIN
   | A.UpperAlpha: s := R("A")
   END;
   s := Cat(R("\startenumerate["), s);
-  IF Sh.IsTightList(l.items) THEN s := CatS(s, ",packed]") ELSE s := CatS(s, "]") END;
+  IF Sh.IsTightList(l.items) THEN s := Ropes.AppendString(s, ",packed]") ELSE s := Ropes.AppendString(s, "]") END;
   RETURN Above3(L.Literal(Cat(s, specs2)), x, L.Cat(Lit("\stopenumerate"), L.BlankLine()))
 END OrderedList;
 
@@ -955,10 +940,10 @@ BEGIN
     s := s.next
   END;
   IF any THEN
-    keys := Comma(keys, L.Literal(CatS(Cat(R("width={"), Sh.Fixed(sum, 2)), "\textwidth}")))
+    keys := Comma(keys, L.Literal(Ropes.AppendString(Cat(R("width={"), Sh.Fixed(sum, 2)), "\textwidth}")))
   END;
-  IF w # 1 THEN keys := Comma(keys, L.Literal(Cat(R("nc="), Sh.IntRope(w)))) END;
-  IF c.rowSpan # 1 THEN keys := Comma(keys, L.Literal(Cat(R("nr="), Sh.IntRope(c.rowSpan)))) END;
+  IF w # 1 THEN keys := Comma(keys, L.Literal(Cat(R("nc="), Ropes.FromInt(w)))) END;
+  IF c.rowSpan # 1 THEN keys := Comma(keys, L.Literal(Cat(R("nr="), Ropes.FromInt(c.rowSpan)))) END;
   IF ~L.IsEmpty(keys) THEN keys := Brackets(keys) END;
   keys := L.Cat(keys, L.Space());
   contents := Blocks(c.blocks);
@@ -1041,7 +1026,7 @@ PROCEDURE Equation(img: A.LinkInl): L.Doc;
 BEGIN
   d := L.Cat(Lit("\dontleavehmode"), Image(img));
   IF (img.attr # NIL) & (Len(img.attr.id) > 0) THEN
-    d := Above(L.Literal(CatS(CatC(Cat(R("\reference["), ToLabel(img.attr.id)), "]"), "{}%")), d)
+    d := Above(L.Literal(Ropes.AppendString(CatC(Cat(R("\reference["), ToLabel(img.attr.id)), "]"), "{}%")), d)
   END;
   RETURN Above3(Lit("\startalignment[middle]"), d, L.Cat(Lit("\stopalignment"), L.BlankLine()))
 END Equation;
@@ -1273,7 +1258,7 @@ BEGIN
   IF lang # NIL THEN C.DefField(ctx, "context-lang", T.NewSimple(L.Literal(lang))) END;
   s := Field(ctx, "papersize", found);
   IF found & (Len(s) >= 2) & (Ropes.Fetch(s, 0) = "a") THEN
-    b := ToBuf(s); n := Len(s); i := 1;
+    b := Ropes.ToChars(s); n := Len(s); i := 1;
     WHILE (i < n) & (b[i] >= "0") & (b[i] <= "9") DO INC(i) END;
     IF i = n THEN
       b[0] := "A";
@@ -1284,7 +1269,7 @@ BEGIN
   s := MetaString(meta, "pdfa");
   n := Len(s);
   IF n = 4 THEN
-    b := ToBuf(s);
+    b := Ropes.ToChars(s);
     FOR i := 0 TO 3 DO IF (b[i] >= "A") & (b[i] <= "Z") THEN b[i] := CHR(ORD(b[i]) + 32) END END;
     IF b^ = "true" THEN C.ResetField(ctx, "pdfa", T.NewSimple(Lit("1b:2005"))) END
   END;

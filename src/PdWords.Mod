@@ -42,7 +42,7 @@ END Lower;
 
 (* The length of the longest URI scheme, ignoring ASCII case, that t
    has at p; 0 if there is none *)
-PROCEDURE Scheme*(t: PdIO.Text; p: LONGINT): LONGINT;
+PROCEDURE Scheme*(VAR t: ARRAY OF CHAR; p: LONGINT): LONGINT;
   VAR i, j, best: LONGINT;
 BEGIN
   best := 0;

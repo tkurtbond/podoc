@@ -278,10 +278,13 @@ END PutQuote;
 
 PROCEDURE PutRope(VAR s: ARRAY OF CHAR; VAR k: LONGINT; r: Ropes.Rope;
                   VAR ok: BOOLEAN);
-  VAR i, n: LONGINT;
+  VAR n: LONGINT;
 BEGIN
-  n := Ropes.Length(r); i := 0;
-  WHILE ok & (i < n) DO Put(s, k, Ropes.Fetch(r, i), ok); INC(i) END
+  IF ok THEN
+    n := Ropes.Length(r);
+    IF n > LEN(s) - 1 - k THEN n := LEN(s) - 1 - k; ok := FALSE END;
+    IF n > 0 THEN Ropes.Blit(r, 0, s, k, n); INC(k, n) END
+  END
 END PutRope;
 
 (* Appends the text of a Str, r, to s[0 .. k-1], with the brackets
@@ -332,11 +335,8 @@ END Render;
 
 (* Whether the rope starts with !include or $include *)
 PROCEDURE StartsInclude(r: Ropes.Rope): BOOLEAN;
-  VAR s: ARRAY 9 OF CHAR;
 BEGIN
-  IF Ropes.Length(r) < 8 THEN RETURN FALSE END;
-  Ropes.ToString(Ropes.Substring(r, 0, 8), s);
-  RETURN (s = "!include") OR (s = "$include")
+  RETURN Ropes.HasPrefix(r, "!include") OR Ropes.HasPrefix(r, "$include")
 END StartsInclude;
 
 PROCEDURE IsQuote(ch: CHAR): BOOLEAN;

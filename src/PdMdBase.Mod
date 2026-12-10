@@ -121,6 +121,16 @@ BEGIN
   Room(b, 1); b.t[b.len] := ch; INC(b.len); b.t[b.len] := 0X
 END PutChar;
 
+(* Appends the text of r to b. *)
+PROCEDURE PutRope*(VAR b: Buf; r: PdAst.Rope);
+  VAR n: LONGINT;
+BEGIN
+  n := Ropes.Length(r);
+  IF n > 0 THEN
+    Room(b, n); Ropes.Blit(r, 0, b.t^, b.len, n); INC(b.len, n); b.t[b.len] := 0X
+  END
+END PutRope;
+
 (* Appends the string s to b. *)
 PROCEDURE PutString*(VAR b: Buf; s: ARRAY OF CHAR);
   VAR i: LONGINT;
@@ -1178,14 +1188,6 @@ BEGIN
   RETURN p
 END BlockDelimiter;
 
-PROCEDURE LowerRope(r: PdAst.Rope): PdAst.Rope;
-  VAR i, n: LONGINT; res: PdAst.Rope;
-BEGIN
-  res := NIL; n := Ropes.Length(r);
-  FOR i := 0 TO n - 1 DO res := Ropes.AppendChar(res, Lower(Ropes.Fetch(r, i))) END;
-  RETURN res
-END LowerRope;
-
 (* The opening line of a fenced code block at p, described in f *)
 PROCEDURE FenceStart*(p: LONGINT; VAR f: Fence): LONGINT;
   VAR n, q, s: LONGINT; lang: PdAst.Rope; a: PdAst.Attr; ch: CHAR;
@@ -1209,7 +1211,7 @@ BEGIN
     END;
     lang := NIL;
     IF p > s THEN
-      lang := LowerRope(Rope(s, p));
+      lang := Ropes.LowercaseAscii(Rope(s, p));
       IF Ropes.EqualString(lang, "c++") THEN lang := PdAst.S("cpp")
       ELSIF Ropes.EqualString(lang, "objective-c") THEN lang := PdAst.S("objectivec")
       END

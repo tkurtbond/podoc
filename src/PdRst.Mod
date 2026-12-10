@@ -164,7 +164,7 @@ BEGIN
     LOOP
       IF n >= 60000 THEN try := id; EXIT END;
       INC(n);
-      try := Ropes.Cat(Ropes.Cat(id, Ropes.FromString("-")), SH.IntRope(n));
+      try := Ropes.Cat(Ropes.Cat(id, Ropes.FromString("-")), Ropes.FromInt(n));
       IF FindId(try) = NIL THEN EXIT END
     END;
     base.last := n
@@ -603,12 +603,12 @@ BEGIN
 END Cat;
 
 PROCEDURE CatRope(VAR m: ARRAY OF CHAR; r: A.Rope);
-  VAR i, j, n: LONGINT;
+  VAR i, n: LONGINT;
 BEGIN
   i := 0; WHILE m[i] # 0X DO INC(i) END;
-  IF r # NIL THEN n := Ropes.Length(r) ELSE n := 0 END;
-  j := 0;
-  WHILE (j < n) & (i < LEN(m) - 1) DO m[i] := Ropes.Fetch(r, j); INC(i); INC(j) END;
+  n := Ropes.Length(r);
+  IF n > LEN(m) - 1 - i THEN n := LEN(m) - 1 - i END;
+  IF n > 0 THEN Ropes.Blit(r, 0, m, i, n); INC(i, n) END;
   m[i] := 0X
 END CatRope;
 
@@ -1135,10 +1135,8 @@ END LhsCodeBlock;
 
 (* Whether r ends with :: *)
 PROCEDURE EndsColons(r: A.Rope): BOOLEAN;
-  VAR n: LONGINT;
 BEGIN
-  n := Ropes.Length(r);
-  RETURN (n >= 2) & (Ropes.Fetch(r, n - 1) = ":") & (Ropes.Fetch(r, n - 2) = ":")
+  RETURN Ropes.HasSuffix(r, "::")
 END EndsColons;
 
 (* para: inlines up to a blank line; Para if one follows, else Plain *)
@@ -1831,7 +1829,7 @@ BEGIN
   IF (unit = "") OR (unit = "px") THEN
     y := scale * ENTIER(x); f := ENTIER(y);
     IF (y - f > 0.5) OR (y - f = 0.5) & ODD(f) THEN INC(f) END;
-    MI.PutRope(o, SH.IntRope(f)); unit := "px"
+    MI.PutRope(o, Ropes.FromInt(f)); unit := "px"
   ELSIF unit = "%" THEN ShowReal(scale * x, o)
   ELSIF (unit = "cm") OR (unit = "mm") OR (unit = "in") OR (unit = "inch")
       OR (unit = "pt") OR (unit = "pc") OR (unit = "em") THEN
@@ -3114,14 +3112,10 @@ END ParseBlocks;
 (* Resolution of references *)
 
 PROCEDURE Prefix(r: A.Rope; pre: ARRAY OF CHAR; VAR rest: A.Rope): BOOLEAN;
-  VAR i, n: LONGINT;
+  VAR n: LONGINT;
 BEGIN
-  IF r = NIL THEN RETURN FALSE END;
+  IF (r = NIL) OR ~Ropes.HasPrefix(r, pre) THEN RETURN FALSE END;
   n := 0; WHILE pre[n] # 0X DO INC(n) END;
-  IF Ropes.Length(r) < n THEN RETURN FALSE END;
-  FOR i := 0 TO n - 1 DO
-    IF Ropes.Fetch(r, i) # pre[i] THEN RETURN FALSE END
-  END;
   rest := Ropes.Substring(r, n, Ropes.Length(r) - n);
   RETURN TRUE
 END Prefix;

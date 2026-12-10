@@ -27,6 +27,7 @@ TYPE
   Sub = POINTER TO SubDesc;
   SubDesc = RECORD
     key, value: Rope;
+    pattern: Ropes.Chars; (* key's text, for ReplaceAll *)
     next: Sub
   END;
 
@@ -90,42 +91,13 @@ END StringifyMeta;
 
 (* subs *)
 
-(* Whether key is in text at p *)
-PROCEDURE At(text: Rope; p, tlen: LONGINT; key: Rope; klen: LONGINT): BOOLEAN;
-  VAR i: LONGINT;
-BEGIN
-  IF p + klen > tlen THEN RETURN FALSE END;
-  i := 0;
-  WHILE (i < klen) & (Ropes.Fetch(text, p + i) = Ropes.Fetch(key, i)) DO INC(i) END;
-  RETURN i = klen
-END At;
-
-(* text with every key in it, left to right, replaced by value *)
-PROCEDURE Replace(text, key, value: Rope): Rope;
-  VAR r: Rope; p, start, tlen, klen: LONGINT; found: BOOLEAN;
-BEGIN
-  tlen := Ropes.Length(text); klen := Ropes.Length(key);
-  r := NIL; start := 0; p := 0; found := FALSE;
-  WHILE p < tlen DO
-    IF At(text, p, tlen, key, klen) THEN
-      r := Ropes.Cat(r, Ropes.Substring(text, start, p - start));
-      r := Ropes.Cat(r, value);
-      INC(p, klen); start := p; found := TRUE
-    ELSE
-      INC(p)
-    END
-  END;
-  IF ~found THEN RETURN text END;
-  RETURN Ropes.Cat(r, Ropes.Substring(text, start, tlen - start))
-END Replace;
-
 PROCEDURE (w: SubsWalker) Inline*(i: A.Inline): A.Inline;
   VAR s: Sub;
 BEGIN
   IF i.kind = A.Str THEN
     s := w.subs;
     WHILE s # NIL DO
-      i(A.StrInl).text := Replace(i(A.StrInl).text, s.key, s.value);
+      i(A.StrInl).text := Ropes.ReplaceAll(i(A.StrInl).text, s.pattern^, s.value);
       s := s.next
     END
   END;
@@ -148,7 +120,7 @@ BEGIN
   e := v(A.MetaMapV).entries;
   WHILE e # NIL DO
     IF Ropes.Length(e.key) > 0 THEN
-      NEW(s); s.key := e.key; s.value := StringifyMeta(e.value); s.next := NIL;
+      NEW(s); s.key := e.key; s.pattern := Ropes.ToChars(e.key); s.value := StringifyMeta(e.value); s.next := NIL;
       IF last = NIL THEN w.subs := s ELSE last.next := s END;
       last := s
     END;

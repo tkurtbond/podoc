@@ -201,10 +201,8 @@ BEGIN
 END PutBuf;
 
 PROCEDURE PutRope*(VAR b: B.Buf; r: A.Rope);
-  VAR i, n: LONGINT;
 BEGIN
-  n := Ropes.Length(r);
-  FOR i := 0 TO n - 1 DO B.PutChar(b, Ropes.Fetch(r, i)) END
+  B.PutRope(b, r)
 END PutRope;
 
 (* T.unwords . T.words: the words of s[0 .. n-1], split at white space,
@@ -1438,7 +1436,7 @@ END UriChunk;
 PROCEDURE Uri*(p: LONGINT; VAR orig, src: B.Buf): LONGINT;
   VAR n, s, q, r: LONGINT; ch, close: CHAR;
 BEGIN
-  n := W.Scheme(B.t, p);
+  n := W.Scheme(B.t^, p);
   IF (n = 0) OR (B.C(p + n) # ":") THEN RETURN -1 END;
   s := p + n + 1; ch := B.C(s);
   IF (ch = "*") OR (ch = "_") OR (ch = "]") THEN RETURN -1 END;
