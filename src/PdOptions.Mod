@@ -31,7 +31,7 @@ CONST
   OrgExtNames = "auto_identifiers ascii_identifiers gfm_auto_identifiers citations special_strings task_lists smart smart_quotes fancy_lists east_asian_line_breaks";
 
   DefaultTabStop = 4;
-  Version = "0.3.1";
+  Version = "0.3.2";
 
 TYPE
   Name* = POINTER TO ARRAY OF CHAR;

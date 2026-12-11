@@ -3,6 +3,20 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
+## 0.3.2 (2026-12-11)
+
+- **Building podoc needs a newer Ropes**: one with `RopeTables`, the
+  Ropes repository's hash tables keyed by ropes (2026-12-11 or
+  later). Install it with `make -f pocGNUmakefile install`, after
+  pounicode, as before.
+- podoc's tables of identifiers, reference keys, notes, anchors,
+  citations and substitutions are now `RopeTables`, which grow with
+  what they hold, in place of podoc's own tables of a fixed size.
+  Output is unchanged.
+- A new case test covers reStructuredText's auto-numbered footnotes
+  (`[#]_`, `[*]_`) referenced more than once, which no test reached
+  before.
+
 ## 0.3.1 (2026-12-10)
 
 - **Building podoc needs newer libraries**: a pounicode with
