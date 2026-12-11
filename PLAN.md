@@ -5830,3 +5830,17 @@ sharing `PdDiagram`.
   case reached: it fails with the queue's head left in place. `make
   test` passed on atla under `-O2` and `-OC`, as before the change,
   with 498 of 498 cases.
+- 2026-12-11: version 0.3.2, after the move to `RopeTables`: a patch
+  release, since building needs a newer Ropes and output is unchanged.
+  `make test` and `make distcheck` passed on atla under `-O2` and
+  `-OC`. On the six BSD VMs, from `git archive`s of pounicode, Ropes
+  and podoc, pounicode and Ropes (with `ropesutf8` and `RopeTables`)
+  were installed, which the VMs had lacked since 0.3.1, and Ropes'
+  `test-poc` passed. Then `make test` passed under `-O2` and `-OC` on
+  each: 498 cases, 23 round trips, 20 mermaid, 27 pic and 6 font
+  tests, with 11 image tests (9 on the OpenBSDs). Over ssh,
+  `~/.local/bin` is not on the PATH, so polout was not found and the
+  eq and Lout tests ran 16 and 16. Run again with it on the PATH, they
+  ran 18 and 17 on alerik, artos, yishana, jherek and cymoril. rackhir
+  has no polout, so 16 and 16 are its full set; it took 141 minutes.
+  Released as a signed tag, `v0.3.2`, with a GitHub release.
