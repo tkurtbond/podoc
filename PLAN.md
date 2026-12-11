@@ -5816,3 +5816,17 @@ sharing `PdDiagram`.
   `differences.md` that small caps use the simple mapping is gone.
   `make test` passed on atla under `-O2` and `-OC`: 497 of 497
   cases, 23 round trips.
+- 2026-12-11: The hash tables keyed by ropes are now the Ropes
+  library's `RopeTables` (its PLAN.md's E3), which grow from 13
+  buckets in place of a fixed 4093. `PdMarkdown`'s identifiers and
+  headers, `PdMdWriter`'s identifiers, `PdOrg`'s identifiers,
+  `PdOrgInline`'s notes (`Add`, a newer definition shadowing an older)
+  and anchors, `PdRst`'s identifiers, substitutions, citations and
+  notes, and `PdRstInline`'s reference keys use it; each module's
+  `Bucket` and table size are gone. `PdRst`'s notes keep document
+  order with one entry per ref holding its queue, from which a `[#]`
+  or `[*]` reference takes the first. The new case `rst-note-auto`
+  (`.json`, the same as pandoc 3.14's) covers that queue, which no
+  case reached: it fails with the queue's head left in place. `make
+  test` passed on atla under `-O2` and `-OC`, as before the change,
+  with 498 of 498 cases.

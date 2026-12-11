@@ -25,15 +25,13 @@ MODULE PdOrg;
    keywords and #+BEGIN_ blocks (PdOrgInline.Unknown), each nested
    text's origin given to PdOrgInline.Origin for their places. *)
 
-IMPORT Ropes, RopesUtf8, Utf8, Unicode, PdIO, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
+IMPORT Ropes, RopeTables, RopesUtf8, Utf8, Unicode, PdIO, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
   I := PdOrgInline, M := PdOrgMeta, SH := PdShared, G := PdGridTable;
 
 CONST
   Quiet* = I.Quiet; WarnUnknown* = I.WarnUnknown;
   FailUnknown* = I.FailUnknown; (* unknown *)
   KeySize = 64;
-  IdTableSize = 4093; (* the buckets of the identifiers' table, a
-    prime, as PdMarkdown's *)
 
   (* the keywords pandoc's keywordHandlers know *)
   Keywords = " author bibliography creator date description email exclude_tags header-includes html_head html_head_extra institute keywords language latex_class latex_class_options latex_header latex_header_extra link macro nocite options pandoc-emphasis-post pandoc-emphasis-pre result select_tags seq_todo subtitle title todo typ_todo ";
@@ -92,13 +90,12 @@ TYPE
     children, next: Headline
   END;
 
-  (* an identifier used, in the table's bucket *)
-  IdSlot = POINTER TO RECORD
-    key: A.Rope;
-    n: LONGINT; (* the last suffix tried for key as a base *)
-    next: IdSlot
+  (* an identifier used, in the identifiers' table *)
+  IdSlot = POINTER TO IdSlotDesc;
+  IdSlotDesc = RECORD (RopeTables.EntryDesc)
+    n: LONGINT (* the last suffix tried for key as a base *)
   END;
-  IdTable = POINTER TO ARRAY IdTableSize OF IdSlot;
+  IdTable = RopeTables.Table;
 
   (* an included file being read *)
   Inc = POINTER TO RECORD
@@ -1946,28 +1943,20 @@ END Blocks;
 
 (* Identifiers *)
 
-PROCEDURE Bucket(key: A.Rope): LONGINT;
-BEGIN
-  RETURN SHORT(Ropes.Hash(key) MOD IdTableSize)
-END Bucket;
-
 (* The slot of the identifier id, NIL if it has not been used *)
 PROCEDURE Find(id: A.Rope): IdSlot;
-  VAR s: IdSlot;
+  VAR e: RopeTables.Entry;
 BEGIN
-  s := idTable[Bucket(id)];
-  WHILE (s # NIL) & ~Ropes.Equal(s.key, id) DO s := s.next END;
-  RETURN s
+  e := RopeTables.Find(idTable, id);
+  IF e = NIL THEN RETURN NIL END;
+  RETURN e(IdSlot)
 END Find;
 
 (* Records id as used. *)
 PROCEDURE Use(id: A.Rope);
-  VAR s: IdSlot; b: LONGINT;
+  VAR s: IdSlot;
 BEGIN
-  IF Find(id) = NIL THEN
-    b := Bucket(id);
-    NEW(s); s.key := id; s.n := 0; s.next := idTable[b]; idTable[b] := s
-  END
+  IF Find(id) = NIL THEN NEW(s); s.n := 0; RopeTables.Put(idTable, id, s) END
 END Use;
 
 (* uniqueIdent: the identifier of title, or it with -1, -2, ... if it
@@ -2872,8 +2861,7 @@ BEGIN
   I.main := main; I.mainLen := mainLen; I.unknown := unknown;
   M.Reset(smart, smartQuotes, specialStrings);
   I.fancyLists := fancyLists; I.citations := citations; I.Reset;
-  NEW(idTable);
-  FOR i := 0 TO IdTableSize - 1 DO idTable[i] := NIL END;
+  idTable := RopeTables.New(NIL);
   markers := NewDefaultMarkers(); customTodo := FALSE;
   selectTags := NIL; AddStr(selectTags, last, A.S("export"));
   excludeTags := NIL; AddStr(excludeTags, last, A.S("noexport"));

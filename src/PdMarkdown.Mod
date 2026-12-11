@@ -18,16 +18,12 @@ MODULE PdMarkdown;
    Reference links and note references are resolved when the whole
    document has been read, as pandoc resolves them (its F monad). *)
 
-IMPORT Ropes, PdIO, PdSource, A := PdAst, B := PdMdBase, I := PdMdInline,
+IMPORT Ropes, RopeTables, PdIO, PdSource, A := PdAst, B := PdMdBase, I := PdMdInline,
   G := PdGridTable, Y := PdYaml, SH := PdShared;
 
 CONST
   (* what starts a list item *)
   BulletItem = 1; OrderedItem = 2; DefItem = 3;
-
-  TableSize = 4093; (* the number of buckets in a HashTable: a prime, since
-    Ropes.Hash modulo a power of two leaves most buckets empty for keys
-    that differ only in their last characters *)
 
 TYPE
   (* A reference key and its target *)
@@ -38,16 +34,15 @@ TYPE
     next: Key
   END;
 
-  (* A hash table of ropes: each slot holds one rope and, for reference
-     keys, its target; a bucket's last added slot comes first *)
+  (* An entry in a table of ropes, under one rope and, for reference
+     keys, with its target. A table finds the last added entry for a
+     rope. *)
   Slot = POINTER TO SlotDesc;
-  SlotDesc = RECORD
-    key: A.Rope;
+  SlotDesc = RECORD (RopeTables.EntryDesc)
     k: Key;
-    n: LONGINT; (* suffixes: the last suffix tried *)
-    next: Slot
+    n: LONGINT (* suffixes: the last suffix tried *)
   END;
-  HashTable = POINTER TO ARRAY TableSize OF Slot;
+  HashTable = RopeTables.Table;
 
   (* A note's text *)
   Note = POINTER TO NoteDesc;
@@ -172,47 +167,40 @@ END InlinesOf;
 (* Hash tables *)
 
 PROCEDURE NewTable(): HashTable;
-  VAR t: HashTable; i: LONGINT;
 BEGIN
-  NEW(t);
-  FOR i := 0 TO TableSize - 1 DO t[i] := NIL END;
-  RETURN t
+  RETURN RopeTables.New(NIL)
 END NewTable;
-
-PROCEDURE Bucket(key: A.Rope): LONGINT;
-BEGIN
-  IF key = NIL THEN RETURN 0 END;
-  RETURN SHORT(Ropes.Hash(key) MOD TableSize)
-END Bucket;
 
 (* The last added slot in t whose rope equals key, NIL if none does or
    t is NIL *)
 PROCEDURE Find(t: HashTable; key: A.Rope): Slot;
-  VAR s: Slot;
+  VAR e: RopeTables.Entry;
 BEGIN
-  IF t = NIL THEN RETURN NIL END;
-  s := t[Bucket(key)];
-  WHILE (s # NIL) & ~Ropes.Equal(s.key, key) DO s := s.next END;
-  RETURN s
+  e := RopeTables.Find(t, key);
+  IF e = NIL THEN RETURN NIL END;
+  RETURN e(Slot)
 END Find;
 
-PROCEDURE Add(t: HashTable; key: A.Rope; k: Key);
-  VAR s: Slot; b: LONGINT;
+(* A slot for key, with k, added to t, where it shadows any other for
+   key until it is removed *)
+PROCEDURE Added(t: HashTable; key: A.Rope; k: Key): Slot;
+  VAR s: Slot;
 BEGIN
-  b := Bucket(key);
-  NEW(s); s.key := key; s.k := k; s.n := 0; s.next := t[b]; t[b] := s
+  NEW(s); s.k := k; s.n := 0; RopeTables.Add(t, key, s);
+  RETURN s
+END Added;
+
+PROCEDURE Add(t: HashTable; key: A.Rope; k: Key);
+  VAR s: Slot;
+BEGIN
+  s := Added(t, key, k)
 END Add;
 
-(* The last added slot in t for the rope key itself (not one equal to
-   it) taken out again *)
+(* The last added slot in t for key taken out again. TableAt removes
+   what it added in the reverse order, so that is the slot it added. *)
 PROCEDURE Remove(t: HashTable; key: A.Rope);
-  VAR s, p: Slot; b: LONGINT;
 BEGIN
-  b := Bucket(key); s := t[b]; p := NIL;
-  WHILE (s # NIL) & (s.key # key) DO p := s; s := s.next END;
-  IF s # NIL THEN
-    IF p = NIL THEN t[b] := s.next ELSE p.next := s.next END
-  END
+  IF RopeTables.Delete(t, key) THEN END
 END Remove;
 
 (* Identifiers *)
@@ -252,7 +240,7 @@ BEGIN
     IF Used(id) THEN
       IF suffixes = NIL THEN suffixes := NewTable() END;
       s := Find(suffixes, base);
-      IF s = NIL THEN Add(suffixes, base, NIL); s := suffixes[Bucket(base)] END;
+      IF s = NIL THEN s := Added(suffixes, base, NIL) END;
       n := s.n;
       LOOP
         IF n >= 60000 THEN id := base; EXIT END;

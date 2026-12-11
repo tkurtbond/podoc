@@ -43,7 +43,7 @@ MODULE PdOrgInline;
    do, through Newline, SetPre, Enter and Leave (Org's
    parseFromString), and Save and Restore where an alternative fails. *)
 
-IMPORT Utf8, Unicode, Ropes, PdIO, PdSource, A := PdAst, B := PdMdBase,
+IMPORT Utf8, Unicode, Ropes, RopeTables, PdIO, PdSource, A := PdAst, B := PdMdBase,
   MI := PdMdInline, M := PdOrgMeta, PdEntities;
 
 CONST
@@ -56,8 +56,6 @@ CONST
   Internal = 2; (* [[target]], not a URL: internalLink *)
   NoteRef = 3; (* [fn:name] or [1]: referencedNote *)
 
-  TableSize = 4093; (* the buckets of the notes' and anchors' tables, a
-    prime *)
 
   (* org-cite styles that change a citation *)
   NilStyle = 0; TextStyle = 1; NoAuthorStyle = 2; OtherStyle = 3;
@@ -122,18 +120,12 @@ TYPE
     next: Format
   END;
 
-  (* orgStateNotes': a footnote's definition, its key fn:name or a
-     number, and its blocks; next is the next in its bucket *)
+  (* orgStateNotes': a footnote's definition, keyed by fn:name or a
+     number, and its blocks *)
   Note = POINTER TO NoteDesc;
-  NoteDesc = RECORD
-    ref: A.Rope;
-    blocks: A.Block;
-    next: Note
+  NoteDesc = RECORD (RopeTables.EntryDesc)
+    blocks: A.Block
   END;
-  NoteTable = POINTER TO ARRAY TableSize OF Note;
-
-  (* The anchors' identifiers, indexed for InternalLink *)
-  AnchorTable = POINTER TO ARRAY TableSize OF A.StrList;
 
   (* A #+MACRO definition, orgStateMacros: its text, parts of it
      with the number of the argument after each, 0 after the last *)
@@ -178,9 +170,10 @@ VAR
     before and after emphasis *)
   defPre, defPost: B.Buf; (* pandoc's defaults for them *)
   formats: Format; (* the newest first *)
-  notes: NoteTable; (* each bucket the newest first; NIL if empty *)
-  anchorTable: AnchorTable; (* st.anchors up to anchorHead, NIL if not
-    made yet *)
+  notes: RopeTables.Table; (* a newer note shadows an older; NIL if
+    empty *)
+  anchorTable: RopeTables.Table; (* the anchors' identifiers in st.anchors
+    up to anchorHead, for InternalLink; NIL if not made yet *)
   anchorHead: A.StrList; (* the head of st.anchors when it was indexed *)
   macros: Macro; (* the newest first *)
   macroDepth: INTEGER; (* orgStateMacroDepth *)
@@ -530,30 +523,20 @@ BEGIN
 END Reset;
 
 (* addToNotesTable: ref, fn:name or a number, is defined as blocks *)
-PROCEDURE Bucket(key: A.Rope): LONGINT;
-BEGIN
-  RETURN SHORT(Ropes.Hash(key) MOD TableSize)
-END Bucket;
-
 PROCEDURE AddNote*(ref: A.Rope; blocks: A.Block);
-  VAR n: Note; b, i: LONGINT;
+  VAR n: Note;
 BEGIN
-  IF notes = NIL THEN
-    NEW(notes);
-    FOR i := 0 TO TableSize - 1 DO notes[i] := NIL END
-  END;
-  b := Bucket(ref);
-  NEW(n); n.ref := ref; n.blocks := blocks; n.next := notes[b]; notes[b] := n
+  IF notes = NIL THEN notes := RopeTables.New(NIL) END;
+  NEW(n); n.blocks := blocks; RopeTables.Add(notes, ref, n)
 END AddNote;
 
 (* The newest note defined as ref, NIL if there is none *)
 PROCEDURE FindNote(ref: A.Rope): Note;
-  VAR n: Note;
+  VAR e: RopeTables.Entry;
 BEGIN
-  IF notes = NIL THEN RETURN NIL END;
-  n := notes[Bucket(ref)];
-  WHILE (n # NIL) & ~Ropes.Equal(n.ref, ref) DO n := n.next END;
-  RETURN n
+  e := RopeTables.Find(notes, ref);
+  IF e = NIL THEN RETURN NIL END;
+  RETURN e(Note)
 END FindNote;
 
 (* Saves the state, and B.pos, in s. *)
@@ -2180,32 +2163,30 @@ END Footnote;
 (* internalLink: a link to an anchor of the document, or an Emph in a
    spurious-link Span if there is none *)
 PROCEDURE IndexAnchors;
-  VAR s, n: A.StrList; b, i: LONGINT;
+  VAR s: A.StrList; e: RopeTables.Entry;
 BEGIN
   s := st.anchors;
   WHILE (s # NIL) & (s # anchorHead) DO s := s.next END;
-  IF (anchorTable = NIL) OR (s # anchorHead) THEN
-    (* first made, or backtracking took anchorHead away *)
-    IF anchorTable = NIL THEN NEW(anchorTable) END;
-    FOR i := 0 TO TableSize - 1 DO anchorTable[i] := NIL END;
-    anchorHead := NIL
+  IF anchorTable = NIL THEN
+    anchorTable := RopeTables.New(NIL); anchorHead := NIL
+  ELSIF s # anchorHead THEN (* backtracking took anchorHead away *)
+    RopeTables.Clear(anchorTable); anchorHead := NIL
   END;
   s := st.anchors;
   WHILE s # anchorHead DO
-    b := Bucket(s.s);
-    NEW(n); n.s := s.s; n.next := anchorTable[b]; anchorTable[b] := n;
+    IF RopeTables.Find(anchorTable, s.s) = NIL THEN
+      NEW(e); RopeTables.Put(anchorTable, s.s, e)
+    END;
     s := s.next
   END;
   anchorHead := st.anchors
 END IndexAnchors;
 
 PROCEDURE InternalLink(link: A.Rope; title: A.Inline): A.Inline;
-  VAR s: A.StrList; a: A.Attr;
+  VAR a: A.Attr;
 BEGIN
   IndexAnchors;
-  s := anchorTable[Bucket(link)];
-  WHILE (s # NIL) & ~Ropes.Equal(s.s, link) DO s := s.next END;
-  IF s # NIL THEN
+  IF RopeTables.Find(anchorTable, link) # NIL THEN
     RETURN A.NewLink(A.Link, A.NewAttr(NIL), title,
       Ropes.Cat(A.S("#"), link), NIL)
   END;

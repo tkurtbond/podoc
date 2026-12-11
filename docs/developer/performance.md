@@ -432,6 +432,10 @@ All were made on 2026-11-20.
    in any. The reader's, the rST reader's and the markdown writer's
    tables all have 4,093 now. 48,000 identical rST titles went from
    0.87 s to 0.52 s.
+   Since 2026-12-11 they are the Ropes library's `RopeTables`, which
+   grow through primes from 13 buckets, so a table stays a few to a
+   bucket at any size; those 48,000 titles take 0.46 s, against 0.49
+   s with 4,093 buckets.
 9. **The Org reader's notes and anchors are hashed, and the roff and
    ConTeXt writers build escapes in a buffer.** 12,000 Org notes went
    from 4.57 s to 0.11 s and 12,000 targets from 3.82 s to 0.11 s:

@@ -4,13 +4,11 @@
    substitutions and notes. *)
 MODULE PdRst;
 
-IMPORT Ropes, RopesUtf8, Strings, Platform, Utf8, Unicode, PdIO, PdJson, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
+IMPORT Ropes, RopeTables, RopesUtf8, Strings, Platform, Utf8, Unicode, PdIO, PdJson, PdSource, A := PdAst, B := PdMdBase, MI := PdMdInline,
   RI := PdRstInline, SH := PdShared, G := PdGridTable;
 
 CONST
   MaxStyles = 64;
-  TabSize = 4093; (* buckets in the note, substitution, citation and
-    identifier tables: a prime, as PdMarkdown.TableSize *)
   Quiet* = 0; WarnUnknown* = 1; FailUnknown* = 2; (* unknown *)
 
 TYPE
@@ -22,12 +20,14 @@ TYPE
   Note = POINTER TO NoteDesc;
   NoteDesc = RECORD
     ref, raw: A.Rope;
-    next: Note;
-    link: Note (* the next citation in the same bucket of citeTab *)
+    next: Note
   END;
-  CiteTab = POINTER TO ARRAY TabSize OF Note;
-  NoteTab = POINTER TO NoteTabDesc; (* the notes by ref, each bucket in document order *)
-  NoteTabDesc = RECORD head, tail: ARRAY TabSize OF Note END;
+  (* citeTab's entry: the citation ref *)
+  Cite = POINTER TO CiteDesc;
+  CiteDesc = RECORD (RopeTables.EntryDesc) note: Note END;
+  (* notes' entry: the notes defined as ref, in document order *)
+  NoteQueue = POINTER TO NoteQueueDesc;
+  NoteQueueDesc = RECORD (RopeTables.EntryDesc) head, tail: Note END;
   Name = POINTER TO NameDesc;
   NameDesc = RECORD name: A.Rope; next: Name END;
   Message = ARRAY 1024 OF CHAR;
@@ -44,8 +44,7 @@ TYPE
     start, end: LONGINT (* where the directive starts and ends in B.t *)
   END;
   Subst = POINTER TO SubstDesc;
-  SubstDesc = RECORD key: A.Rope; blocks: A.Block; next: Subst END;
-  SubstTab = POINTER TO ARRAY TabSize OF Subst;
+  SubstDesc = RECORD (RopeTables.EntryDesc) blocks: A.Block END;
   Pending = POINTER TO PendingDesc; (* a note whose text is resolved later *)
   PendingDesc = RECORD note: A.NoteInl; next: Pending END;
   SubstWalker = POINTER TO SubstWalkerDesc;
@@ -67,12 +66,9 @@ TYPE
     next: Inc (* the file that includes it *)
   END;
   Id = POINTER TO IdDesc;
-  IdDesc = RECORD
-    id: A.Rope;
-    last: LONGINT; (* the last suffix tried with this as the base *)
-    next: Id
+  IdDesc = RECORD (RopeTables.EntryDesc)
+    last: LONGINT (* the last suffix tried with this as the base *)
   END;
-  IdTab = POINTER TO ARRAY TabSize OF Id;
 
 VAR
   autoIds*: BOOLEAN; (* auto_identifiers, on by default *)
@@ -85,15 +81,15 @@ VAR
   lastUnknown: LONGINT; (* where the last --unknown report was *)
   styles: ARRAY MaxStyles OF Style;
   nStyles: INTEGER;
-  ids: IdTab; (* the header identifiers used, or NIL for none *)
+  ids: RopeTables.Table; (* the header identifiers used, or NIL for none *)
   highlight: A.Rope; (* the highlight directive's language, or NIL *)
   main: B.Text; mainLen: LONGINT;
-  notes: NoteTab; (* stateNotes, or NIL for none *)
+  notes: RopeTables.Table; (* stateNotes, or NIL for none *)
   inNote: BOOLEAN; (* whether Resolve is walking a note's text *)
   pending, pendingLast: Pending; (* notes made by Resolve, in order *)
   citations: Note; (* stateCitations, unsorted until CitationsDiv *)
-  citeTab: CiteTab; (* the citations by ref, or NIL for none *)
-  substs: SubstTab; (* stateSubstitutions, or NIL for none *)
+  citeTab: RopeTables.Table; (* the citations by ref, or NIL for none *)
+  substs: RopeTables.Table; (* stateSubstitutions, or NIL for none *)
   seen: Seen; (* the substitutions being resolved, innermost first *)
   incs: Inc; (* the files being included, the innermost first *)
 
@@ -132,20 +128,18 @@ END Level;
 
 (* The entry of the used identifier id, or NIL *)
 PROCEDURE FindId(id: A.Rope): Id;
-  VAR p: Id;
+  VAR e: RopeTables.Entry;
 BEGIN
-  IF ids = NIL THEN RETURN NIL END;
-  p := ids[SHORT(Ropes.Hash(id) MOD TabSize)];
-  WHILE (p # NIL) & ~Ropes.Equal(p.id, id) DO p := p.next END;
-  RETURN p
+  e := RopeTables.Find(ids, id);
+  IF e = NIL THEN RETURN NIL END;
+  RETURN e(Id)
 END FindId;
 
 PROCEDURE Use(id: A.Rope);
-  VAR p: Id; b: LONGINT;
+  VAR p: Id;
 BEGIN
-  IF ids = NIL THEN NEW(ids); FOR b := 0 TO TabSize - 1 DO ids[b] := NIL END END;
-  b := SHORT(Ropes.Hash(id) MOD TabSize);
-  NEW(p); p.id := id; p.last := 0; p.next := ids[b]; ids[b] := p
+  IF ids = NIL THEN ids := RopeTables.New(NIL) END;
+  NEW(p); p.last := 0; RopeTables.Put(ids, id, p)
 END Use;
 
 (* registerHeader: the attribute of a header with the text inl, with an
@@ -682,52 +676,45 @@ BEGIN
   RETURN TRUE
 END NoteBlock0;
 
-(* The bucket of key in the note and substitution tables *)
-PROCEDURE TabBucket(key: A.Rope): LONGINT;
-BEGIN
-  RETURN SHORT(Ropes.Hash(key) MOD TabSize)
-END TabBucket;
-
 (* noteBlock *)
 PROCEDURE NoteBlock(VAR l: A.Blocks): BOOLEAN;
-  VAR n: Note; b, i: LONGINT;
+  VAR n: Note; e: RopeTables.Entry; q: NoteQueue;
 BEGIN
   NEW(n);
   IF ~NoteBlock0(FALSE, n.ref, n.raw) THEN RETURN FALSE END;
   n.next := NIL;
-  IF notes = NIL THEN
-    NEW(notes); FOR i := 0 TO TabSize - 1 DO notes.head[i] := NIL; notes.tail[i] := NIL END
+  IF notes = NIL THEN notes := RopeTables.New(NIL) END;
+  e := RopeTables.Find(notes, n.ref);
+  IF e = NIL THEN
+    NEW(q); q.head := n; RopeTables.Put(notes, n.ref, q)
+  ELSE q := e(NoteQueue);
+    IF q.head = NIL THEN q.head := n ELSE q.tail.next := n END
   END;
-  b := TabBucket(n.ref);
-  IF notes.head[b] = NIL THEN notes.head[b] := n ELSE notes.tail[b].next := n END;
-  notes.tail[b] := n;
+  q.tail := n;
   RETURN TRUE
 END NoteBlock;
 
 (* The substitution key, or NIL *)
 PROCEDURE LookupSubst(key: A.Rope): Subst;
-  VAR sb: Subst;
+  VAR e: RopeTables.Entry;
 BEGIN
-  IF substs = NIL THEN RETURN NIL END;
-  sb := substs[TabBucket(key)];
-  WHILE (sb # NIL) & ~Ropes.Equal(sb.key, key) DO sb := sb.next END;
-  RETURN sb
+  e := RopeTables.Find(substs, key);
+  IF e = NIL THEN RETURN NIL END;
+  RETURN e(Subst)
 END LookupSubst;
 
 (* citationBlock *)
 PROCEDURE CitationBlock(VAR l: A.Blocks): BOOLEAN;
-  VAR n, p: Note; a: A.Attr; b: LONGINT;
+  VAR n: Note; a: A.Attr; e: RopeTables.Entry; c: Cite;
 BEGIN
   NEW(n);
   IF ~NoteBlock0(TRUE, n.ref, n.raw) THEN RETURN FALSE END;
-  IF citeTab = NIL THEN
-    NEW(citeTab); FOR b := 0 TO TabSize - 1 DO citeTab[b] := NIL END
-  END;
-  b := TabBucket(n.ref); p := citeTab[b];
-  WHILE (p # NIL) & ~Ropes.Equal(p.ref, n.ref) DO p := p.link END;
-  IF p # NIL THEN p.raw := n.raw (* a Map: the last definition wins *)
+  IF citeTab = NIL THEN citeTab := RopeTables.New(NIL) END;
+  e := RopeTables.Find(citeTab, n.ref);
+  IF e # NIL THEN (* a Map: the last definition wins *)
+    e(Cite).note.raw := n.raw
   ELSE
-    n.link := citeTab[b]; citeTab[b] := n;
+    NEW(c); c.note := n; RopeTables.Put(citeTab, n.ref, c);
     n.next := citations; citations := n
   END;
   a := A.NewAttr(NIL); A.AddClass(a, A.S("citation"));
@@ -2420,9 +2407,8 @@ BEGIN
   END;
   sb := LookupSubst(key);
   IF sb = NIL THEN
-    IF substs = NIL THEN NEW(substs); FOR b := 0 TO TabSize - 1 DO substs[b] := NIL END END;
-    b := TabBucket(key);
-    NEW(sb); sb.key := key; sb.next := substs[b]; substs[b] := sb
+    IF substs = NIL THEN substs := RopeTables.New(NIL) END;
+    NEW(sb); RopeTables.Put(substs, key, sb)
   END;
   sb.blocks := res.first;
   RETURN TRUE
@@ -3271,8 +3257,8 @@ BEGIN
 END Block;
 
 PROCEDURE (w: RefWalker) Inline*(i: A.Inline): A.Inline;
-  VAR l: A.LinkInl; ref, key: A.Rope; k: RI.Key; n, prev: Note; nl: A.LinkInl;
-    saved: NoteTab; b: LONGINT; c: CHAR; sb: Subst; bl: A.Block; il: A.Inlines;
+  VAR l: A.LinkInl; ref, key: A.Rope; k: RI.Key; n: Note; nl: A.LinkInl;
+    saved: RopeTables.Table; e: RopeTables.Entry; q: NoteQueue; c: CHAR; sb: Subst; bl: A.Block; il: A.Inlines;
     pn: Pending; sn: Seen; m: Message;
 BEGIN
   IF ~(i IS A.LinkInl) OR (i.kind # A.Link) THEN RETURN i END;
@@ -3297,11 +3283,9 @@ BEGIN
     IF (Ropes.Length(key) > 0) & (Ropes.Fetch(key, 0) = "_") THEN RI.DeleteKey(key) END;
     RETURN nl
   ELSIF Prefix(l.url, "##NOTE##", ref) THEN
-    prev := NIL; n := NIL;
-    IF notes # NIL THEN
-      b := TabBucket(ref); n := notes.head[b];
-      WHILE (n # NIL) & ~Ropes.Equal(n.ref, ref) DO prev := n; n := n.next END
-    END;
+    n := NIL;
+    e := RopeTables.Find(notes, ref);
+    IF e # NIL THEN q := e(NoteQueue); n := q.head END;
     IF inNote THEN RETURN i END;
     IF n = NIL THEN NotFound(ref); RETURN i END;
     saved := notes; notes := NIL;
@@ -3310,8 +3294,8 @@ BEGIN
     IF Ropes.Length(ref) = 1 THEN
       c := Ropes.Fetch(ref, 0);
       IF (c = "*") OR (c = "#") THEN
-        IF prev = NIL THEN notes.head[b] := n.next ELSE prev.next := n.next END;
-        IF notes.tail[b] = n THEN notes.tail[b] := prev END
+        q.head := n.next;
+        IF q.tail = n THEN q.tail := NIL END
       END
     END;
     IF ~inNote THEN

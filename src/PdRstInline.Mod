@@ -14,25 +14,22 @@ MODULE PdRstInline;
    links whose targets start with ##REF##, ##NOTE## and ##SUBST##, which
    PdRst replaces. *)
 
-IMPORT Ropes, Utf8, Unicode, A := PdAst, B := PdMdBase, MI := PdMdInline,
+IMPORT Ropes, RopeTables, Utf8, Unicode, A := PdAst, B := PdMdBase, MI := PdMdInline,
   W := PdWords;
 
 CONST
-  TableSize = 4093; (* buckets in the key table: a prime, as
-    PdMarkdown.TableSize *)
   MaxDepth* = 64; (* the texts deeper than this are not located *)
   OrgUnknown* = 0; OrgOffset* = 1; OrgLines* = 2;
 
 TYPE
   Name* = B.Text;
-  (* A reference key: the target src (and title) and attributes of the
-     links that name it *)
+  (* A reference key, its key the entry's: the target src (and title)
+     and attributes of the links that name it *)
   Ropes1 = POINTER TO ARRAY OF A.Rope;
   Key* = POINTER TO KeyDesc;
-  KeyDesc* = RECORD
-    key*, src*, title*: A.Rope;
-    attr*: A.Attr;
-    next: Key
+  KeyDesc* = RECORD (RopeTables.EntryDesc)
+    src*, title*: A.Rope;
+    attr*: A.Attr
   END;
 
   (* A custom role, from the role directive *)
@@ -61,7 +58,7 @@ VAR
      it starts in B.t *)
   unknownRole*: PROCEDURE (role: A.Rope; pos: LONGINT);
   rolePos: LONGINT;
-  keys: ARRAY TableSize OF Key;
+  keys: RopeTables.Table;
   (* the keys that start with _, a min-heap in Ropes.Compare's order;
      a key since deleted stays until it reaches the top *)
   anon: Ropes1;
@@ -97,18 +94,13 @@ END UpdateLastStrPos;
 
 (* Keys *)
 
-PROCEDURE Bucket(key: A.Rope): LONGINT;
-BEGIN
-  RETURN SHORT(Ropes.Hash(key) MOD TableSize)
-END Bucket;
-
 (* The key key, or NIL *)
 PROCEDURE FindKey*(key: A.Rope): Key;
-  VAR k: Key;
+  VAR e: RopeTables.Entry;
 BEGIN
-  k := keys[Bucket(key)];
-  WHILE (k # NIL) & ~Ropes.Equal(k.key, key) DO k := k.next END;
-  RETURN k
+  e := RopeTables.Find(keys, key);
+  IF e = NIL THEN RETURN NIL END;
+  RETURN e(Key)
 END FindKey;
 
 (* Adds key to the heap anon *)
@@ -145,12 +137,11 @@ END PopAnon;
 
 (* M.insert key ((src, title), attr) stateKeys *)
 PROCEDURE SetKey*(key, src, title: A.Rope; attr: A.Attr);
-  VAR k: Key; b: LONGINT;
+  VAR k: Key;
 BEGIN
   k := FindKey(key);
   IF k = NIL THEN
-    NEW(k); k.key := key; b := Bucket(key);
-    k.next := keys[b]; keys[b] := k; INC(keyCount);
+    NEW(k); RopeTables.Put(keys, key, k); INC(keyCount);
     IF (Ropes.Length(key) > 0) & (Ropes.Fetch(key, 0) = "_") THEN PushAnon(key) END
   END;
   k.src := src; k.title := title; k.attr := attr
@@ -158,14 +149,8 @@ END SetKey;
 
 (* Removes the key key *)
 PROCEDURE DeleteKey*(key: A.Rope);
-  VAR k, p: Key; b: LONGINT;
 BEGIN
-  b := Bucket(key); k := keys[b]; p := NIL;
-  WHILE (k # NIL) & ~Ropes.Equal(k.key, key) DO p := k; k := k.next END;
-  IF k # NIL THEN
-    IF p = NIL THEN keys[b] := k.next ELSE p.next := k.next END;
-    DEC(keyCount)
-  END
+  IF RopeTables.Delete(keys, key) THEN DEC(keyCount) END
 END DeleteKey;
 
 (* The least of the anonymous keys (those that start with _), or NIL *)
@@ -199,9 +184,8 @@ END SetOrigin;
 
 (* Readies the reader for a new document. *)
 PROCEDURE Reset*;
-  VAR i: LONGINT;
 BEGIN
-  FOR i := 0 TO TableSize - 1 DO keys[i] := NIL END;
+  keys := RopeTables.New(NIL);
   keyCount := 0; roles := NIL; anon := NIL; anonLen := 0;
   defaultRole := A.S("title-reference")
 END Reset;

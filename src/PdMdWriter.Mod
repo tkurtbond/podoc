@@ -15,13 +15,9 @@ MODULE PdMdWriter;
    does, in the same order: the metadata first, then the table of
    contents, the body and the notes. *)
 
-IMPORT Ropes, RopesUtf8, Utf8, Unicode, A := PdAst, L := PdLayout, T := PdTemplate,
+IMPORT Ropes, RopeTables, RopesUtf8, Utf8, Unicode, A := PdAst, L := PdLayout, T := PdTemplate,
   C := PdTemplateContext, Sh := PdShared, I := PdMdInline, B := PdMdBase,
   PdWords, PdHtml, PdIO;
-
-CONST
-  IdBuckets = 4093; (* hash buckets for the identifiers used: a prime, as
-    PdMarkdown.TableSize *)
 
 TYPE
   Rope = Ropes.Rope;
@@ -41,11 +37,6 @@ TYPE
     rest: LinkList
   END;
 
-  IdList = POINTER TO IdDesc;
-  IdDesc = RECORD
-    s: Rope;
-    next: IdList
-  END;
 
   Lines = Ropes.Pieces;
   CellText = POINTER TO CellTextDesc;
@@ -91,7 +82,7 @@ VAR
   notes, lastNote: NoteList; (* stNotes, in order *)
   noteCount: LONGINT; (* how many notes are in notes *)
   noteNum: LONGINT; (* stNoteNum: the number of the first of them *)
-  ids: ARRAY IdBuckets OF IdList; (* stIds, hashed *)
+  ids: RopeTables.Table; (* stIds *)
   inList, escapeSpaces, noBreaks: BOOLEAN; (* the environment *)
   (* plain text: Strs in capitals (capitalize), and as superscripts or
      subscripts (Super, Sub) or not (NoScript) *)
@@ -323,30 +314,20 @@ END ClassOrAttrs;
 
 (* Identifiers *)
 
-PROCEDURE IdBucket(id: Rope): LONGINT;
-BEGIN
-  IF id = NIL THEN RETURN 0 END;
-  RETURN SHORT(Ropes.Hash(id) MOD IdBuckets)
-END IdBucket;
-
 PROCEDURE ClearIds;
-  VAR i: LONGINT;
 BEGIN
-  FOR i := 0 TO IdBuckets - 1 DO ids[i] := NIL END
+  IF ids = NIL THEN ids := RopeTables.New(NIL) ELSE RopeTables.Clear(ids) END
 END ClearIds;
 
 PROCEDURE Used(id: Rope): BOOLEAN;
-  VAR s: IdList;
 BEGIN
-  s := ids[IdBucket(id)];
-  WHILE (s # NIL) & ~Ropes.Equal(s.s, id) DO s := s.next END;
-  RETURN s # NIL
+  RETURN RopeTables.Find(ids, id) # NIL
 END Used;
 
 PROCEDURE Use(id: Rope);
-  VAR s: IdList;
+  VAR e: RopeTables.Entry;
 BEGIN
-  NEW(s); s.s := id; s.next := ids[IdBucket(id)]; ids[IdBucket(id)] := s
+  IF ~Used(id) THEN NEW(e); RopeTables.Put(ids, id, e) END
 END Use;
 
 (* Inlines *)
