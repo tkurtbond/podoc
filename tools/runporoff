@@ -1,0 +1,166 @@
+#!/bin/sh
+# runporoff PODOC OUTDIR [POROFF]
+#
+# Tests PDF output through poroff (Phase 33, decisions 125 to 128).
+# Stand-ins for poroff's commands in test/poroff/bin (tbl, pic, eqn,
+# troff, dpost, ps2pdf) take the real ones' places, so the results do
+# not depend on what is installed: each names itself and its arguments
+# and copies its input, so the stand-in PDF shows every run and the ms
+# they were given. Copies test/poroff to OUTDIR/<test>, runs PODOC
+# there, and compares its output, warnings and status, and the files
+# it made, with test/poroff-expected/<test>.out, the copy's path
+# replaced by WORK. TMPDIR is OUTDIR/<test>/tmp, which must be empty
+# afterwards. Prints an "ok   - " or "FAIL - " line for each, and exits
+# 1 if any failed.
+#
+# Then, given POROFF, the directory of poroff's commands, and where
+# ps2pdf and pdftotext are in the PATH, it makes a PDF through poroff
+# from each case with ms output (test/cases/*.ms), and compares with
+# test/poroff-expected/real.out the messages poroff's commands gave
+# and the words of the case's plain text that are not in the PDF's
+# text; skipped otherwise.
+
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+  echo "usage: runporoff PODOC OUTDIR [POROFF]" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+poroff=$3
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+expected=$(pwd)/test/poroff-expected
+stub=$(pwd)/test/poroff/bin
+rm -rf "$outdir"
+mkdir -p "$outdir/bin" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+# the commands podoc's and the stand-ins' shell commands need (printf
+# is not built into OpenBSD's sh)
+for c in mkdir rm cp cat head printf grep; do
+  p=$(command -v $c) || { echo "runporoff: no $c" >&2; exit 2; }
+  ln -s "$p" "$outdir/bin/$c"
+done
+bin=$outdir/bin
+
+failed=0
+total=0
+
+# run NAME PATH ARGS...: runs podoc ARGS in OUTDIR/NAME, a fresh copy
+# of test/poroff, with PATH and the words NAME=VALUE in $envs put in
+# its environment (a % in a VALUE a space), and compares the results
+envs=
+run() {
+  name=$1; path=$2; shift 2
+  total=$((total + 1))
+  w=$outdir/$name
+  mkdir -p "$w/tmp" && cp test/poroff/*.* "$w/" || exit 2
+  (cd "$w" || exit 2
+   TMPDIR=$w/tmp; export TMPDIR
+   for e in $envs; do e=$(printf '%s' "$e" | tr % ' '); export "$e"; done
+   PATH=$path; export PATH
+   "$podoc" "$@" > stdout 2> stderr
+   echo "status $?" > status)
+  {
+    echo "== $*"; cat "$w/stdout"
+    echo "== warnings"; cat "$w/stderr"
+    cat "$w/status"
+    echo "== files"
+    (cd "$w" && find . -type f ! -name '*.md' ! -name '*.png' ! -name '*.eps' \
+       ! -name stdout ! -name stderr ! -name status \
+       ! -name result ! -name diff | sort)
+    for f in "$w"/*.pdf; do
+      [ -f "$f" ] || continue
+      echo "== ${f#$w/}"; cat "$f"
+    done
+  } | sed -e "s|$w/tmp/podoc[0-9]*-[0-9]*|TMP|g" -e "s|$w|WORK|g" > "$w/result"
+  if [ -n "$(ls "$w/tmp")" ]; then echo "tmp not empty" >> "$w/result"; fi
+  if diff -u "$expected/$name.out" "$w/result" > "$w/diff"; then
+    echo "ok   - poroff $name"
+  else
+    echo "FAIL - poroff $name"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+}
+
+# the template default.poroff.ms; tbl, eqn, troff with -mg -ms, dpost
+# and ps2pdf, and pic only for a picture
+run doc "$stub:$bin" doc.md --pdf-engine=poroff -o doc.pdf
+run pic "$stub:$bin" pic.md --pdf-engine=poroff -o pic.pdf
+# the paper size and troff's options
+run options "$stub:$bin" doc.md --pdf-engine=poroff -V papersize=a4 \
+  --pdf-engine-opt=-rX1 --pdf-engine-opt=-dY=y -o doc.pdf
+# EPS pictures through -mpictures' .BP; a PNG, with no converter, kept
+# with a warning
+run images "$stub:$bin" images.md --pdf-engine=poroff -o images.pdf
+# the commands from the environment
+envs="TROFF=troff%-rZ1 PS2PDF=ps2pdf%-dSAFER"
+run environment "$stub:$bin" pic.md --pdf-engine=poroff -o pic.pdf
+envs=
+# a command's messages passed on; a command that fails, or is missing
+run warn "$stub:$bin" warn.md --pdf-engine=poroff -o warn.pdf
+run fail "$stub:$bin" fail.md --pdf-engine=poroff -o fail.pdf
+run missing "$bin" doc.md --pdf-engine=poroff -o doc.pdf
+envs="DPOST=/no/such/dpost"
+run missing-env "$stub:$bin" doc.md --pdf-engine=poroff -o doc.pdf
+envs=
+# the template alone
+run template "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s
+# a paper size ending in l turned to landscape, but not legal
+run landscape "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=a4l
+run legal "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=legal
+
+# Each case's ms through poroff
+have() { command -v "$1" > /dev/null 2>&1; }
+if [ -n "$poroff" ] && [ -x "$poroff/troff" ] && have ps2pdf && have pdftotext
+then
+  total=$((total + 1))
+  w=$outdir/real
+  mkdir -p "$w/tmp" || exit 2
+  podoc_real() {
+    (cd test/cases && TMPDIR=$w/tmp TBL=$poroff/tbl PIC=$poroff/pic \
+     EQN=$poroff/eqn TROFF=$poroff/troff DPOST=$poroff/dpost "$podoc" "$@")
+  }
+  for f in test/cases/*.ms; do
+    n=${f#test/cases/}; n=${n%.ms}
+    [ -f "test/cases/$n.md" ] || continue
+    [ "$(cat "test/cases/$n.status" 2>/dev/null || echo 0)" = 0 ] || continue
+    a=$(cat "test/cases/$n.args" 2>/dev/null)
+    # a case for another engine
+    case $a in *--pdf-engine*) continue ;; esac
+    # shellcheck disable=SC2086
+    podoc_real "$n.md" --pdf-engine=poroff $a -o "$w/$n.pdf" 2> "$w/$n.err" ||
+      echo "$n: status $?"
+    # the messages, without their places
+    sed -e 's/; line [0-9]*, file .*//' -e "s|$poroff/||" -e "s|$w/tmp/[^ ]*|TMP|g" \
+      -e 's|[^ ]*/font/devps/|devps/|' \
+      "$w/$n.err" | LC_ALL=C sort | uniq -c | sed "s/^ *\([0-9]*\) /$n: (\1) /"
+    # the words of the plain text that are not in the PDF's, sorted
+    # bytewise, as sort's order depends on the locale
+    # shellcheck disable=SC2086
+    podoc_real "$n.md" -t plain $a 2> /dev/null | sed 's/₂/2/g; s/²/2/g' |
+      tr -cs '[:alnum:]' '\n' | LC_ALL=C sort -u > "$w/words"
+    # with each word hyphenated at a line's end also joined, and the
+    # ligatures spelt out
+    pdftotext -layout "$w/$n.pdf" - 2> /dev/null |
+      sed 's/ﬁ/fi/g; s/ﬂ/fl/g; s/ﬀ/ff/g; s/ﬃ/ffi/g; s/ﬄ/ffl/g' | awk '
+      { if (h != "") { l = $0; sub(/^ */, "", l); print h l; h = "" }
+        print
+        if ($0 ~ /[[:alpha:]]-$/) { h = $NF; sub(/-$/, "", h) } }' |
+      tr -cs '[:alnum:]' '\n' | LC_ALL=C sort -u > "$w/pdfwords"
+    x=$(LC_ALL=C comm -23 "$w/words" "$w/pdfwords" | tr '\n' ' ')
+    x=${x% }; [ -n "${x# }" ] && echo "$n: missing ${x# }"
+  done > "$w/result"
+  if [ -n "$(ls "$w/tmp")" ]; then echo "tmp not empty" >> "$w/result"; fi
+  if diff -u "$expected/real.out" "$w/result" > "$w/diff"; then
+    echo "ok   - poroff real"
+  else
+    echo "FAIL - poroff real"
+    cat "$w/diff"
+    failed=$((failed + 1))
+  fi
+else
+  echo "skip - poroff real: no POROFF, ps2pdf or pdftotext"
+fi
+
+echo "$((total - failed)) of $total poroff tests passed"
+[ $failed -eq 0 ]

@@ -1,0 +1,34 @@
+align-bad-meta: (1) podoc: [WARNING] code-align must be none, fixed, elastic or hybrid; ignored
+filter-general-ms: (1) Format "ms" requires .color in a template.
+filter-general-ms: (1) Has something here in format "ms".
+filter-general-ms: (2) Something is missing here in format "ms".
+highlight-bad-meta: (1) podoc: [WARNING] code-style must be none, mono or proportional; ignored
+highlight-keywords: (1) podoc: [WARNING] code-keywords: unknown language 'cobol'; ignored
+html-features: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
+html-features: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing image with description
+html-features: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
+html-features: (1) podoc: [WARNING] Could not fetch resource inline.svg: replacing image with description
+html-features: (1) podoc: [WARNING] Could not fetch resource s.mp3: replacing image with description
+html-features: missing Para c tbl
+html-prefix: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
+html-prefix: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing image with description
+html-prefix: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
+html-prefix: (1) podoc: [WARNING] Could not fetch resource inline.svg: replacing image with description
+html-prefix: (1) podoc: [WARNING] Could not fetch resource s.mp3: replacing image with description
+html-prefix: missing Para c pre tbl
+html-standalone: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
+html-standalone: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing image with description
+html-standalone: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
+html-standalone: (1) podoc: [WARNING] Could not fetch resource inline.svg: replacing image with description
+html-standalone: (1) podoc: [WARNING] Could not fetch resource s.mp3: replacing image with description
+html-standalone: missing Para c tbl
+inc-deep: (1) podoc: [WARNING] Could not fetch resource /abs/y.png: replacing image with description
+inc-deep: (1) podoc: [WARNING] Could not fetch resource include/sub/pic.png: replacing image with description
+links: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
+links: (1) podoc: [WARNING] Could not fetch resource img.png: replacing image with description
+ms-features: (1) podoc: [WARNING] Could not fetch resource pic.eps: replacing image with description
+ms-features: (1) podoc: [WARNING] Could not fetch resource pic.pdf: replacing image with description
+ms-features: (1) podoc: [WARNING] Could not fetch resource pic.png: replacing image with description
+plain-columns: missing ok
+plain-wrap: missing ok
+tables: missing tbl

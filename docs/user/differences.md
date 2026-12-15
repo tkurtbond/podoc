@@ -356,6 +356,9 @@ highlighting".
   inside `.RS 3` ... `.RE` for display math (pandoc's fallback when
   it cannot convert a formula). pandoc converts math with texmath to
   `eqn`: `@...@` inline and `.EQ` ... `.EN`.
+- After display math's `.RE` the text goes on on a line of its own.
+  pandoc 3.14's ms writer leaves it on the `.RE` line, where troff
+  takes it as `.RE`'s argument and it is lost from the output.
 - The plain text of a heading in its PDF bookmark (`.pdfhref O`)
   comes from podoc's own approximation of pandoc's plain writer.
 - When it writes bookmarks (a PDF engine is set), podoc writes `.br`

@@ -6,7 +6,7 @@ It reads pandoc markdown with YAML metadata, reStructuredText and
 Emacs Org mode. It writes HTML, groff
 `ms`, ConTeXt, markdown, plain text and pandoc's JSON, and groff `mom`
 and Lout, which pandoc does not, and it makes PDF with `pdfroff`,
-`groff`, ConTeXt, `pdfmom` or polout. It is for systems where pandoc is too
+`groff`, poroff, ConTeXt, `pdfmom` or polout. It is for systems where pandoc is too
 big to install or will not build, and it runs only the parts of pandoc
 that a set of writing builds use. Where it does those things, its
 output is pandoc's, or equivalent to it. Where it knowingly differs,
@@ -34,6 +34,9 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
     `pdfroff` is not part of groff: with the pdfmark macros, it is now
     the separate groff-pdfmark package. An older `pdfroff` left on the
     PATH may then make an empty PDF without reporting an error;
+  - for `ms` through poroff (`--pdf-engine=poroff`): poroff's `tbl`,
+    `eqn`, `troff` and `dpost`, and `pic` for pictures, with
+    Ghostscript's `ps2pdf` (see "PDF through poroff");
   - for `context`: ConTeXt LMTX;
   - for `mom`: groff 1.23 or later, with `pdfmom`, and `pdfinfo`
     (poppler) for the sizes of images that give none (see "mom");
@@ -107,8 +110,8 @@ when no files are named. `podoc --help` lists the options:
 
 The formats are inferred from the file names as pandoc infers them:
 `-o book.html` writes HTML, and `-o book.pdf` makes PDF. For PDF,
-`--pdf-engine` chooses the engine (`pdfroff` or `groff`, which take
-ms, `context`, `pdfmom`, which takes mom, or `polout`, which takes
+`--pdf-engine` chooses the engine (`pdfroff`, `groff` or `poroff`,
+which take ms, `context`, `pdfmom`, which takes mom, or `polout`, which takes
 Lout), and the engine implies the writer; `-t ms` alone uses `groff`,
 as pandoc does, `-t context` alone uses `context`, `-t mom` alone
 uses `pdfmom`, and `-t lout` alone uses `polout`.
@@ -836,7 +839,8 @@ podoc writes the ms, mom, Lout or ConTeXt source into a temporary directory unde
 arguments.
 
 - `-V papersize=a4` (or `letter`, and so on) sets the paper size for
-  ms; add an `l` (`a4l`) for landscape. For mom the template sets it.
+  ms; add an `l` (`a4l`) for landscape. For mom the template sets it,
+  and for poroff too (see "PDF through poroff").
 - For mom, podoc runs `pdfmom -t -k -KUTF-8` on the source's path.
 - For Lout, podoc runs polout as "PDF through polout" says.
 - `--pdf-engine-opt` passes an option to the engine.
@@ -848,6 +852,46 @@ arguments.
   PNG.
 - When the engine fails, podoc shows its output, or for ConTeXt the
   first `tex error` line of its log, and ends with status 43.
+
+### PDF through poroff
+
+[poroff](https://github.com/tkurtbond/poroff) is the Heirloom
+Documentation Tools in Oberon-2: its `troff` is not groff's, and its
+ms is the classic one. With `--pdf-engine=poroff`, podoc writes ms
+for it and runs, in the temporary directory, `tbl`, `pic` if the
+source has a `.PS` picture, `eqn`, `troff -mg -ms` (with
+`-mpictures` if there are images, and the options of
+`--pdf-engine-opt`), `dpost` and `ps2pdf`, each on the one before's
+output. The environment variables `TBL`, `PIC`, `EQN`, `TROFF`,
+`DPOST` and `PS2PDF` name the commands, with any options, split at
+spaces (`TROFF="/opt/poroff/bin/troff -rS1"`); each is its bare name
+by default, found on the `PATH`. podoc checks for each before it
+starts, and stops with status 47 if one is missing. A command's
+messages are passed on; one that fails ends podoc with status 43.
+
+- The template is `default.poroff.ms`, podoc's own (`--template`
+  names another; `-t ms` alone still uses `default.ms`). It is
+  `default.ms` without what heirloom's troff lacks: no `.fam`
+  (`fontfamily` is not used), no colours, and no `.pdfhref`,
+  `.pdfinfo` or bookmarks. `pointsize` and `lineheight` are points,
+  as heirloom's ms takes them (`11`, or `11p`).
+- `-V papersize=a4` writes `.mediasize a4`, which troff's names
+  (`letter`, `legal`, `a4` and the rest) or a width and a height
+  (`8.5i 11i`) set; dpost then gives the page size to `ps2pdf`. A
+  name ending in `l` (`a4l`, `letterl`; `legal` is upright) is that
+  size in landscape: the template swaps its width and height.
+- Options for dpost or ps2pdf go in `DPOST` or `PS2PDF`
+  (`DPOST="dpost -e2"`); `--pdf-engine-opt` goes to troff.
+- Links are their text alone.
+- Struck-out text is grey, as with groff, through dpost's colours.
+- Images are converted to EPS (a PDF with `pdftops -eps`, its first
+  page; any other image to PDF first, as "Images in ms" says) and
+  written as `-mpictures`' `.BP`, at the image's width and height,
+  or its bounding box's, no wider than the line. With
+  `--pdf-engine=poroff -t ms -o out.ms`, the EPS files go in
+  `out-media/` as the PDFs do for groff.
+- Code set in bold italic uses `CX`, heirloom's Courier Bold
+  Oblique, which the template mounts as groff's `CBI`.
 
 ## Images
 

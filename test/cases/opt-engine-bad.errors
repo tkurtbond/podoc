@@ -1,6 +1,7 @@
 podoc: Argument of --pdf-engine must be one of
 podoc: 	groff
 podoc: 	pdfroff
+podoc: 	poroff
 podoc: 	context
 podoc: 	pdfmom
 podoc: 	polout

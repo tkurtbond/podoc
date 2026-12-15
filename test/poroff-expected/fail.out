@@ -1,0 +1,7 @@
+== fail.md --pdf-engine=poroff -o fail.pdf
+== warnings
+podoc: Error producing PDF.
+troff: a fatal error; line 1, file <standard input>
+
+status 43
+== files

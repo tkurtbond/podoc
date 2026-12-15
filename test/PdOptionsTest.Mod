@@ -94,5 +94,8 @@ BEGIN
   Pdf("mom", "pdfmom", "mom", "pdfmom");
   Pdf("mom", "groff", "!", "pdf-engine groff is not compatible with output format mom");
   Pdf("ms", "pdfmom", "!", "pdf-engine pdfmom is not compatible with output format ms");
+  Pdf("", "poroff", "ms", "poroff");
+  Pdf("ms", "poroff", "ms", "poroff");
+  Pdf("mom", "poroff", "!", "pdf-engine poroff is not compatible with output format mom");
   IF failures > 0 THEN Out.Int(failures, 0); Out.String(" failed"); Out.Ln END
 END PdOptionsTest.

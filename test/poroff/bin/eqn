@@ -1,0 +1,5 @@
+#!/bin/sh
+# A stand-in eqn for tools/runporoff: names itself and its arguments,
+# then copies its input.
+printf '== eqn %s\n' "$*"
+cat

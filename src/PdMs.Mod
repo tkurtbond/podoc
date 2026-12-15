@@ -11,7 +11,8 @@ MODULE PdMs;
    same order. *)
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdIO, PdCode, PdCodeAlign;
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdIO, PdCode, PdCodeAlign,
+  PdImages;
 
 TYPE
   Rope = Ropes.Rope;
@@ -23,6 +24,9 @@ VAR
   tocDepth: INTEGER;
   width: LONGINT; (* the width lines are wrapped at, 0 for none *)
   hasEngine, groff: BOOLEAN; (* the variable pdf-engine is set; to "groff" *)
+  poroff: BOOLEAN; (* the engine is poroff: written for heirloom troff,
+    with no .pdfhref (hasEngine FALSE), and pictures for -mpictures
+    (decisions 125 to 127) *)
 
   (* the writer's state *)
   firstPara, smallCaps, inHeader, hasInlineMath: BOOLEAN;
@@ -160,6 +164,47 @@ BEGIN
   END
 END PicCmd;
 
+(* A picture for poroff (decision 127): the EPS or PostScript file url
+   in a frame of -mpictures' .BP as wide as the line, which dpost draws
+   the picture centred in, as large as fits. The frame is as high as
+   the picture at its size, given by attr's width and height or the
+   file's bounding box, scaled down to the line's width if it is wider;
+   with neither, .BP's own 3 inches. .BP reads its sizes in inches
+   unless they end in a unit, and the "i" it adds after the unit is
+   ignored. *)
+PROCEDURE BP(url: Rope; attr: A.Attr): L.Doc;
+  VAR w, h, bw, bh: LONGREAL; hasW, hasH, box: BOOLEAN; path: ARRAY 4096 OF CHAR;
+    d: L.Doc;
+
+  PROCEDURE Nr(name: ARRAY OF CHAR; x: LONGREAL): L.Doc;
+    VAR n: LONGINT;
+  BEGIN
+    n := ENTIER(x + 0.5D0); IF n < 1 THEN n := 1 END;
+    RETURN L.Literal(Cat(R(name), Ropes.FromInt(n)))
+  END Nr;
+
+BEGIN
+  hasW := Ro.Points(attr, "width", w) & (w > 0);
+  hasH := Ro.Points(attr, "height", h) & (h > 0);
+  box := FALSE;
+  IF Len(url) < LEN(path) THEN
+    Ropes.ToString(url, path); box := PdImages.EpsSize(path, bw, bh)
+  END;
+  IF ~hasW & ~hasH & box THEN w := bw; h := bh
+  ELSIF hasW & ~hasH & box THEN h := w * bh / bw
+  ELSIF hasH & ~hasW & box THEN w := h * bw / bh
+  END;
+  d := L.NoWrap(L.Hsep(Lit(".BP"), DQ(L.Literal(url))));
+  IF hasW & hasH OR box THEN
+    d := L.Cat(d, Lit(" \n[pd*h]p"));
+    d := Above(Above3(Nr(".nr pd*w ", w), Nr(".nr pd*h ", h),
+      Lit(".nr pd*l (\n(.l-\n(.i)/1p")),
+      Above(Lit(".if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]"), d))
+  ELSIF hasH THEN d := L.Cat(d, Nr(" ", h)); d := L.Cat(d, Lit("p"))
+  END;
+  RETURN d
+END BP;
+
 PROCEDURE PointsDoc(p: LONGREAL): L.Doc;
 BEGIN
   RETURN L.Cat(L.Space(), DQ(L.Literal(Ropes.AppendString(Ropes.FromInt(ENTIER(p)), "p"))))
@@ -199,7 +244,9 @@ PROCEDURE Image(i: A.LinkInl): L.Doc;
   VAR cmd: ARRAY 8 OF CHAR; d: L.Doc;
 BEGIN
   PicCmd(i.url, cmd);
-  IF cmd[0] = 0X THEN
+  IF poroff & (cmd = ".PSPIC") THEN
+    RETURN L.Cat3(L.Cr(), BP(i.url, i.attr), L.Cr())
+  ELSIF poroff OR (cmd[0] = 0X) THEN
     d := L.Cat3(Lit("[IMAGE: "), L.Literal(Ro.EscapeStr(Sh.Stringify(i.content))), L.Char("]"));
     d := L.Cat3(d, Lit(' \" '), L.Cat(DQ(L.Literal(i.url)), SizeAttrs(i.attr)))
   ELSE
@@ -217,6 +264,10 @@ BEGIN
   | A.Strong: RETURN WithFont("B", i(A.ContInl).content, FALSE, FALSE)
   | A.Strikeout:
     d := Inlines(i(A.ContInl).content, FALSE);
+    (* heirloom troff has no \m: dpost's colors (decision 126) *)
+    IF poroff THEN
+      RETURN L.Cat3(Lit("\X'SetColor:0.7 0.7 0.7 rgb'"), d, Lit("\X'SetColor:black'"))
+    END;
     RETURN L.Cat3(Lit("\m[strikecolor]"), d, Lit("\m[]"))
   | A.Superscript:
     d := Inlines(i(A.ContInl).content, FALSE);
@@ -249,7 +300,9 @@ BEGIN
       RETURN StrDoc(Ropes.AppendString(Cat(R("$"), m.text), "$"))
     END;
     d := StrDoc(Ropes.AppendString(Cat(R("$$"), m.text), "$$"));
-    RETURN Above3(L.Cat(L.Cr(), Lit(".RS 3")), d, Lit(".RE"))
+    (* the line after .RE begun anew, as pandoc does after .EN but not
+       after its own .RE, where the text that follows is lost *)
+    RETURN L.Cat(Above3(L.Cat(L.Cr(), Lit(".RS 3")), d, Lit(".RE")), L.Cr())
   | A.RawInline:
     IF Eq(i(A.RawInl).format, "ms") THEN RETURN L.Literal(i(A.RawInl).text) END;
     RETURN NIL
@@ -599,8 +652,11 @@ BEGIN
     img := i(A.LinkInl);
     capt := DivDoc(f.attr, f.caption.blocks);
     PicCmd(img.url, cmd);
-    IF cmd[0] = 0X THEN COPY('\" .IMAGE', cmd) END;
-    d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)));
+    IF poroff & (cmd = ".PSPIC") THEN d := BP(img.url, img.attr)
+    ELSE
+      IF poroff OR (cmd[0] = 0X) THEN COPY('\" .IMAGE', cmd) END;
+      d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)))
+    END;
     d := Above(d, L.Literal(Cat(R(".ce "), Ropes.FromInt(Ro.Height(capt)))));
     RETURN Above3(d, capt, Lit(".sp 1"))
   END;
@@ -616,8 +672,11 @@ BEGIN
   id := AttrId(img.attr); anchor := NIL;
   IF hasEngine & (Len(id) > 0) THEN anchor := Anchor(id) END;
   PicCmd(img.url, cmd);
-  IF cmd[0] = 0X THEN COPY('\" .IMAGE', cmd) END;
-  d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)));
+  IF poroff & (cmd = ".PSPIC") THEN d := BP(img.url, img.attr)
+  ELSE
+    IF poroff OR (cmd[0] = 0X) THEN COPY('\" .IMAGE', cmd) END;
+    d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)))
+  END;
   RETURN Above3(Lit(".LP"), anchor, d)
 END Equation;
 
@@ -716,6 +775,36 @@ BEGIN
   RETURN w.found
 END HasMath;
 
+(* For poroff, a paper size ending in "l" (a4l, letterl, but not
+   legal) is that size turned to landscape, as pandoc's groff takes it:
+   the papersize the template sees is the size's own name, and
+   landscape is set, for the template to swap the page's width and
+   height. dpost's -pl is not used: it turns the PostScript, but troff
+   would still lay the page out upright. *)
+PROCEDURE Landscape(ctx: T.Value);
+  VAR v: T.Value; s: ARRAY 64 OF CHAR; n: LONGINT;
+BEGIN
+  v := T.Get(ctx, "papersize");
+  IF (v # NIL) & (v.kind = T.SimpleV) & (Ropes.Length(L.Render(v.doc, 0)) < LEN(s)) THEN
+    Ropes.ToString(L.Render(v.doc, 0), s);
+    n := 0; WHILE s[n] # 0X DO INC(n) END;
+    IF (n > 1) & (s[n - 1] = "l") & (s # "legal") THEN
+      s[n - 1] := 0X;
+      C.ResetField(ctx, "papersize", T.NewString(s));
+      C.ResetField(ctx, "landscape", T.NewBool(TRUE))
+    END
+  END
+END Landscape;
+
+(* Whether the engine e's last part, after any "/", is poroff *)
+PROCEDURE EndsPoroff(e: Rope): BOOLEAN;
+  VAR n, i: LONGINT;
+BEGIN
+  n := Len(e); i := n;
+  WHILE (i > 0) & (Ropes.Fetch(e, i - 1) # "/") DO DEC(i) END;
+  RETURN Eq(Ropes.Substring(e, i, n - i), "poroff")
+END EndsPoroff;
+
 PROCEDURE Write(doc: A.Doc; tmpl: T.Template; stream: BOOLEAN): BOOLEAN;
   VAR ctx, v: T.Value; title, main: L.Doc; meta: A.MetaMapV; authors: A.InlineList;
     s: Rope; b: A.Block; slot: T.Template; guess, ours: BOOLEAN;
@@ -723,7 +812,10 @@ BEGIN
   firstPara := TRUE; smallCaps := FALSE; inHeader := FALSE; hasInlineMath := FALSE;
   Ro.ResetFonts(fonts); notes := NIL; Sh.SetCodeStyle(doc.meta);
   v := T.Get(C.variables, "pdf-engine");
-  hasEngine := v # NIL;
+  poroff := (v # NIL) & (v.kind = T.SimpleV) & EndsPoroff(L.Render(v.doc, 0));
+  (* poroff's links are their text alone, as with no engine (decision
+     126) *)
+  hasEngine := (v # NIL) & ~poroff;
   groff := (v # NIL) & (v.kind = T.SimpleV) & Eq(L.Render(v.doc, 0), "groff");
   meta := doc.meta;
   title := L.Chomp(InlinesP(Sh.DocMeta(meta, "title"), FALSE));
@@ -740,6 +832,7 @@ BEGIN
   IF stream & ~T.Has(ctx, "body") THEN slot := T.Slot(tmpl, "body") END;
   IF slot = NIL THEN main := Blocks(doc.blocks) END;
   C.ResetField(ctx, "title", T.NewSimple(title));
+  IF poroff THEN Landscape(ctx) END;
   s := NIL; authors := Sh.DocAuthors(meta);
   WHILE authors # NIL DO
     s := Cat(s, Ro.EscapeStr(Sh.Stringify(authors.inlines)));
@@ -781,5 +874,5 @@ END WriteDoc;
 
 BEGIN
   numberSections := FALSE; preserve := FALSE; wantToc := FALSE; tocDepth := 3;
-  width := 0; hasEngine := FALSE; groff := FALSE; notes := NIL
+  width := 0; hasEngine := FALSE; groff := FALSE; poroff := FALSE; notes := NIL
 END PdMs.

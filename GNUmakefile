@@ -7,6 +7,9 @@
 # such file); then it runs the case tests, test/cases/, with each podoc
 # (tools/runcases), and the markdown writer's round trip on the cases
 # test/roundtrip.txt names (tools/roundtrip). None of it needs pandoc.
+# PDF through poroff is tested with stand-ins for its commands, and
+# with the real ones in $(POROFF), ~/.local/poroff/bin if it is there,
+# over the cases' ms (tools/runporoff).
 # `make install` installs the podoc built under $(MODEL), -OC by default
 # (32-bit INTEGER, 64-bit LONGINT), with tools/subs2yaml, in $(BINDIR),
 # and the user documentation, the templates' licence and the example
@@ -51,6 +54,10 @@ PIC := $(shell find test/pic test/pic-expected -type f)
 EQ := $(shell find test/eq test/eq-expected -type f)
 FONTS := $(shell find test/fonts test/fonts-expected -type f)
 LOUT := $(shell find test/lout test/lout-expected -type f) $(wildcard test/cases/*.lout)
+PORO := $(shell find test/poroff test/poroff-expected -type f) $(wildcard test/cases/*.ms)
+# poroff's commands, for the cases' ms through poroff (tools/runporoff):
+# where poroff's make install puts them by default, if they are there
+POROFF ?= $(wildcard $(HOME)/.local/poroff/bin)
 
 .PHONY: all test test-o2 test-oc compare install uninstall clean FORCE \
   set-version dist distcheck dist-sign
@@ -83,12 +90,12 @@ test-o2: $(TESTS:%=$(BUILD)/O2/test/%.passed) $(BUILD)/O2/cases.passed \
   $(BUILD)/O2/roundtrip.passed $(BUILD)/O2/images.passed \
   $(BUILD)/O2/mermaid.passed $(BUILD)/O2/pic.passed $(BUILD)/O2/eq.passed \
   $(BUILD)/O2/fonts.passed \
-  $(BUILD)/O2/lout.passed
+  $(BUILD)/O2/lout.passed $(BUILD)/O2/poroff.passed
 test-oc: $(TESTS:%=$(BUILD)/OC/test/%.passed) $(BUILD)/OC/cases.passed \
   $(BUILD)/OC/roundtrip.passed $(BUILD)/OC/images.passed \
   $(BUILD)/OC/mermaid.passed $(BUILD)/OC/pic.passed $(BUILD)/OC/eq.passed \
   $(BUILD)/OC/fonts.passed \
-  $(BUILD)/OC/lout.passed
+  $(BUILD)/OC/lout.passed $(BUILD)/OC/poroff.passed
 
 # $* is <model>/test/<Test>. A test is built from the sources, in its own
 # directory.
@@ -137,6 +144,12 @@ $(BUILD)/%/fonts.passed: $(BUILD)/%/podoc $(FONTS) tools/runfonts
 # where it is installed (tools/runlout)
 $(BUILD)/%/lout.passed: $(BUILD)/%/podoc $(LOUT) tools/runlout
 	tools/runlout $(BUILD)/$*/podoc $(BUILD)/$*/lout
+	touch $@
+
+# PDF through poroff, with stand-ins for its commands, and with the real
+# ones in POROFF where they are there (tools/runporoff)
+$(BUILD)/%/poroff.passed: $(BUILD)/%/podoc $(PORO) tools/runporoff
+	tools/runporoff $(BUILD)/$*/podoc $(BUILD)/$*/poroff $(POROFF)
 	touch $@
 
 # the markdown writer's round trip (tools/roundtrip)

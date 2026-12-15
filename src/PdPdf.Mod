@@ -26,7 +26,15 @@ MODULE PdPdf;
    one run to the next, at most four times or lout-runs (decision 87),
    in safe mode, -S, unless lout-code is packages (decision 88). The
    last run's messages that mean text was lost are passed on as
-   warnings, the others under --verbose (decision 86). *)
+   warnings, the others under --verbose (decision 86).
+
+   poroff (decisions 125 to 128) is no program: Poroff runs poroff's
+   commands one after the other in the temporary directory, each on the
+   last one's output, tbl, pic if the source has a picture, eqn, troff
+   -mg -ms (and -mpictures for .BP), dpost and ps2pdf; each is named
+   by an environment variable, TBL, PIC, EQN, TROFF, DPOST and PS2PDF,
+   as a makefile's variables name them, or by its own name. Images
+   but EPS and PostScript are converted to EPS for .BP. *)
 
 IMPORT Err, Platform, Ropes, A := PdAst, T := PdTemplate, L := PdLayout,
   C := PdTemplateContext, O := PdOptions, PdIO, R := PdRun, PdImages,
@@ -59,6 +67,7 @@ VAR
     groff -Tpdf *)
   mom: BOOLEAN; (* whether the engine is pdfmom *)
   lout: BOOLEAN; (* whether the engine is polout *)
+  poroff: BOOLEAN; (* whether the engine is poroff (decision 125) *)
   safe: BOOLEAN; (* whether polout runs with -S *)
   runs: INTEGER; (* the most polout runs *)
   seen: Seen;
@@ -128,7 +137,8 @@ END TempName;
    directory, or NIL if it cannot be read. For ConTeXt an SVG image is
    converted to PDF, for groff and pdfroff any image they cannot show
    (decision 23), and for groff an EPS or PostScript image (decision
-   26), and for polout any image but PNG and JPEG is converted to PNG;
+   26), and for polout any image but PNG and JPEG is converted to PNG,
+   and for poroff any but EPS and PostScript to EPS (decision 127);
    one that cannot be converted keeps its copy. *)
 PROCEDURE Fetch(src: Rope): Rope;
   VAR s: Seen; url, path, ext, pdf: Path; r: Rope;
@@ -145,6 +155,12 @@ BEGIN
     PdImages.Extension(url, ext);
     TempName(path, ext);
     IF ~R.Copy(url, path) THEN r := NIL
+    ELSIF poroff THEN
+      IF ~PdImages.PostScript(path) THEN
+        TempName(pdf, ".eps");
+        IF PdImages.ConvertEps(path, pdf) THEN COPY(pdf, path) END
+      END;
+      r := Ropes.FromString(path)
     ELSIF lout THEN
       IF PdImages.ForPng(path) THEN
         TempName(pdf, ".png");
@@ -213,7 +229,8 @@ BEGIN
   tex := context; seen := NIL; images := 0;
   COPY(O.pdfEngine, prog); BaseName(prog, base);
   lout := ~tex & (base = "polout");
-  gropdf := ~tex & ~lout & (base # "pdfroff");
+  poroff := ~tex & (base = "poroff");
+  gropdf := ~tex & ~lout & ~poroff & (base # "pdfroff");
   mom := ~tex & (base = "pdfmom");
   IF lout THEN LoutSettings(d) END;
   R.MakeTempDir(tmp, ok);
@@ -324,6 +341,76 @@ BEGIN
   END;
   Deliver(pdf)
 END Roff;
+
+(* Sets cmd to the command that runs poroff's tool name: the value of
+   the environment variable var, which may hold arguments as a make
+   variable may, or name itself; and prog to its first word, the
+   program *)
+PROCEDURE Tool(var, name: ARRAY OF CHAR; VAR cmd, prog: ARRAY OF CHAR);
+  VAR i, k: LONGINT;
+BEGIN
+  IF ~Platform.getEnv(var, cmd) THEN cmd[0] := 0X END;
+  i := 0; WHILE (cmd[i] = " ") OR (cmd[i] = 09X) DO INC(i) END;
+  IF cmd[i] = 0X THEN COPY(name, cmd); i := 0 END;
+  k := 0;
+  WHILE (cmd[i] # 0X) & (cmd[i] # " ") & (cmd[i] # 09X) DO
+    prog[k] := cmd[i]; INC(k); INC(i)
+  END;
+  prog[k] := 0X
+END Tool;
+
+(* Runs poroff's commands on the ms source (decisions 125 to 128): each
+   is checked before any runs, as there is no poroff program to look
+   for; each runs in the temporary directory on the last one's output,
+   its messages passed on, and the first that fails ends the program
+   with them *)
+PROCEDURE Poroff;
+  CONST N = 6; Tbl = 0; Pic = 1; Eqn = 2; Troff = 3; Dpost = 4; Ps2pdf = 5;
+  VAR cmd: ARRAY N OF Path; prog: Path; src, in, out, log: Path;
+    t: PdIO.Text; len: LONGINT; pic, bp: BOOLEAN; c: R.Command; k: INTEGER;
+
+  PROCEDURE Get(k: INTEGER; var, name: ARRAY OF CHAR);
+  BEGIN
+    Tool(var, name, cmd[k], prog);
+    IF ~R.Found(prog) THEN NotFound(prog) END
+  END Get;
+
+BEGIN
+  Source(src);
+  PdIO.ReadFile(src, t, len);
+  pic := HasPic(t, len); bp := Contains(t, len, ".BP ");
+  Get(Tbl, "TBL", "tbl");
+  IF pic THEN Get(Pic, "PIC", "pic") END;
+  Get(Eqn, "EQN", "eqn"); Get(Troff, "TROFF", "troff");
+  Get(Dpost, "DPOST", "dpost"); Get(Ps2pdf, "PS2PDF", "ps2pdf");
+  COPY(tmp, log); R.Append(log, "/podoc-poroff.log");
+  COPY(src, in);
+  FOR k := Tbl TO Ps2pdf DO
+    IF (k # Pic) OR pic THEN
+      COPY(tmp, out); R.Append(out, "/output"); R.AppendInt(out, k);
+      IF k = Ps2pdf THEN R.Append(out, ".pdf") END;
+      c := R.New(); R.AddText(c, "cd"); R.Add(c, tmp); R.AddText(c, " && ");
+      R.AddText(c, cmd[k]);
+      IF k = Troff THEN
+        R.Add(c, "-mg"); R.Add(c, "-ms");
+        IF bp THEN R.Add(c, "-mpictures") END;
+        AddOpts(c)
+      END;
+      IF k = Ps2pdf THEN R.Add(c, in); R.Add(c, out); R.AddText(c, " </dev/null")
+      ELSE R.AddText(c, " <"); R.Add(c, in); R.AddText(c, " >"); R.Add(c, out)
+      END;
+      R.AddText(c, " 2>"); R.Add(c, log);
+      IF R.Run(c) # 0 THEN
+        PdIO.ReadFile(log, t, len);
+        Failed(t, len)
+      END;
+      PdIO.ReadFile(log, t, len);
+      IF len > 0 THEN ErrText(t, len) END;
+      COPY(out, in)
+    END
+  END;
+  Deliver(in)
+END Poroff;
 
 (* Runs pdfmom on the mom source, given by its path: pdfmom runs groff
    more than once when the contents are relocated. No -dpaper: the
@@ -479,6 +566,7 @@ PROCEDURE Make*;
   VAR prog, base: Path;
 BEGIN
   COPY(O.pdfEngine, prog); BaseName(prog, base);
+  IF poroff THEN Poroff; RETURN END;
   IF ~R.Found(prog) THEN NotFound(prog) END;
   IF tex THEN ConTeXt(prog)
   ELSIF mom THEN Mom(prog)
@@ -500,5 +588,6 @@ END CheckTerminal;
 
 BEGIN
   tmp := ""; tex := FALSE; gropdf := FALSE; mom := FALSE; lout := FALSE;
+  poroff := FALSE;
   safe := TRUE; runs := LoutRuns; seen := NIL; images := 0
 END PdPdf.

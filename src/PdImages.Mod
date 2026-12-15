@@ -11,7 +11,10 @@ MODULE PdImages;
    for .PDFPIC. ForMs converts them without --extract-media, into the
    directory beside the ms file. For Lout (ConvertToPng) the images
    polout cannot show, all but PNG, JPEG and PostScript, are converted
-   to PNG instead (Phase 31.2). Convert converts one image to PDF;
+   to PNG instead (Phase 31.2). For ms for poroff (ConvertToEps) every
+   image but EPS and PostScript is converted to EPS, which dpost
+   includes for -mpictures' .BP (decision 127). Convert converts one
+   image to PDF;
    PdPdf uses it for the images of a PDF made with groff or pdfroff,
    and with groff for PostScript images too (decision 26). *)
 
@@ -56,6 +59,7 @@ VAR
   convertMs: BOOLEAN; (* whether Collect marks images to convert *)
   convertPs: BOOLEAN; (* whether it marks PostScript too (for mom) *)
   convertPng: BOOLEAN; (* whether it converts to PNG (for Lout) *)
+  convertEps: BOOLEAN; (* whether it converts to EPS (for poroff) *)
 
 (* Paths *)
 
@@ -402,6 +406,94 @@ BEGIN
   RETURN FALSE
 END ConvertPng;
 
+(* Converts the image src to the EPS out, for dpost (decision 127): a
+   PDF's first page with pdftops -eps; any other image first to PDF, as
+   Convert converts it. Returns whether it converted the image; if not,
+   warns. *)
+PROCEDURE ConvertEps*(VAR src, out: ARRAY OF CHAR): BOOLEAN;
+  VAR ext, dir, pdf: Path; m: ARRAY R.PathLen + 100 OF CHAR; ok: BOOLEAN;
+
+  PROCEDURE Pdftops(VAR in: ARRAY OF CHAR): BOOLEAN;
+    VAR c: R.Command;
+  BEGIN
+    IF ~R.Found("pdftops") THEN
+      R.Append(m, ": check that pdftops is in path."); PdIO.Warn(m);
+      RETURN FALSE
+    END;
+    c := R.New(); R.Add(c, "pdftops"); R.Add(c, "-eps"); R.Add(c, "-f"); R.Add(c, "1");
+    R.Add(c, "-l"); R.Add(c, "1"); R.Add(c, in); R.Add(c, out);
+    IF Quiet(c) THEN RETURN TRUE END;
+    R.Append(m, ": conversion from PDF failed"); PdIO.Warn(m);
+    RETURN FALSE
+  END Pdftops;
+
+BEGIN
+  m := "Could not convert image "; R.Append(m, src);
+  Extension(src, ext);
+  IF IsExt(ext, ".pdf") THEN RETURN Pdftops(src) END;
+  R.MakeTempDir(dir, ok);
+  IF ~ok THEN
+    R.Append(m, ": no temporary directory"); PdIO.Warn(m); RETURN FALSE
+  END;
+  COPY(dir, pdf); R.Append(pdf, "/image.pdf");
+  ok := Convert(src, pdf, FALSE) & Pdftops(pdf);
+  R.RemoveDir(dir);
+  RETURN ok
+END ConvertEps;
+
+(* Sets w and h to the size in points of the EPS or PostScript file at
+   path, from its first %%BoundingBox comment with four numbers (not
+   "(atend)"); returns FALSE if it has none or cannot be read. For
+   poroff's .BP, whose frame is 3 inches high unless told (decision
+   127). *)
+PROCEDURE EpsSize*(VAR path: ARRAY OF CHAR; VAR w, h: LONGREAL): BOOLEAN;
+  VAR t: PdIO.Text; len, i: LONGINT; n: ARRAY 4 OF LONGREAL; k: INTEGER;
+    key: ARRAY 16 OF CHAR;
+
+  (* The number, perhaps signed or with a fraction, at t[i], skipping
+     blanks before it, in x *)
+  PROCEDURE Number(VAR x: LONGREAL): BOOLEAN;
+    VAR neg, any: BOOLEAN; f: LONGREAL;
+  BEGIN
+    WHILE (i < len) & ((t[i] = " ") OR (t[i] = 09X)) DO INC(i) END;
+    neg := (i < len) & (t[i] = "-");
+    IF neg OR (i < len) & (t[i] = "+") THEN INC(i) END;
+    x := 0; any := FALSE;
+    WHILE (i < len) & (t[i] >= "0") & (t[i] <= "9") DO
+      x := x * 10 + (ORD(t[i]) - ORD("0")); INC(i); any := TRUE
+    END;
+    IF (i < len) & (t[i] = ".") THEN
+      INC(i); f := 0.1D0;
+      WHILE (i < len) & (t[i] >= "0") & (t[i] <= "9") DO
+        x := x + f * (ORD(t[i]) - ORD("0")); f := f / 10; INC(i); any := TRUE
+      END
+    END;
+    IF neg THEN x := -x END;
+    RETURN any
+  END Number;
+
+BEGIN
+  IF ~PdIO.Exists(path) THEN RETURN FALSE END;
+  PdIO.ReadFile(path, t, len);
+  key := "%%BoundingBox:";
+  i := 0;
+  WHILE i < len DO
+    k := 0;
+    WHILE (key[k] # 0X) & (i + k < len) & (t[i + k] = key[k]) DO INC(k) END;
+    IF key[k] = 0X THEN
+      INC(i, k); k := 0;
+      WHILE (k < 4) & Number(n[k]) DO INC(k) END;
+      IF (k = 4) & (n[2] > n[0]) & (n[3] > n[1]) THEN
+        w := n[2] - n[0]; h := n[3] - n[1]; RETURN TRUE
+      END
+    END;
+    (* the next line *)
+    WHILE (i < len) & (t[i] # 0AX) & (t[i] # 0DX) DO INC(i) END;
+    WHILE (i < len) & ((t[i] = 0AX) OR (t[i] = 0DX)) DO INC(i) END
+  END;
+  RETURN FALSE
+END EpsSize;
+
 (* Sets w and h to the size in points of the first page of the PDF at
    path, as pdfinfo reports it ("Page size: 595.28 x 841.89 pts");
    returns FALSE, with no warning, if pdfinfo is not found or cannot
@@ -449,6 +541,13 @@ PROCEDURE ConvertPostScript*(on: BOOLEAN);
 BEGIN
   convertPs := on
 END ConvertPostScript;
+
+(* Makes the next ForMs and Extract convert to EPS, for poroff, every
+   image but EPS and PostScript (on TRUE) *)
+PROCEDURE ConvertToEps*(on: BOOLEAN);
+BEGIN
+  convertEps := on
+END ConvertToEps;
 
 (* Makes the next ForMs and Extract convert to PNG, for Lout, the
    images polout cannot show (ForPng), instead of to PDF (on TRUE) *)
@@ -504,6 +603,7 @@ BEGIN
     NEW(it); it.key := key; it.src := url; it.url := NIL; it.next := NIL;
     IF PdIO.Exists(s) THEN it.state := Local ELSE it.state := Missing END;
     IF convertPng THEN it.convert := convertMs & (it.state = Local) & ForPng(n)
+    ELSIF convertEps THEN it.convert := convertMs & (it.state = Local) & ~PostScript(n)
     ELSE it.convert := convertMs & (it.state = Local) & (Convertible(n) OR convertPs & PostScript(n))
     END;
     IF last = NIL THEN items := it ELSE last.next := it END;
@@ -571,13 +671,14 @@ BEGIN
   NEW(n); n.s := Ropes.FromString(s); n.next := names; names := n
 END Use;
 
-(* Sets pdf to the name, unused, of the PDF (or for Lout the PNG) made
+(* Sets pdf to the name, unused, of the PDF (for Lout the PNG, for
+   poroff the EPS) made
    from the image named name: name with ".pdf" (".png") for its
    extension, and "-2", "-3" and so on added before it if that is used *)
 PROCEDURE PdfName(VAR name, pdf: ARRAY OF CHAR);
   VAR base: Path; ext, to: Path; i, k, n: LONGINT;
 BEGIN
-  IF convertPng THEN to := ".png" ELSE to := ".pdf" END;
+  IF convertPng THEN to := ".png" ELSIF convertEps THEN to := ".eps" ELSE to := ".pdf" END;
   COPY(name, base); Extension(base, ext);
   i := 0; WHILE base[i] # 0X DO INC(i) END;
   k := 0; WHILE ext[k] # 0X DO INC(k) END;
@@ -591,7 +692,8 @@ BEGIN
   Use(pdf)
 END PdfName;
 
-(* Converts the image file to a PDF (or for Lout a PNG) in dir, named
+(* Converts the image file to a PDF (for Lout a PNG, for poroff an EPS)
+   in dir, named
    from name; sets the item's url to its path, joined to urlDir, if it
    could *)
 PROCEDURE ConvertItem(it: Item; VAR file, dir, name, urlDir: ARRAY OF CHAR);
@@ -599,7 +701,10 @@ PROCEDURE ConvertItem(it: Item; VAR file, dir, name, urlDir: ARRAY OF CHAR);
 BEGIN
   PdfName(name, pdf);
   Join(dir, pdf, out);
-  IF convertPng THEN ok := ConvertPng(file, out) ELSE ok := Convert(file, out, TRUE) END;
+  IF convertPng THEN ok := ConvertPng(file, out)
+  ELSIF convertEps THEN ok := ConvertEps(file, out)
+  ELSE ok := Convert(file, out, TRUE)
+  END;
   IF ok THEN
     Join(urlDir, pdf, url); it.url := Ropes.FromString(url)
   END
@@ -663,6 +768,8 @@ BEGIN
   IF (output = "") OR (output = "-") THEN
     IF convertPng THEN
       PdIO.Warn("Images not converted to PNG for lout written to standard output: use -o FILE or --extract-media=DIR")
+    ELSIF convertEps THEN
+      PdIO.Warn("Images not converted to EPS for ms for poroff written to standard output: use -o FILE or --extract-media=DIR")
     ELSIF convertPs THEN
       PdIO.Warn("Images not converted to PDF for mom written to standard output: use -o FILE or --extract-media=DIR")
     ELSE
@@ -703,5 +810,5 @@ END ForMs;
 
 BEGIN
   items := NIL; last := NIL; names := NIL; convertMs := FALSE; convertPs := FALSE;
-  convertPng := FALSE
+  convertPng := FALSE; convertEps := FALSE
 END PdImages.

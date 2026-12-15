@@ -1,0 +1,6 @@
+#!/bin/sh
+# A stand-in ps2pdf for tools/runporoff: writes to its last argument
+# its arguments and the text of the one before.
+a="$*"
+while [ $# -gt 2 ]; do shift; done
+{ printf '== ps2pdf %s\n' "$a"; cat "$1"; } > "$2"

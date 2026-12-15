@@ -1,0 +1,5 @@
+#!/bin/sh
+# A stand-in dpost for tools/runporoff: names itself and its arguments,
+# then copies its input.
+printf '== dpost %s\n' "$*"
+cat

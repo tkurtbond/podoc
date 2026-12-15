@@ -199,6 +199,7 @@ BEGIN
   tmpl := NIL;
   IF O.standalone & (O.template # "") THEN C.Get(O.template, to, tmpl)
   ELSIF O.standalone & (to = "html") THEN C.GetDefault("html5", tmpl)
+  ELSIF O.standalone & (to = "ms") & O.Poroff() THEN C.GetDefault("poroff.ms", tmpl)
   ELSIF O.standalone & (to = "ms") THEN C.GetDefault("ms", tmpl)
   ELSIF O.standalone & (to = "mom") THEN C.GetDefault("mom", tmpl)
   ELSIF O.standalone & (to = "lout") THEN C.GetDefault("lout", tmpl)
@@ -224,10 +225,12 @@ BEGIN
     PdPdf.Source(src); PdIO.OpenOutput(src)
   ELSE
     (* local images: copied by --extract-media; for ms, converted to
-       PDF (decision 23), for mom PostScript too (decision 27), and for
-       Lout to PNG (Phase 31.2) *)
+       PDF (decision 23), for mom PostScript too (decision 27), for
+       Lout to PNG (Phase 31.2), and for ms for poroff to EPS (decision
+       127) *)
     PdImages.ConvertPostScript(to = "mom");
     PdImages.ConvertToPng(to = "lout");
+    PdImages.ConvertToEps((to = "ms") & O.Poroff());
     IF O.extractMedia # "" THEN
       PdImages.Extract(Doc(text, len), O.extractMedia, (to = "ms") OR (to = "mom") OR (to = "lout"))
     ELSIF (to = "ms") OR (to = "mom") OR (to = "lout") THEN PdImages.ForMs(Doc(text, len), O.output)

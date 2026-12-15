@@ -248,11 +248,12 @@ END FormatFromPath;
 
 (* Whether pandoc pairs the writer w with the PDF engine e (pandoc's
    engines list, in its order; podoc makes PDF only with groff,
-   pdfroff and context, and with pdfmom from its own mom writer and
+   pdfroff and context, with poroff's commands from its ms writer
+   (decision 125), and with pdfmom from its own mom writer and
    polout from its own Lout writer) *)
 PROCEDURE Pairs(w, e: ARRAY OF CHAR): BOOLEAN;
 BEGIN
-  RETURN (w = "ms") & ((e = "groff") OR (e = "pdfroff"))
+  RETURN (w = "ms") & ((e = "groff") OR (e = "pdfroff") OR (e = "poroff"))
     OR (w = "context") & (e = "context")
     OR (w = "mom") & (e = "pdfmom")
     OR (w = "lout") & (e = "polout")
@@ -287,7 +288,7 @@ BEGIN
     END
   ELSIF writer = "" THEN
     COPY(engine, e);
-    IF (base = "groff") OR (base = "pdfroff") THEN COPY("ms", w)
+    IF (base = "groff") OR (base = "pdfroff") OR (base = "poroff") THEN COPY("ms", w)
     ELSIF base = "context" THEN COPY("context", w)
     ELSIF base = "pdfmom" THEN COPY("mom", w)
     ELSIF base = "polout" THEN COPY("lout", w)
@@ -584,7 +585,18 @@ BEGIN
   RETURN TRUE
 END AddCss;
 
-(* --pdf-engine: groff, pdfroff, context, pdfmom or polout, by base name;
+(* Whether the PDF engine, --pdf-engine, is poroff (decision 125):
+   then the ms writer writes for heirloom troff, through its own
+   template, default.poroff.ms (decisions 125, 126) *)
+PROCEDURE Poroff*(): BOOLEAN;
+  VAR b: String;
+BEGIN
+  BaseName(pdfEngine, b);
+  RETURN b = "poroff"
+END Poroff;
+
+(* --pdf-engine: groff, pdfroff, poroff, context, pdfmom or polout, by
+   base name (poroff names no program: PdPdf runs poroff's commands);
    pandoc's other engines make PDF from writers podoc does not have *)
 PROCEDURE SetPdfEngine(VAR arg: ARRAY OF CHAR): BOOLEAN;
   VAR b: String;
@@ -595,10 +607,11 @@ BEGIN
     PdIO.Message("--pdf-engine=lout: lout reads UTF-8 input as Latin-1; use --pdf-engine=polout");
     PdIO.Exit(PdIO.OptionError)
   END;
-  IF (b # "groff") & (b # "pdfroff") & (b # "context") & (b # "pdfmom")
-      & (b # "polout") THEN
+  IF (b # "groff") & (b # "pdfroff") & (b # "poroff") & (b # "context")
+      & (b # "pdfmom") & (b # "polout") THEN
     PdIO.Message("Argument of --pdf-engine must be one of");
-    PdIO.Message("	groff"); PdIO.Message("	pdfroff"); PdIO.Message("	context");
+    PdIO.Message("	groff"); PdIO.Message("	pdfroff"); PdIO.Message("	poroff");
+    PdIO.Message("	context");
     PdIO.Message("	pdfmom"); PdIO.Message("	polout");
     PdIO.Exit(PdIO.OptionError)
   END;
@@ -690,7 +703,7 @@ BEGIN
   parser.AddOption(ArgParser.MakeStringOption(0X, "extract-media",
     "Copy local images into DIR and refer to the copies.", SetExtractMedia));
   parser.AddOption(ArgParser.MakeStringOption(0X, "pdf-engine",
-    "Make PDF with PROGRAM: pdfroff or groff (ms), context, pdfmom (mom) or polout (lout).", SetPdfEngine));
+    "Make PDF with PROGRAM: pdfroff, groff or poroff (ms), context, pdfmom (mom) or polout (lout).", SetPdfEngine));
   parser.AddOption(ArgParser.MakeStringOption(0X, "pdf-engine-opt",
     "Pass STRING to the PDF engine.", AddPdfEngineOpt));
   parser.AddOption(ArgParser.MakeStringOption("L", "lua-filter",
@@ -990,9 +1003,9 @@ BEGIN
       PdIO.Message(err); PdIO.Exit(PdIO.AppError)
     END;
     BaseName(e, fmt);
-    IF (fmt # "groff") & (fmt # "pdfroff") & (fmt # "context") & (fmt # "pdfmom")
+    IF (fmt # "groff") & (fmt # "pdfroff") & (fmt # "poroff") & (fmt # "context") & (fmt # "pdfmom")
         & (fmt # "polout") THEN
-      COPY("podoc makes PDF only with -t ms (groff, pdfroff), -t context (context), -t mom (pdfmom) or -t lout (polout), not with ", err);
+      COPY("podoc makes PDF only with -t ms (groff, pdfroff, poroff), -t context (context), -t mom (pdfmom) or -t lout (polout), not with ", err);
       Append(e, err);
       PdIO.Message(err); PdIO.Exit(PdIO.AppError)
     END;

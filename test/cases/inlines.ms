@@ -7,7 +7,8 @@ ellipses, it\(cqs.
 $x + y$ and
 .RS 3
 $$\(rsint f$$
-.RE and $5 and *not* and a
+.RE
+and $5 and *not* and a
 .br
 hard break, raw html, and .
 \f[CR]a \(ga b\f[R] and and \s-2SMALLCAPS\s0 and an emoji-free line with

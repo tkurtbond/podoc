@@ -891,6 +891,41 @@ Made by the user on 2026-11-20, on the questions of §15.
      NEWS.md name it. The comments in `PdLout` and `default.lout`
      still say 0.3.0: standalone output, which includes `tbl`, is set
      by either.
+125. **`--pdf-engine=poroff`** (2026-12-15, the user's #1a). poroff,
+     the Heirloom tools ported to Oberon-2, is an engine for ms, as
+     groff is. Standalone ms for it uses podoc's own template,
+     `default.poroff.ms`, unless `--template` names another: groff's
+     `default.ms` uses `.pdfhref`, `.pdfinfo`, `.defcolor`, `.fam`
+     and sizes in units, which heirloom troff and its ms lack.
+126. **What poroff's ms writes** (2026-12-15, #2a). A link is its
+     text alone, with no `.pdf*` request; links between documents and
+     PDF bookmarks, through heirloom troff's own requests, are for
+     later. Strikeout is grey text through `\X'SetColor:...'`. The
+     template mounts `CBI` from devps's `CX` (Courier-BoldOblique),
+     which heirloom lacks under that name, so code in bold italic
+     sets.
+127. **Images for poroff are EPS, written as `.BP`** (2026-12-15,
+     #3a). `PdImages` converts each image that isn't PostScript to EPS
+     (through PDF and `pdftops -eps`), and the writer sets it with
+     `-mpictures`'s `.BP`, its height from the image's size or its
+     `%%BoundingBox`, scaled down to the line's length.
+128. **poroff's commands** (2026-12-15, #4a). podoc runs `tbl`, `pic`
+     (only when the document has `.PS`), `eqn`, `troff -mg -ms`
+     (with `-mpictures` when there is a `.BP`), `dpost` and `ps2pdf`,
+     each named by the environment's `TBL`, `PIC`, `EQN`, `TROFF`,
+     `DPOST` and `PS2PDF`, defaulting to the bare name; each is
+     checked for first (status 47 if missing), and a failure is
+     status 43 with its messages. `--pdf-engine-opt` goes to troff.
+     `-V papersize` was to be dpost's `-p`, but that is the
+     orientation: the template's `.mediasize $papersize$` sets the
+     page for troff, dpost and ps2pdf (A4 checked as 595x842).
+     A size ending in `l` (`a4l`, but not `legal`) is landscape, as
+     pandoc's groff takes it (the user's #1b): PdMs passes the size's
+     name and `landscape`, and the template sets the page again with
+     its width and height swapped. dpost's `-pl` is not used: it turns
+     the PostScript, but troff still lays the page out upright, and
+     the text runs off its foot. Options for dpost go in `DPOST`
+     (`DPOST='dpost -x'`), as each command's do.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3088,6 +3123,26 @@ sharing `PdDiagram`.
 - AGENTS.md's Status.
 - `make test` on the BSDs, where the stand-ins serve; on one with
   polout built, the real check.
+
+## Phase 33: PDF through poroff, `--pdf-engine=poroff`
+
+Scheduled 2026-12-15 for poroff's Phase 15.3 (decisions 125 to 128):
+ms set by poroff (`tbl`, `pic`, `eqn`, `troff`, `dpost`) and made a
+PDF by `ps2pdf`.
+
+- **`PdOptions`**: `poroff` an ms engine; `Poroff()`.
+- **`default.poroff.ms`** (`tools/mktemplates`, `PdDefaults`).
+- **`PdMs`**: links as text, strikeout through `SetColor`, images
+  and figures and equations as `.BP`, other images `[IMAGE: ...]`.
+- **`PdImages`**: `ConvertToEps`, `EpsSize`.
+- **`PdPdf`**: `Poroff`, the pipeline, its commands from the
+  environment, checked first.
+- **Tests**: `tools/runporoff`, from `test/poroff` against
+  `test/poroff-expected`, with stand-ins in `test/poroff/bin`; where
+  poroff is installed (`POROFF`, default `~/.local/poroff/bin`), a
+  real check over the ms cases, each word of the text found in the
+  PDF.
+- **Documentation**: docs/user/podoc.md, "PDF through poroff".
 
 ## Later, not scheduled
 
@@ -5844,3 +5899,15 @@ sharing `PdDiagram`.
   ran 18 and 17 on alerik, artos, yishana, jherek and cymoril. rackhir
   has no polout, so 16 and 16 are its full set; it took 141 minutes.
   Released as a signed tag, `v0.3.2`, with a GitHub release.
+- 2026-12-15: Phase 33, PDF through poroff (decisions 125 to 128).
+  `make test POROFF=~/Repos/Oberon/poroff/build/bin` passed on atla
+  under `-O2` and `-OC`, with 498 cases, 23 round trips and 13 of 13
+  poroff tests under each; without poroff, 12 of 12, the real check
+  skipped. A document with a table,
+  an image, sub- and superscripts, strikeout, a pic diagram and an
+  `eq` block, set by poroff on A4, looked right; `a4l` and `letterl`
+  give landscape pages (842x595, 792x612) filled by troff. The ms
+  writer put the text after display math's `.RE` on the `.RE` line,
+  where troff takes it as an argument and loses it, as pandoc 3.14's
+  fallback does: it now starts a line of its own (the user's #2a; case
+  `inlines`, docs/user/differences.md).
