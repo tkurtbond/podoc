@@ -158,20 +158,20 @@ BEGIN
     ELSIF poroff THEN
       IF ~PdImages.PostScript(path) THEN
         TempName(pdf, ".eps");
-        IF PdImages.ConvertEps(path, pdf) THEN COPY(pdf, path) END
+        IF PdImages.ConvertEps(path, pdf, url) THEN COPY(pdf, path) END
       END;
       r := Ropes.FromString(path)
     ELSIF lout THEN
       IF PdImages.ForPng(path) THEN
         TempName(pdf, ".png");
-        IF PdImages.ConvertPng(path, pdf) THEN COPY(pdf, path) END
+        IF PdImages.ConvertPng(path, pdf, url) THEN COPY(pdf, path) END
       END;
       r := Ropes.FromString(path)
     ELSE
       IF tex & PdImages.IsExt(ext, ".svg") OR ~tex & PdImages.Convertible(path)
           OR gropdf & PdImages.PostScript(path) THEN
         TempName(pdf, ".pdf");
-        IF PdImages.Convert(path, pdf, ~tex) THEN COPY(pdf, path) END
+        IF PdImages.Convert(path, pdf, url, ~tex) THEN COPY(pdf, path) END
       END;
       r := Ropes.FromString(path)
     END

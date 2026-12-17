@@ -1,6 +1,6 @@
 == images.md -t lout -o images.pdf
 == warnings
-podoc: [WARNING] Could not convert image TMP/img1.svg: check that rsvg-convert is in path.
+podoc: [WARNING] Could not convert image shape.svg: check that rsvg-convert is in path.
 podoc: [WARNING] Could not fetch resource nosuch.png: replacing image with description
 status 0
 == files

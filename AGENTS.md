@@ -129,8 +129,8 @@ HTML, through pdftocairo) and 32.3 (the documentation, in
 `--pdf-engine=polout` is always `-8`; polout 0.4.0 or later,
 `~/.local/bin`. Read
 `docs/research/polout-writer.md` first. Phase 33,
-`--pdf-engine=poroff` (decisions 125 to 128), is done on atla
-(2026-12-15): ms through poroff's tools and `ps2pdf`, its tests
+`--pdf-engine=poroff` (decisions 125 to 128), is done
+(2026-12-15; tested on the BSDs 2026-12-17): ms through poroff's tools and `ps2pdf`, its tests
 `tools/runporoff` with stand-ins in `test/poroff/bin`.
 See PLAN.md's State.
 

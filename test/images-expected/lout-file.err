@@ -1,2 +1,3 @@
+podoc: [WARNING] Could not find image missing.png from the current directory: its path is left as it is
 podoc: [WARNING] Could not convert image img/box.svg: check that rsvg-convert is in path.
 podoc: [WARNING] Could not convert image img/page.pdf: check that pdftocairo is in path.

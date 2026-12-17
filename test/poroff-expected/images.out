@@ -1,6 +1,6 @@
 == images.md --pdf-engine=poroff -o images.pdf
 == warnings
-podoc: [WARNING] Could not convert image TMP/img1.png: check that img2pdf or magick is in path.
+podoc: [WARNING] Could not convert image up.png: check that img2pdf or magick is in path.
 status 0
 == files
 ./images.pdf

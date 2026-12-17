@@ -1,0 +1,14 @@
+status 0
+@RawCentredDisplay {@IncludeGraphic "dot.png"}
+@RawCentredDisplay {@IncludeGraphic "box.svg"}
+{@IncludeGraphic "nosuch.png"} and again
+{@IncludeGraphic "./nosuch.png"}
+@RawCentredDisplay {@IncludeGraphic "/nosuch/nosuch.png"}
+@RawCentredDisplay {@IncludeGraphic "https://example.com/x.png"}
+status 0
+@RawCentredDisplay {@IncludeGraphic "dot.png"}
+@RawCentredDisplay {@IncludeGraphic "box.svg"}
+{@IncludeGraphic "nosuch.png"} and again
+{@IncludeGraphic "./nosuch.png"}
+@RawCentredDisplay {@IncludeGraphic "/nosuch/nosuch.png"}
+@RawCentredDisplay {@IncludeGraphic "https://example.com/x.png"}

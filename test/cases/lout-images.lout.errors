@@ -1,0 +1,8 @@
+podoc: [WARNING] Could not find image icon.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image wide.jpg from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image half.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image plain.eps from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image fig.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image other.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image a.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image b.png from the current directory: its path is left as it is

@@ -1,1 +1,3 @@
+podoc: [WARNING] Could not find image fig.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image other.png from the current directory: its path is left as it is
 podoc: [WARNING] lout-figure-location: Nowhere is not a location of @Figure; figures are written in place

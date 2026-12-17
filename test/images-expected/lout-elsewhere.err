@@ -1,0 +1,7 @@
+podoc: [WARNING] Could not find image dot.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image box.svg from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image nosuch.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image /nosuch/nosuch.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image box.svg from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image nosuch.png from the current directory: its path is left as it is
+podoc: [WARNING] Could not find image /nosuch/nosuch.png from the current directory: its path is left as it is

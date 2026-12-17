@@ -926,6 +926,16 @@ Made by the user on 2026-11-20, on the questions of §15.
      the PostScript, but troff still lays the page out upright, and
      the text runs off its foot. Options for dpost go in `DPOST`
      (`DPOST='dpost -x'`), as each command's do.
+129. **Warnings about images** (2026-12-17, the user's #2a). A warning
+     that an image could not be converted names it as the document
+     does, not its copy in the temporary directory or `DIR`. For Lout
+     text output podoc warns of a local image not found from the
+     current directory, where polout would look for it, and leaves its
+     path as it is. One beside the output file is not warned of, as
+     polout run there finds it, unless it needed converting. For `ms`,
+     `context` and HTML text podoc says nothing, as pandoc 3.14 says
+     nothing: it warns only where it reads the image (PDF, docx,
+     `--extract-media`).
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3124,7 +3134,7 @@ sharing `PdDiagram`.
 - `make test` on the BSDs, where the stand-ins serve; on one with
   polout built, the real check.
 
-## Phase 33: PDF through poroff, `--pdf-engine=poroff`
+## Phase 33: PDF through poroff, `--pdf-engine=poroff` [done]
 
 Scheduled 2026-12-15 for poroff's Phase 15.3 (decisions 125 to 128):
 ms set by poroff (`tbl`, `pic`, `eqn`, `troff`, `dpost`) and made a
@@ -3230,14 +3240,6 @@ PDF by `ps2pdf`.
   same day, see docs/developer/memory-use-problem.md). Left:
   - ConTeXt's sections are its top-level blocks, each built whole;
   - the AST itself: 30-45 times the input at 12 MB, for every writer;
-  - running out of poc's heap: podoc is built with poc's
-    `-trap-heap-exhausted` (2026-11-20), which gives "heap exhausted"
-    for its own modules' `NEW`s; a `NEW` in an installed library
-    (Ropes, pounicode, ArgParser) still gives NIL and a NIL trap, unless
-    the library is built with the option too. Fixed in poc by
-    Peaseblossom's enhancement 15, decided 2026-11-20 (65c753c), once
-    it is released: then drop `-trap-heap-exhausted` from `POCFLAGS`
-    (poc will reject it) and add podoc's hook in the same change.
 
 ## State
 
@@ -5911,3 +5913,25 @@ PDF by `ps2pdf`.
   where troff takes it as an argument and loses it, as pandoc 3.14's
   fallback does: it now starts a line of its own (the user's #2a; case
   `inlines`, docs/user/differences.md).
+- 2026-12-17: The two image items of `000-todo.org` (decision 129).
+  Warnings about an image that could not be converted name it as the
+  document does, and `-t lout` warns of a local image it does not
+  find. Only warnings changed, so only expected `.err` and `.errors`
+  files did; `tools/runimages` has a new test, `lout-elsewhere`. The
+  version is 0.4.0. `make test` passed on atla under `-O2` and
+  `-OC`, with the real poroff and polout: 498 of 498 cases, 23 round
+  trips, 14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 17 Lout and 13
+  poroff tests. On the BSD VMs, the first runs of Phase 33 there, poc
+  0.21.0 refused the libraries poc 0.20.0 had built, so pounicode,
+  ArgParser and Ropes were rebuilt and installed on all six. Then
+  `make test` passed under both models on alerik, artos, yishana,
+  jherek and cymoril: 498 cases, 23 round trips, 20 mermaid, 27 pic,
+  18 eq, 6 font, 17 Lout and 12 poroff tests (the real poroff is not
+  on the VMs), with 12 image tests (10 on the OpenBSDs). On rackhir
+  (arm64, no polout) it passed too, with 16 eq and 16 Lout tests: 40
+  minutes for `-O2` and 93 for `-OC`, side by side. Then polout
+  (its HEAD, 43477ba, version 0.4.0: v0.4.0 itself no longer builds
+  against the installed pofonts) was installed on rackhir, after
+  rebuilding polibz (built by poc 0.19.0) there, and `make test`
+  passed again under both models with the same counts as alerik's,
+  18 eq and 17 Lout tests: 41 minutes for `-O2` and 103 for `-OC`.

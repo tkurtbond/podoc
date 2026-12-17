@@ -755,7 +755,10 @@ it.
   through `pdftocairo`, at 192 dpi;
   others through ImageMagick), in `out-media/` beside `out.lout`, in
   `DIR` with `--extract-media=DIR`, or for PDF in the temporary
-  directory.
+  directory. Writing Lout text, podoc warns of a local image it does
+  not find from the current directory, and leaves its path as it is;
+  one beside the output file, which polout run there finds, is warned
+  of only if it needed converting.
 - A figure of one image is centred, with its caption below it; with
   `lout-figure-location` set to one of `@Figure`'s locations
   (`PageTop`, `Display`, ...), it is a numbered, floating `@Figure`.

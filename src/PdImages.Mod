@@ -31,7 +31,8 @@ TYPE
   Item = POINTER TO ItemDesc;
   ItemDesc = RECORD
     key: Rope; (* the canonical path *)
-    src: Rope; (* the path as first written *)
+    src: Rope; (* the path as first written; Extract makes it the copy's *)
+    shown: Rope; (* the path as first written, for warnings *)
     state: INTEGER;
     convert: BOOLEAN; (* whether it is to be converted, to PDF or PNG *)
     url: Rope; (* what the image becomes, or NIL if it stays *)
@@ -281,8 +282,9 @@ END Magick;
    box (decision 26); any other image with the first of img2pdf and
    magick (or ImageMagick 6's convert) that is found and succeeds.
    (GraphicsMagick's PDFs have an object gropdf refuses, so gm is not
-   used.) Returns whether it converted the image; if not, warns. *)
-PROCEDURE Convert*(VAR src, out: ARRAY OF CHAR; groff: BOOLEAN): BOOLEAN;
+   used.) Returns whether it converted the image; if not, warns, naming
+   it shown, its path in the document, as src may be a copy. *)
+PROCEDURE Convert*(VAR src, out, shown: ARRAY OF CHAR; groff: BOOLEAN): BOOLEAN;
   VAR ext: Path; m: ARRAY R.PathLen + 100 OF CHAR; tried: BOOLEAN;
 
   PROCEDURE Rsvg(format: ARRAY OF CHAR): BOOLEAN;
@@ -315,7 +317,7 @@ PROCEDURE Convert*(VAR src, out: ARRAY OF CHAR; groff: BOOLEAN): BOOLEAN;
   END Gs;
 
 BEGIN
-  m := "Could not convert image "; R.Append(m, src);
+  m := "Could not convert image "; R.Append(m, shown);
   IF PostScript(src) THEN
     IF ~R.Found("gs") THEN
       R.Append(m, ": check that gs is in path.");
@@ -358,8 +360,8 @@ END Convert;
    PNG at the density it records: a PDF with pdftocairo at 192 dpi; SVG
    first to PDF, as Convert converts it; any other image with magick
    (or ImageMagick 6's convert), at 96 dpi if it records none. Returns
-   whether it converted the image; if not, warns. *)
-PROCEDURE ConvertPng*(VAR src, out: ARRAY OF CHAR): BOOLEAN;
+   whether it converted the image; if not, warns, naming it shown. *)
+PROCEDURE ConvertPng*(VAR src, out, shown: ARRAY OF CHAR): BOOLEAN;
   VAR ext, dir, pdf: Path; m: ARRAY R.PathLen + 100 OF CHAR; ok: BOOLEAN;
 
   (* The PDF in to out with pdftocairo *)
@@ -381,7 +383,7 @@ PROCEDURE ConvertPng*(VAR src, out: ARRAY OF CHAR): BOOLEAN;
   END Cairo;
 
 BEGIN
-  m := "Could not convert image "; R.Append(m, src);
+  m := "Could not convert image "; R.Append(m, shown);
   Extension(src, ext);
   IF IsExt(ext, ".pdf") THEN RETURN Cairo(src) END;
   IF IsExt(ext, ".svg") THEN
@@ -390,7 +392,7 @@ BEGIN
       R.Append(m, ": no temporary directory"); PdIO.Warn(m); RETURN FALSE
     END;
     COPY(dir, pdf); R.Append(pdf, "/image.pdf");
-    ok := Convert(src, pdf, FALSE) & Cairo(pdf);
+    ok := Convert(src, pdf, shown, FALSE) & Cairo(pdf);
     R.RemoveDir(dir);
     RETURN ok
   END;
@@ -409,8 +411,8 @@ END ConvertPng;
 (* Converts the image src to the EPS out, for dpost (decision 127): a
    PDF's first page with pdftops -eps; any other image first to PDF, as
    Convert converts it. Returns whether it converted the image; if not,
-   warns. *)
-PROCEDURE ConvertEps*(VAR src, out: ARRAY OF CHAR): BOOLEAN;
+   warns, naming it shown. *)
+PROCEDURE ConvertEps*(VAR src, out, shown: ARRAY OF CHAR): BOOLEAN;
   VAR ext, dir, pdf: Path; m: ARRAY R.PathLen + 100 OF CHAR; ok: BOOLEAN;
 
   PROCEDURE Pdftops(VAR in: ARRAY OF CHAR): BOOLEAN;
@@ -428,7 +430,7 @@ PROCEDURE ConvertEps*(VAR src, out: ARRAY OF CHAR): BOOLEAN;
   END Pdftops;
 
 BEGIN
-  m := "Could not convert image "; R.Append(m, src);
+  m := "Could not convert image "; R.Append(m, shown);
   Extension(src, ext);
   IF IsExt(ext, ".pdf") THEN RETURN Pdftops(src) END;
   R.MakeTempDir(dir, ok);
@@ -436,7 +438,7 @@ BEGIN
     R.Append(m, ": no temporary directory"); PdIO.Warn(m); RETURN FALSE
   END;
   COPY(dir, pdf); R.Append(pdf, "/image.pdf");
-  ok := Convert(src, pdf, FALSE) & Pdftops(pdf);
+  ok := Convert(src, pdf, shown, FALSE) & Pdftops(pdf);
   R.RemoveDir(dir);
   RETURN ok
 END ConvertEps;
@@ -600,7 +602,7 @@ BEGIN
   it := items;
   WHILE (it # NIL) & ~Ropes.Equal(it.key, key) DO it := it.next END;
   IF (it = NIL) & add THEN
-    NEW(it); it.key := key; it.src := url; it.url := NIL; it.next := NIL;
+    NEW(it); it.key := key; it.src := url; it.shown := url; it.url := NIL; it.next := NIL;
     IF PdIO.Exists(s) THEN it.state := Local ELSE it.state := Missing END;
     IF convertPng THEN it.convert := convertMs & (it.state = Local) & ForPng(n)
     ELSIF convertEps THEN it.convert := convertMs & (it.state = Local) & ~PostScript(n)
@@ -697,13 +699,14 @@ END PdfName;
    from name; sets the item's url to its path, joined to urlDir, if it
    could *)
 PROCEDURE ConvertItem(it: Item; VAR file, dir, name, urlDir: ARRAY OF CHAR);
-  VAR pdf, out, url: Path; ok: BOOLEAN;
+  VAR pdf, out, url, shown: Path; ok: BOOLEAN;
 BEGIN
+  Ropes.ToString(it.shown, shown);
   PdfName(name, pdf);
   Join(dir, pdf, out);
-  IF convertPng THEN ok := ConvertPng(file, out)
-  ELSIF convertEps THEN ok := ConvertEps(file, out)
-  ELSE ok := Convert(file, out, TRUE)
+  IF convertPng THEN ok := ConvertPng(file, out, shown)
+  ELSIF convertEps THEN ok := ConvertEps(file, out, shown)
+  ELSE ok := Convert(file, out, shown, TRUE)
   END;
   IF ok THEN
     Join(urlDir, pdf, url); it.url := Ropes.FromString(url)
@@ -751,17 +754,41 @@ BEGIN
   Rewrite(d, TRUE)
 END Extract;
 
+(* Warns of each collected image that is not there, for Lout written to
+   a file in outDir, whose images polout finds from the directory it
+   runs in. One in outDir is not warned of, unless it needed converting
+   (decision 129). *)
+PROCEDURE WarnNotFound(VAR outDir: ARRAY OF CHAR);
+  VAR it: Item; src, path: Path; m: ARRAY R.PathLen + 100 OF CHAR;
+BEGIN
+  it := items;
+  WHILE it # NIL DO
+    IF it.state = Missing THEN
+      Ropes.ToString(it.shown, src); Join(outDir, src, path);
+      IF (src[0] = "/") OR ForPng(src) OR ~PdIO.Exists(path) THEN
+        m := "Could not find image "; R.Append(m, src);
+        R.Append(m, " from the current directory: its path is left as it is");
+        PdIO.Warn(m)
+      END
+    END;
+    it := it.next
+  END
+END WarnNotFound;
+
 (* Converts the local images of d that groff cannot show to PDF, for ms
    written to the file output, into the directory beside it named for
    it, out-media for out.ms, and points the images at the PDFs, by
    paths relative to the output's directory (groff finds .PDFPIC files
    from the directory it runs in). With no output file, standard
-   output, it converts none and warns if there were any. *)
+   output, it converts none and warns if there were any. For Lout it
+   also warns of images that are not there. *)
 PROCEDURE ForMs*(d: A.Doc; VAR output: ARRAY OF CHAR);
   VAR it: Item; any: BOOLEAN; outDir, base, media, dir, src, name: Path;
     i, k: LONGINT;
 BEGIN
   Collect(d, TRUE);
+  DirName(output, outDir);
+  IF convertPng THEN WarnNotFound(outDir) END;
   any := FALSE; it := items;
   WHILE it # NIL DO any := any OR it.convert; it := it.next END;
   IF ~any THEN RETURN END;
@@ -777,7 +804,6 @@ BEGIN
     END;
     RETURN
   END;
-  DirName(output, outDir);
   (* media: the output's name without its extension, and "-media" *)
   i := 0; k := 0;
   WHILE output[i] # 0X DO IF output[i] = "/" THEN k := i + 1 END; INC(i) END;

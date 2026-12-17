@@ -3,6 +3,27 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
+## 0.4.0 (2026-12-17)
+
+- **PDF through poroff**, `--pdf-engine=poroff` (Phase 33, decisions
+  125 to 128): ms set by poroff's `tbl`, `pic`, `eqn`, `troff` and
+  `dpost`, the Heirloom documentation tools in Oberon-2, and made a
+  PDF by Ghostscript's `ps2pdf`. It has its own template,
+  `default.poroff.ms`. The environment's `TBL`, `PIC`, `EQN`,
+  `TROFF`, `DPOST` and `PS2PDF` name the commands, and
+  `--pdf-engine-opt` goes to troff. Images are converted to EPS. A
+  paper size ending in `l` (`a4l`) is landscape.
+- **Warnings about images name the image as the document does**, not
+  its copy in the temporary directory or in `--extract-media`'s
+  (decision 129).
+- **Lout: a warning for an image that is not there.** `-t lout` wrote
+  a local image not found from the current directory with no word of
+  it. It still writes it, and now warns, unless the image is beside
+  the output file and needs no converting.
+- Fixed: ms output lost the text after display math in a paragraph.
+  It was written on the `.RE` line, as pandoc writes it, where troff
+  ignores it; it now starts a line of its own.
+
 ## 0.3.2 (2026-12-11)
 
 - **Building podoc needs a newer Ropes**: one with `RopeTables`, the

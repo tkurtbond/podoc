@@ -85,6 +85,19 @@ run lout-file "$bin" -t lout -o out/doc.lout
 cat "$outdir/lout-file/doc/out/doc.lout" >> "$outdir/lout-file/out"
 check lout-file
 
+# Lout, with images not found from the current directory (decision 129):
+# dot.png is beside img/out.lout, so only out.lout's warnings name it
+name=lout-elsewhere; w=$outdir/$name
+mkdir -p "$w" && cp -R test/images/. "$w/" || exit 2
+: > "$w/out"; : > "$w/err"
+for o in out.lout img/out.lout; do
+  (cd "$w/doc" && PATH=$bin "$podoc" img/elsewhere.md -t lout -o $o \
+     >> ../out 2>> ../err)
+  echo "status $?" >> "$w/out"
+  grep '@IncludeGraphic' "$w/doc/$o" >> "$w/out"
+done
+check $name
+
 # Conversion, with the converters installed
 have() { command -v "$1" > /dev/null 2>&1; }
 if have rsvg-convert && { have img2pdf || have magick || have convert; }; then
