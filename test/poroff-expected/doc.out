@@ -4,8 +4,7 @@ status 0
 == files
 ./doc.pdf
 == doc.pdf
-== ps2pdf TMP/output4 TMP/output5.pdf
-== dpost 
+== dpdf 
 == troff -mg -ms
 == eqn 
 == tbl 

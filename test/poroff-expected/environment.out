@@ -4,8 +4,7 @@ status 0
 == files
 ./pic.pdf
 == pic.pdf
-== ps2pdf -dSAFER TMP/output4 TMP/output5.pdf
-== dpost 
+== dpdf -d
 == troff -rZ1 -mg -ms
 == eqn 
 == pic 

@@ -31,10 +31,14 @@ MODULE PdPdf;
    poroff (decisions 125 to 128) is no program: Poroff runs poroff's
    commands one after the other in the temporary directory, each on the
    last one's output, tbl, pic if the source has a picture, eqn, troff
-   -mg -ms (and -mpictures for .BP), dpost and ps2pdf; each is named
-   by an environment variable, TBL, PIC, EQN, TROFF, DPOST and PS2PDF,
-   as a makefile's variables name them, or by its own name. Images
-   but EPS and PostScript are converted to EPS for .BP. *)
+   -mg -ms (and -mpictures for .BP) and dpdf, or with the setting
+   poroff-pdf: ps2pdf, dpost and ps2pdf in place of dpdf (decision
+   132); each is named by an environment variable, TBL, PIC, EQN,
+   TROFF, DPDF, DPOST and PS2PDF, as a makefile's variables name them,
+   or by its own name. Through dpdf, images but PDF, PNG, JPEG, SVG,
+   EPS and PostScript are converted to PDF for .BP (decision 133);
+   through ps2pdf, images but EPS and PostScript are converted to EPS
+   (decision 127). *)
 
 IMPORT Err, Platform, Ropes, A := PdAst, T := PdTemplate, L := PdLayout,
   C := PdTemplateContext, O := PdOptions, PdIO, R := PdRun, PdImages,
@@ -138,7 +142,8 @@ END TempName;
    converted to PDF, for groff and pdfroff any image they cannot show
    (decision 23), and for groff an EPS or PostScript image (decision
    26), and for polout any image but PNG and JPEG is converted to PNG,
-   and for poroff any but EPS and PostScript to EPS (decision 127);
+   and for poroff any but EPS and PostScript to EPS (decision 127), or
+   through dpdf any dpdf cannot show to PDF (decision 133);
    one that cannot be converted keeps its copy. *)
 PROCEDURE Fetch(src: Rope): Rope;
   VAR s: Seen; url, path, ext, pdf: Path; r: Rope;
@@ -155,6 +160,12 @@ BEGIN
     PdImages.Extension(url, ext);
     TempName(path, ext);
     IF ~R.Copy(url, path) THEN r := NIL
+    ELSIF poroff & PdImages.Dpdf() THEN
+      IF ~PdImages.ForDpdf(path) THEN
+        TempName(pdf, ".pdf");
+        IF PdImages.Convert(path, pdf, url, TRUE) THEN COPY(pdf, path) END
+      END;
+      r := Ropes.FromString(path)
     ELSIF poroff THEN
       IF ~PdImages.PostScript(path) THEN
         TempName(pdf, ".eps");
@@ -359,15 +370,34 @@ BEGIN
   prog[k] := 0X
 END Tool;
 
-(* Runs poroff's commands on the ms source (decisions 125 to 128): each
+(* Sets, from the setting poroff-pdf of the document doc, the variable
+   or the metadata field, how poroff's PDF is made (decision 132):
+   dpdf, the default, or ps2pdf, dpost and ps2pdf; another value is
+   warned about, and dpdf used. For PdImages and PdMs as well, even
+   with no PDF made. *)
+PROCEDURE PoroffSetting*(doc: A.Doc);
+  VAR s: ARRAY 64 OF CHAR; m: ARRAY 160 OF CHAR;
+BEGIN
+  PdDiagram.Setting(doc, "poroff-pdf", s);
+  PdImages.SetDpdf(s # "ps2pdf");
+  IF (s # "") & (s # "dpdf") & (s # "ps2pdf") THEN
+    m := "poroff-pdf: "; R.Append(m, s);
+    R.Append(m, " is not dpdf or ps2pdf; using dpdf");
+    PdIO.Warn(m)
+  END
+END PoroffSetting;
+
+(* Runs poroff's commands on the ms source (decisions 125 to 128, and
+   132 for dpdf): each
    is checked before any runs, as there is no poroff program to look
    for; each runs in the temporary directory on the last one's output,
    its messages passed on, and the first that fails ends the program
    with them *)
 PROCEDURE Poroff;
-  CONST N = 6; Tbl = 0; Pic = 1; Eqn = 2; Troff = 3; Dpost = 4; Ps2pdf = 5;
+  CONST N = 7; Tbl = 0; Pic = 1; Eqn = 2; Troff = 3; Dpost = 4; Ps2pdf = 5;
+    Dpdf = 6;
   VAR cmd: ARRAY N OF Path; prog: Path; src, in, out, log: Path;
-    t: PdIO.Text; len: LONGINT; pic, bp: BOOLEAN; c: R.Command; k: INTEGER;
+    t: PdIO.Text; len: LONGINT; pic, bp, dpdf: BOOLEAN; c: R.Command; k: INTEGER;
 
   PROCEDURE Get(k: INTEGER; var, name: ARRAY OF CHAR);
   BEGIN
@@ -382,13 +412,16 @@ BEGIN
   Get(Tbl, "TBL", "tbl");
   IF pic THEN Get(Pic, "PIC", "pic") END;
   Get(Eqn, "EQN", "eqn"); Get(Troff, "TROFF", "troff");
-  Get(Dpost, "DPOST", "dpost"); Get(Ps2pdf, "PS2PDF", "ps2pdf");
+  dpdf := PdImages.Dpdf();
+  IF dpdf THEN Get(Dpdf, "DPDF", "dpdf")
+  ELSE Get(Dpost, "DPOST", "dpost"); Get(Ps2pdf, "PS2PDF", "ps2pdf")
+  END;
   COPY(tmp, log); R.Append(log, "/podoc-poroff.log");
   COPY(src, in);
-  FOR k := Tbl TO Ps2pdf DO
-    IF (k # Pic) OR pic THEN
+  FOR k := Tbl TO Dpdf DO
+    IF ((k # Pic) OR pic) & (((k = Dpdf) = dpdf) OR (k < Dpost)) THEN
       COPY(tmp, out); R.Append(out, "/output"); R.AppendInt(out, k);
-      IF k = Ps2pdf THEN R.Append(out, ".pdf") END;
+      IF (k = Ps2pdf) OR (k = Dpdf) THEN R.Append(out, ".pdf") END;
       c := R.New(); R.AddText(c, "cd"); R.Add(c, tmp); R.AddText(c, " && ");
       R.AddText(c, cmd[k]);
       IF k = Troff THEN

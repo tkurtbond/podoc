@@ -1,12 +1,10 @@
 == images.md --pdf-engine=poroff -o images.pdf
 == warnings
-podoc: [WARNING] Could not convert image up.png: check that img2pdf or magick is in path.
 status 0
 == files
 ./images.pdf
 == images.pdf
-== ps2pdf TMP/output4 TMP/output5.pdf
-== dpost 
+== dpdf 
 == troff -mg -ms -mpictures
 == eqn 
 == tbl 
@@ -91,8 +89,23 @@ At both:
 A line, sized
 .sp 1
 .LP
-A PNG, which needs a converter to be made EPS:
-\" .IMAGE "TMP/img1.png"
+A PNG, which dpdf shows as it is, at 96 dots per inch, but which needs a
+converter to be made EPS for dpost:
+.nr pd*w 6
+.nr pd*h 5
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "TMP/img1.png" \n[pd*h]p
 .ce 1
 Up
+.sp 1
+.LP
+An SVG, 96 pixels by half an inch:
+.nr pd*w 72
+.nr pd*h 36
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "TMP/img2.svg" \n[pd*h]p
+.ce 1
+A box
 .sp 1

@@ -1,5 +1,5 @@
 == doc.md --pdf-engine=poroff -o doc.pdf
 == warnings
-podoc: '/no/such/dpost' not found. Please select a different --pdf-engine or install '/no/such/dpost'
+podoc: '/no/such/dpdf' not found. Please select a different --pdf-engine or install '/no/such/dpdf'
 status 47
 == files

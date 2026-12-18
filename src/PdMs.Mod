@@ -164,11 +164,23 @@ BEGIN
   END
 END PicCmd;
 
-(* A picture for poroff (decision 127): the EPS or PostScript file url
-   in a frame of -mpictures' .BP as wide as the line, which dpost draws
-   the picture centred in, as large as fits. The frame is as high as
-   the picture at its size, given by attr's width and height or the
-   file's bounding box, scaled down to the line's width if it is wider;
+(* Whether poroff shows the image url, whose PicCmd is cmd, with .BP:
+   EPS and PostScript, and through dpdf PDF, PNG, JPEG and SVG too,
+   but not at a URL, which dpdf cannot fetch (decision 133) *)
+PROCEDURE ForBP(url: Rope; VAR cmd: ARRAY OF CHAR): BOOLEAN;
+  VAR path: ARRAY 4096 OF CHAR;
+BEGIN
+  IF cmd = ".PSPIC" THEN RETURN TRUE END;
+  IF ~PdImages.Dpdf() OR (Len(url) >= LEN(path)) THEN RETURN FALSE END;
+  Ropes.ToString(url, path);
+  RETURN PdImages.ForDpdf(path) & ~PdImages.HasScheme(path)
+END ForBP;
+
+(* A picture for poroff (decisions 127 and 133): the file url in a
+   frame of -mpictures' .BP as wide as the line, which dpost or dpdf
+   draws the picture centred in, as large as fits. The frame is as high
+   as the picture at its size, given by attr's width and height or the
+   file's own size (PdImages.PictureSize), scaled down to the line's width if it is wider;
    with neither, .BP's own 3 inches. .BP reads its sizes in inches
    unless they end in a unit, and the "i" it adds after the unit is
    ignored. *)
@@ -188,7 +200,7 @@ BEGIN
   hasH := Ro.Points(attr, "height", h) & (h > 0);
   box := FALSE;
   IF Len(url) < LEN(path) THEN
-    Ropes.ToString(url, path); box := PdImages.EpsSize(path, bw, bh)
+    Ropes.ToString(url, path); box := PdImages.PictureSize(path, bw, bh)
   END;
   IF ~hasW & ~hasH & box THEN w := bw; h := bh
   ELSIF hasW & ~hasH & box THEN h := w * bh / bw
@@ -244,7 +256,7 @@ PROCEDURE Image(i: A.LinkInl): L.Doc;
   VAR cmd: ARRAY 8 OF CHAR; d: L.Doc;
 BEGIN
   PicCmd(i.url, cmd);
-  IF poroff & (cmd = ".PSPIC") THEN
+  IF poroff & ForBP(i.url, cmd) THEN
     RETURN L.Cat3(L.Cr(), BP(i.url, i.attr), L.Cr())
   ELSIF poroff OR (cmd[0] = 0X) THEN
     d := L.Cat3(Lit("[IMAGE: "), L.Literal(Ro.EscapeStr(Sh.Stringify(i.content))), L.Char("]"));
@@ -652,7 +664,7 @@ BEGIN
     img := i(A.LinkInl);
     capt := DivDoc(f.attr, f.caption.blocks);
     PicCmd(img.url, cmd);
-    IF poroff & (cmd = ".PSPIC") THEN d := BP(img.url, img.attr)
+    IF poroff & ForBP(img.url, cmd) THEN d := BP(img.url, img.attr)
     ELSE
       IF poroff OR (cmd[0] = 0X) THEN COPY('\" .IMAGE', cmd) END;
       d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)))
@@ -672,7 +684,7 @@ BEGIN
   id := AttrId(img.attr); anchor := NIL;
   IF hasEngine & (Len(id) > 0) THEN anchor := Anchor(id) END;
   PicCmd(img.url, cmd);
-  IF poroff & (cmd = ".PSPIC") THEN d := BP(img.url, img.attr)
+  IF poroff & ForBP(img.url, cmd) THEN d := BP(img.url, img.attr)
   ELSE
     IF poroff OR (cmd[0] = 0X) THEN COPY('\" .IMAGE', cmd) END;
     d := L.NoWrap(L.Cat(L.Hsep(Lit(cmd), DQ(L.Literal(img.url))), SizeAttrs(img.attr)))

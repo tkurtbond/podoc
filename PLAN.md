@@ -960,6 +960,28 @@ Made by the user on 2026-11-20, on the questions of §15.
      (`PdDiagram.SvgPoints`), so the image has the same size with
      either. An SVG already in `pic-images` or `eq-images`, kept
      because its text has not changed (decision 75), is not rewritten.
+132. **poroff's PDF through dpdf** (2026-12-18, the user's #1b, for
+     poroff's #10a). poroff's `dpdf` reads troff's output and writes
+     the PDF itself, with the URW fonts embedded, so `--pdf-engine=
+     poroff` runs `tbl`, `pic`, `eqn`, `troff` and `dpdf` (`DPDF`,
+     by default `dpdf`) in place of `dpost` and `ps2pdf`. The setting
+     `poroff-pdf`, a variable or metadata (a variable first, decision
+     52), podoc's own, chooses: `dpdf`, the default, or `ps2pdf`, the
+     pipeline of decision 128, which is kept. Another value is warned
+     about, and dpdf used. There is no automatic fallback: a missing
+     `dpdf` is status 47, as any missing command is.
+133. **Images for dpdf** (2026-12-18, the user's #2b). dpdf draws PDF,
+     EPS, PostScript, JPEG, PNG and SVG pictures itself (`gs` for
+     PostScript, `rsvg-convert` for SVG), so through dpdf those go to
+     `.BP` as they are, and only others are converted, to PDF, as
+     "Images in ms" (decision 23) converts them; an image at a URL is
+     `[IMAGE: ...]`, as dpdf cannot fetch it. `.BP`'s frame is the
+     image's size (`PdImages.PictureSize`): a PDF's first page
+     (`pdfinfo`), a PNG's or JPEG's pixels at its own resolution or 96
+     dots per inch, as img2pdf takes them, and an SVG's `width` and
+     `height` (px, no unit, at 96 per inch) or `viewBox`. Through
+     ps2pdf, images are EPS, as decision 127 has them. The same
+     applies to `-t ms --pdf-engine=poroff`.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3192,6 +3214,23 @@ Scheduled 2026-12-17 from "Later" (decision 130).
   `context-figures-top` and `context-figures-bad` (its warning).
 - **Documentation**: docs/user/podoc.md, "ConTeXt";
   docs/user/differences.md.
+
+## Phase 35: poroff's PDF through dpdf [done]
+
+Scheduled 2026-12-18 at poroff's request (its #10a; decisions 132
+and 133).
+
+- **`PdImages`**: `SetDpdf`, `Dpdf`, `ForDpdf`, `PictureSize` (with
+  `PngSize`, `JpegSize` and `SvgSize`); through dpdf, `ForMs` and
+  `Extract` convert to PDF only what dpdf cannot show.
+- **`PdMs`**: `ForBP`; `BP` takes its size from `PictureSize`.
+- **`PdPdf`**: `PoroffSetting` reads `poroff-pdf`; `Fetch` and
+  `Poroff` run dpdf (`DPDF`) or dpost and ps2pdf.
+- **`podoc`**: `PdPdf.PoroffSetting` for `--pdf-engine=poroff`.
+- **Tests**: `tools/runporoff`, with a stand-in `dpdf`, its cases
+  for dpdf and their `-ps2pdf` twins, `bad-setting` and `images-ms`;
+  the real check runs `dpdf`.
+- **Documentation**: docs/user/podoc.md, "PDF through poroff".
 
 ## Later, not scheduled
 
@@ -6009,3 +6048,14 @@ Scheduled 2026-12-17 from "Later" (decision 130).
   tests passed under both models, `pic svg-real` and `eq real-svg`
   with them: 27 pic (no mppic or context: `pdf-context` skipped) and
   18 eq tests.
+- 2026-12-18: Phase 35 done (decisions 132 and 133, poroff's #10a):
+  `--pdf-engine=poroff` makes the PDF with poroff's `dpdf`, or with
+  `-V poroff-pdf=ps2pdf` with `dpost` and `ps2pdf` as before. `make
+  test` passed on atla under both models: 503 cases, 23 round trips,
+  14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 17 Lout and 20 poroff
+  tests (`poroff real` with `POROFF` at poroff's build tree, 1cf2c7a,
+  through `dpdf`: the same messages and words as through `dpost` and
+  `ps2pdf`), and the unit tests. By hand, the real `dpdf` drew a PNG
+  at 200 dpi, a JPEG, an SVG and a PDF given to `.BP` as they are,
+  and a GIF converted to PDF, each at the size `PictureSize` gave.
+  Not yet run on the BSD VMs or sadric.

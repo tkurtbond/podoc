@@ -131,9 +131,13 @@ HTML, through pdftocairo) and 32.3 (the documentation, in
 `docs/research/polout-writer.md` first. Phase 33,
 `--pdf-engine=poroff` (decisions 125 to 128), is done
 (2026-12-15; tested on the BSDs 2026-12-17): ms through poroff's tools and `ps2pdf`, its tests
-`tools/runporoff` with stand-ins in `test/poroff/bin`.
+`tools/runporoff` with stand-ins in `test/poroff/bin`. Phase 35
+(decisions 132 and 133, 2026-12-18) makes the PDF with poroff's
+`dpdf` instead, `-V poroff-pdf=ps2pdf` keeping `dpost` and `ps2pdf`,
+and gives dpdf PDF, PNG, JPEG and SVG images as they are.
 Phase 34, ConTeXt's `--top-level-division` and
 `context-figure-location` (decision 130), is done (2026-12-17).
+Phase 35 too (2026-12-18).
 See PLAN.md's State.
 
 ## Reference material

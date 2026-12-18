@@ -35,8 +35,9 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
     the separate groff-pdfmark package. An older `pdfroff` left on the
     PATH may then make an empty PDF without reporting an error;
   - for `ms` through poroff (`--pdf-engine=poroff`): poroff's `tbl`,
-    `eqn`, `troff` and `dpost`, and `pic` for pictures, with
-    Ghostscript's `ps2pdf` (see "PDF through poroff");
+    `eqn`, `troff` and `dpdf`, and `pic` for pictures, or `dpost` and
+    Ghostscript's `ps2pdf` in place of `dpdf` (see "PDF through
+    poroff");
   - for `context`: ConTeXt LMTX;
   - for `mom`: groff 1.23 or later, with `pdfmom`, and `pdfinfo`
     (poppler) for the sizes of images that give none (see "mom");
@@ -888,9 +889,16 @@ ms is the classic one. With `--pdf-engine=poroff`, podoc writes ms
 for it and runs, in the temporary directory, `tbl`, `pic` if the
 source has a `.PS` picture, `eqn`, `troff -mg -ms` (with
 `-mpictures` if there are images, and the options of
-`--pdf-engine-opt`), `dpost` and `ps2pdf`, each on the one before's
-output. The environment variables `TBL`, `PIC`, `EQN`, `TROFF`,
-`DPOST` and `PS2PDF` name the commands, with any options, split at
+`--pdf-engine-opt`) and `dpdf`, each on the one before's output.
+`dpdf` writes the PDF itself, with the URW fonts embedded; it finds
+them in `URWFONTDIRS`, runs `gs` from the `PATH` for PostScript
+pictures and `rsvg-convert` (`RSVG_CONVERT`) for SVG, and honours
+`SOURCE_DATE_EPOCH` (see its manual page, `dpdf(1)`). With `-V
+poroff-pdf=ps2pdf` (or `poroff-pdf: ps2pdf` in the metadata), podoc
+runs `dpost` and `ps2pdf` in place of `dpdf`, as before poroff had
+`dpdf`; `poroff-pdf: dpdf` is the default, and another value is
+warned about. The environment variables `TBL`, `PIC`, `EQN`,
+`TROFF`, `DPDF`, `DPOST` and `PS2PDF` name the commands, with any options, split at
 spaces (`TROFF="/opt/poroff/bin/troff -rS1"`); each is its bare name
 by default, found on the `PATH`. podoc checks for each before it
 starts, and stops with status 47 if one is missing. A command's
@@ -904,19 +912,27 @@ messages are passed on; one that fails ends podoc with status 43.
   as heirloom's ms takes them (`11`, or `11p`).
 - `-V papersize=a4` writes `.mediasize a4`, which troff's names
   (`letter`, `legal`, `a4` and the rest) or a width and a height
-  (`8.5i 11i`) set; dpost then gives the page size to `ps2pdf`. A
+  (`8.5i 11i`) set, for `dpdf`, or for `dpost` and `ps2pdf`. A
   name ending in `l` (`a4l`, `letterl`; `legal` is upright) is that
   size in landscape: the template swaps its width and height.
-- Options for dpost or ps2pdf go in `DPOST` or `PS2PDF`
-  (`DPOST="dpost -e2"`); `--pdf-engine-opt` goes to troff.
+- Options for dpdf, dpost or ps2pdf go in `DPDF`, `DPOST` or
+  `PS2PDF` (`DPDF="dpdf -d"`); `--pdf-engine-opt` goes to troff.
 - Links are their text alone.
 - Struck-out text is grey, as with groff, through dpost's colours.
-- Images are converted to EPS (a PDF with `pdftops -eps`, its first
-  page; any other image to PDF first, as "Images in ms" says) and
-  written as `-mpictures`' `.BP`, at the image's width and height,
-  or its bounding box's, no wider than the line. With
-  `--pdf-engine=poroff -t ms -o out.ms`, the EPS files go in
-  `out-media/` as the PDFs do for groff.
+- Images are written as `-mpictures`' `.BP`, at the image's width
+  and height, or else its own size, no wider than the line. Through
+  `dpdf`, PDF, EPS, PostScript, PNG, JPEG and SVG images are given
+  to it as they are, and any other is converted to PDF as "Images in
+  ms" says. A PNG's or JPEG's own size is its pixels at the
+  resolution it records, or at 96 per inch if it records none; an
+  SVG's is its `width` and `height` (a number with no unit is px, 96
+  to the inch), or its `viewBox`; a PDF's is its first page's. An
+  image at a URL is replaced by its description, as `dpdf` does not
+  fetch it. Through `ps2pdf`, images are converted to EPS (a PDF with
+  `pdftops -eps`, its first page; any other image to PDF first) and
+  sized by their bounding boxes. With `--pdf-engine=poroff -t ms -o
+  out.ms`, the converted files go in `out-media/` as the PDFs do for
+  groff.
 - Code set in bold italic uses `CX`, heirloom's Courier Bold
   Oblique, which the template mounts as groff's `CBI`.
 

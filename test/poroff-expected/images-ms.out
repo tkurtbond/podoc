@@ -1,0 +1,55 @@
+== images.md -t ms --pdf-engine=poroff -o images.ms
+== warnings
+status 0
+== files
+./images.ms
+== images.ms
+.LP
+An EPS image at its own size:
+.nr pd*w 100
+.nr pd*h 50
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "line.eps" \n[pd*h]p
+.ce 1
+A line
+.sp 1
+.LP
+At a width, its height from its bounding box:
+.PP
+.nr pd*w 144
+.nr pd*h 72
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "line.eps" \n[pd*h]p
+.PP
+At both:
+.nr pd*w 72
+.nr pd*h 216
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "line.eps" \n[pd*h]p
+.ce 1
+A line, sized
+.sp 1
+.LP
+A PNG, which dpdf shows as it is, at 96 dots per inch, but which needs a
+converter to be made EPS for dpost:
+.nr pd*w 6
+.nr pd*h 5
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "up.png" \n[pd*h]p
+.ce 1
+Up
+.sp 1
+.LP
+An SVG, 96 pixels by half an inch:
+.nr pd*w 72
+.nr pd*h 36
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "box.svg" \n[pd*h]p
+.ce 1
+A box
+.sp 1

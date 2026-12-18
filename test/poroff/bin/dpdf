@@ -1,0 +1,5 @@
+#!/bin/sh
+# A stand-in dpdf for tools/runporoff: names itself and its arguments,
+# then copies its input.
+printf '== dpdf %s\n' "$*"
+cat

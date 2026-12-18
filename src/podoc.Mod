@@ -217,6 +217,7 @@ BEGIN
       f := f.next
     END
   END;
+  IF O.Poroff() THEN PdPdf.PoroffSetting(Doc(text, len)) END;
   IF O.pdf THEN
     (* the engine's source goes to the temporary directory, ConTeXt's
        without ligatures, as pandoc writes it for a TeX engine *)
@@ -227,7 +228,8 @@ BEGIN
     (* local images: copied by --extract-media; for ms, converted to
        PDF (decision 23), for mom PostScript too (decision 27), for
        Lout to PNG (Phase 31.2), and for ms for poroff to EPS (decision
-       127) *)
+       127), or through dpdf to PDF if dpdf cannot show them (decision
+       133) *)
     PdImages.ConvertPostScript(to = "mom");
     PdImages.ConvertToPng(to = "lout");
     PdImages.ConvertToEps((to = "ms") & O.Poroff());

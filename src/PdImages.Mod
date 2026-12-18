@@ -13,7 +13,9 @@ MODULE PdImages;
    polout cannot show, all but PNG, JPEG and PostScript, are converted
    to PNG instead (Phase 31.2). For ms for poroff (ConvertToEps) every
    image but EPS and PostScript is converted to EPS, which dpost
-   includes for -mpictures' .BP (decision 127). Convert converts one
+   includes for -mpictures' .BP (decision 127); for poroff through
+   dpdf (SetDpdf, decisions 132 and 133) PDF, PNG, JPEG and SVG stay,
+   and the other images are converted to PDF. Convert converts one
    image to PDF;
    PdPdf uses it for the images of a PDF made with groff or pdfroff,
    and with groff for PostScript images too (decision 26). *)
@@ -60,7 +62,8 @@ VAR
   convertMs: BOOLEAN; (* whether Collect marks images to convert *)
   convertPs: BOOLEAN; (* whether it marks PostScript too (for mom) *)
   convertPng: BOOLEAN; (* whether it converts to PNG (for Lout) *)
-  convertEps: BOOLEAN; (* whether it converts to EPS (for poroff) *)
+  convertEps: BOOLEAN; (* whether it converts for poroff *)
+  dpdf: BOOLEAN; (* whether poroff's PDF is dpdf's, not ps2pdf's (decision 132) *)
 
 (* Paths *)
 
@@ -148,6 +151,17 @@ BEGIN
   IF IsExt(ext, ".png") OR IsExt(ext, ".jpg") OR IsExt(ext, ".jpeg") THEN RETURN FALSE END;
   RETURN IsExt(ext, ".pdf") OR Convertible(path)
 END ForPng;
+
+(* Whether the image at path is one poroff's dpdf shows as it is, by
+   its extension, ignoring case: PDF, PNG, JPEG, SVG, or PostScript
+   (.eps and .ps) (decision 133) *)
+PROCEDURE ForDpdf*(VAR path: ARRAY OF CHAR): BOOLEAN;
+  VAR ext: Path;
+BEGIN
+  Extension(path, ext);
+  RETURN IsExt(ext, ".pdf") OR IsExt(ext, ".png") OR IsExt(ext, ".jpg")
+    OR IsExt(ext, ".jpeg") OR IsExt(ext, ".svg") OR PostScript(path)
+END ForDpdf;
 
 (* Whether ch separates the parts of a path *)
 PROCEDURE Sep(ch: CHAR): BOOLEAN;
@@ -537,6 +551,216 @@ BEGIN
   RETURN Number(h)
 END PageSize;
 
+(* The unsigned big-endian number of n bytes at t[i] *)
+PROCEDURE BigEndian(VAR t: ARRAY OF CHAR; i, n: LONGINT): LONGINT;
+  VAR x: LONGINT;
+BEGIN
+  x := 0;
+  WHILE n > 0 DO x := x * 256 + ORD(t[i]); INC(i); DEC(n) END;
+  RETURN x
+END BigEndian;
+
+(* Sets w and h to the size in points of the PNG file at path: its
+   pixels at the resolution of its pHYs chunk, or at 96 dots per inch
+   if it gives none, as img2pdf takes them; FALSE if it cannot be
+   read *)
+PROCEDURE PngSize(VAR path: ARRAY OF CHAR; VAR w, h: LONGREAL): BOOLEAN;
+  VAR t: PdIO.Text; len, i, n: LONGINT; xd, yd: LONGREAL;
+BEGIN
+  PdIO.ReadFile(path, t, len);
+  IF (len < 24) OR (t[1] # "P") OR (t[2] # "N") OR (t[3] # "G") OR (t[12] # "I")
+      OR (t[13] # "H") OR (t[14] # "D") OR (t[15] # "R") THEN
+    RETURN FALSE
+  END;
+  w := BigEndian(t^, 16, 4); h := BigEndian(t^, 20, 4);
+  IF (w <= 0) OR (h <= 0) THEN RETURN FALSE END;
+  xd := 96; yd := 96;
+  i := 8;
+  WHILE i + 8 <= len DO
+    n := BigEndian(t^, i, 4);
+    IF (t[i + 4] = "I") & (t[i + 5] = "D") & (t[i + 6] = "A") & (t[i + 7] = "T")
+        OR (n < 0) OR (i + 12 + n > len) THEN
+      i := len
+    ELSE
+      IF (t[i + 4] = "p") & (t[i + 5] = "H") & (t[i + 6] = "Y") & (t[i + 7] = "s")
+          & (n >= 9) & (ORD(t[i + 16]) = 1) & (BigEndian(t^, i + 8, 4) > 0)
+          & (BigEndian(t^, i + 12, 4) > 0) THEN
+        (* dots per metre *)
+        xd := BigEndian(t^, i + 8, 4) * 0.0254D0; yd := BigEndian(t^, i + 12, 4) * 0.0254D0
+      END;
+      INC(i, 12 + n)
+    END
+  END;
+  w := w * 72 / xd; h := h * 72 / yd;
+  RETURN TRUE
+END PngSize;
+
+(* Sets w and h to the size in points of the JPEG file at path: its
+   pixels, from its frame header, at the resolution of its JFIF header,
+   or at 96 dots per inch if it gives none, as img2pdf takes them;
+   FALSE if it cannot be read *)
+PROCEDURE JpegSize(VAR path: ARRAY OF CHAR; VAR w, h: LONGREAL): BOOLEAN;
+  VAR t: PdIO.Text; len, i, n, m: LONGINT; xd, yd: LONGREAL; found: BOOLEAN;
+BEGIN
+  PdIO.ReadFile(path, t, len);
+  IF (len < 4) OR (ORD(t[0]) # 0FFH) OR (ORD(t[1]) # 0D8H) THEN RETURN FALSE END;
+  xd := 96; yd := 96; found := FALSE;
+  i := 2;
+  WHILE ~found & (i + 4 <= len) & (ORD(t[i]) = 0FFH) DO
+    m := ORD(t[i + 1]);
+    IF (m = 0FFH) THEN INC(i)
+    ELSIF (m = 0D8H) OR (m >= 0D0H) & (m <= 0D7H) OR (m = 01H) THEN INC(i, 2)
+    ELSE
+      n := BigEndian(t^, i + 2, 2);
+      IF (n < 2) OR (i + 2 + n > len) THEN RETURN FALSE END;
+      IF (m = 0E0H) & (n >= 14) & (t[i + 4] = "J") & (t[i + 5] = "F") & (t[i + 6] = "I")
+          & (t[i + 7] = "F") & (t[i + 8] = 0X) & (BigEndian(t^, i + 12, 2) > 0)
+          & (BigEndian(t^, i + 14, 2) > 0) THEN
+        IF ORD(t[i + 11]) = 1 THEN
+          xd := BigEndian(t^, i + 12, 2); yd := BigEndian(t^, i + 14, 2)
+        ELSIF ORD(t[i + 11]) = 2 THEN (* dots per centimetre *)
+          xd := BigEndian(t^, i + 12, 2) * 2.54D0; yd := BigEndian(t^, i + 14, 2) * 2.54D0
+        END
+      ELSIF (m >= 0C0H) & (m <= 0CFH) & (m # 0C4H) & (m # 0C8H) & (m # 0CCH) & (n >= 7) THEN
+        h := BigEndian(t^, i + 5, 2); w := BigEndian(t^, i + 7, 2);
+        found := (w > 0) & (h > 0)
+      END;
+      INC(i, 2 + n)
+    END
+  END;
+  IF ~found THEN RETURN FALSE END;
+  w := w * 72 / xd; h := h * 72 / yd;
+  RETURN TRUE
+END JpegSize;
+
+(* Sets w and h to the size in points of the SVG file at path, as
+   rsvg-convert draws it at 96 dots per inch: the svg element's width
+   and height, in px if they have no unit, or else its viewBox's in px,
+   scaled to the one of width and height given; FALSE if it has
+   neither *)
+PROCEDURE SvgSize(VAR path: ARRAY OF CHAR; VAR w, h: LONGREAL): BOOLEAN;
+  VAR t: PdIO.Text; len, s, e: LONGINT; vb: ARRAY 4 OF LONGREAL; hasW, hasH, hasVb: BOOLEAN;
+
+  (* The number at t[i], skipping blanks and commas before it, in x; i
+     is moved past it *)
+  PROCEDURE Number(VAR i: LONGINT; VAR x: LONGREAL): BOOLEAN;
+    VAR s: ARRAY 32 OF CHAR; k: LONGINT;
+  BEGIN
+    WHILE (i < e) & ((t[i] = " ") OR (t[i] = ",") OR (t[i] < " ")) DO INC(i) END;
+    k := 0;
+    IF (i < e) & ((t[i] = "-") OR (t[i] = "+")) THEN s[0] := t[i]; k := 1; INC(i) END;
+    WHILE (i < e) & (k < LEN(s) - 1) & ((t[i] >= "0") & (t[i] <= "9") OR (t[i] = ".")) DO
+      s[k] := t[i]; INC(k); INC(i)
+    END;
+    s[k] := 0X;
+    IF (k = 0) OR (k = 1) & ((s[0] = "-") OR (s[0] = "+")) THEN RETURN FALSE END;
+    Strings.StrToLongReal(s, x);
+    RETURN TRUE
+  END Number;
+
+  (* The index of the value of the attribute name of the element in
+     t[s .. e), after its quote, or -1 *)
+  PROCEDURE Attr(name: ARRAY OF CHAR): LONGINT;
+    VAR i, k: LONGINT;
+  BEGIN
+    i := s;
+    WHILE i < e DO
+      IF t[i - 1] <= " " THEN
+        k := 0;
+        WHILE (name[k] # 0X) & (i + k < e) & (t[i + k] = name[k]) DO INC(k) END;
+        IF (name[k] = 0X) & (i + k + 1 < e) & (t[i + k] = "=")
+            & ((t[i + k + 1] = 22X) OR (t[i + k + 1] = "'")) THEN
+          RETURN i + k + 2
+        END
+      END;
+      INC(i)
+    END;
+    RETURN -1
+  END Attr;
+
+  (* The length of the attribute name in points, in x *)
+  PROCEDURE Length(name: ARRAY OF CHAR; VAR x: LONGREAL): BOOLEAN;
+    VAR i: LONGINT; u: ARRAY 3 OF CHAR;
+  BEGIN
+    i := Attr(name);
+    IF (i < 0) OR ~Number(i, x) OR (x <= 0) THEN RETURN FALSE END;
+    u[0] := 0X; u[1] := 0X; u[2] := 0X;
+    IF (i < e) & (t[i] # 22X) & (t[i] # "'") THEN u[0] := t[i] END;
+    IF (i + 1 < e) & (u[0] # 0X) & (t[i + 1] # 22X) & (t[i + 1] # "'") THEN u[1] := t[i + 1] END;
+    IF (u = "") OR (u = "px") THEN x := x * 0.75D0
+    ELSIF u = "pt" THEN
+    ELSIF u = "pc" THEN x := x * 12
+    ELSIF u = "in" THEN x := x * 72
+    ELSIF u = "cm" THEN x := x * 72 / 2.54D0
+    ELSIF u = "mm" THEN x := x * 72 / 25.4D0
+    ELSE RETURN FALSE
+    END;
+    RETURN TRUE
+  END Length;
+
+  PROCEDURE ViewBox(): BOOLEAN;
+    VAR i, k: LONGINT;
+  BEGIN
+    i := Attr("viewBox");
+    IF i < 0 THEN RETURN FALSE END;
+    k := 0;
+    WHILE (k < 4) & Number(i, vb[k]) DO INC(k) END;
+    RETURN (k = 4) & (vb[2] > 0) & (vb[3] > 0)
+  END ViewBox;
+
+BEGIN
+  PdIO.ReadFile(path, t, len);
+  s := 0;
+  WHILE (s + 4 < len) & ~((t[s] = "<") & (t[s + 1] = "s") & (t[s + 2] = "v")
+      & (t[s + 3] = "g") & (t[s + 4] <= " ")) DO
+    INC(s)
+  END;
+  IF s + 4 >= len THEN RETURN FALSE END;
+  INC(s, 4);
+  e := s; WHILE (e < len) & (t[e] # ">") DO INC(e) END;
+  hasW := Length("width", w); hasH := Length("height", h); hasVb := ViewBox();
+  IF hasW & hasH THEN RETURN TRUE
+  ELSIF ~hasVb THEN RETURN FALSE
+  ELSIF hasW THEN h := w * vb[3] / vb[2]
+  ELSIF hasH THEN w := h * vb[2] / vb[3]
+  ELSE w := vb[2] * 0.75D0; h := vb[3] * 0.75D0
+  END;
+  RETURN TRUE
+END SvgSize;
+
+(* Sets w and h to the size in points of the picture at path, for
+   poroff's .BP (decisions 127 and 133): an EPS's or PostScript's
+   bounding box, a PDF's first page, a PNG's or JPEG's pixels at its
+   resolution (96 dots per inch if it gives none), an SVG's size at 96
+   dots per inch; FALSE if it has none or cannot be read *)
+PROCEDURE PictureSize*(VAR path: ARRAY OF CHAR; VAR w, h: LONGREAL): BOOLEAN;
+  VAR ext: Path;
+BEGIN
+  IF ~PdIO.Exists(path) THEN RETURN FALSE END;
+  Extension(path, ext);
+  IF PostScript(path) THEN RETURN EpsSize(path, w, h)
+  ELSIF IsExt(ext, ".pdf") THEN RETURN PageSize(path, w, h)
+  ELSIF IsExt(ext, ".png") THEN RETURN PngSize(path, w, h)
+  ELSIF IsExt(ext, ".jpg") OR IsExt(ext, ".jpeg") THEN RETURN JpegSize(path, w, h)
+  ELSIF IsExt(ext, ".svg") THEN RETURN SvgSize(path, w, h)
+  ELSE RETURN EpsSize(path, w, h)
+  END
+END PictureSize;
+
+(* Makes the next ForMs and Extract, and poroff's own images (PdPdf),
+   take poroff's PDF to be made by dpdf (on TRUE) or by dpost and
+   ps2pdf (decisions 132 and 133) *)
+PROCEDURE SetDpdf*(on: BOOLEAN);
+BEGIN
+  dpdf := on
+END SetDpdf;
+
+(* Whether poroff's PDF is made by dpdf (SetDpdf) *)
+PROCEDURE Dpdf*(): BOOLEAN;
+BEGIN
+  RETURN dpdf
+END Dpdf;
+
 (* Makes the next ForMs and Extract convert PostScript (.eps and .ps)
    to PDF too, as mom's .PDF_IMAGE shows only PDF (on TRUE) *)
 PROCEDURE ConvertPostScript*(on: BOOLEAN);
@@ -544,8 +768,9 @@ BEGIN
   convertPs := on
 END ConvertPostScript;
 
-(* Makes the next ForMs and Extract convert to EPS, for poroff, every
-   image but EPS and PostScript (on TRUE) *)
+(* Makes the next ForMs and Extract convert for poroff (on TRUE): to
+   EPS every image but EPS and PostScript, or through dpdf to PDF every
+   image but those it shows (ForDpdf) *)
 PROCEDURE ConvertToEps*(on: BOOLEAN);
 BEGIN
   convertEps := on
@@ -605,6 +830,7 @@ BEGIN
     NEW(it); it.key := key; it.src := url; it.shown := url; it.url := NIL; it.next := NIL;
     IF PdIO.Exists(s) THEN it.state := Local ELSE it.state := Missing END;
     IF convertPng THEN it.convert := convertMs & (it.state = Local) & ForPng(n)
+    ELSIF convertEps & dpdf THEN it.convert := convertMs & (it.state = Local) & ~ForDpdf(n)
     ELSIF convertEps THEN it.convert := convertMs & (it.state = Local) & ~PostScript(n)
     ELSE it.convert := convertMs & (it.state = Local) & (Convertible(n) OR convertPs & PostScript(n))
     END;
@@ -674,13 +900,13 @@ BEGIN
 END Use;
 
 (* Sets pdf to the name, unused, of the PDF (for Lout the PNG, for
-   poroff the EPS) made
+   poroff through dpost the EPS) made
    from the image named name: name with ".pdf" (".png") for its
    extension, and "-2", "-3" and so on added before it if that is used *)
 PROCEDURE PdfName(VAR name, pdf: ARRAY OF CHAR);
   VAR base: Path; ext, to: Path; i, k, n: LONGINT;
 BEGIN
-  IF convertPng THEN to := ".png" ELSIF convertEps THEN to := ".eps" ELSE to := ".pdf" END;
+  IF convertPng THEN to := ".png" ELSIF convertEps & ~dpdf THEN to := ".eps" ELSE to := ".pdf" END;
   COPY(name, base); Extension(base, ext);
   i := 0; WHILE base[i] # 0X DO INC(i) END;
   k := 0; WHILE ext[k] # 0X DO INC(k) END;
@@ -694,7 +920,8 @@ BEGIN
   Use(pdf)
 END PdfName;
 
-(* Converts the image file to a PDF (for Lout a PNG, for poroff an EPS)
+(* Converts the image file to a PDF (for Lout a PNG, for poroff through
+   dpost an EPS)
    in dir, named
    from name; sets the item's url to its path, joined to urlDir, if it
    could *)
@@ -705,7 +932,7 @@ BEGIN
   PdfName(name, pdf);
   Join(dir, pdf, out);
   IF convertPng THEN ok := ConvertPng(file, out, shown)
-  ELSIF convertEps THEN ok := ConvertEps(file, out, shown)
+  ELSIF convertEps & ~dpdf THEN ok := ConvertEps(file, out, shown)
   ELSE ok := Convert(file, out, shown, TRUE)
   END;
   IF ok THEN
@@ -795,6 +1022,8 @@ BEGIN
   IF (output = "") OR (output = "-") THEN
     IF convertPng THEN
       PdIO.Warn("Images not converted to PNG for lout written to standard output: use -o FILE or --extract-media=DIR")
+    ELSIF convertEps & dpdf THEN
+      PdIO.Warn("Images not converted to PDF for ms for poroff written to standard output: use -o FILE or --extract-media=DIR")
     ELSIF convertEps THEN
       PdIO.Warn("Images not converted to EPS for ms for poroff written to standard output: use -o FILE or --extract-media=DIR")
     ELSIF convertPs THEN
@@ -836,5 +1065,5 @@ END ForMs;
 
 BEGIN
   items := NIL; last := NIL; names := NIL; convertMs := FALSE; convertPs := FALSE;
-  convertPng := FALSE; convertEps := FALSE
+  convertPng := FALSE; convertEps := FALSE; dpdf := TRUE
 END PdImages.

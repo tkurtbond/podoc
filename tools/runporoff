@@ -1,9 +1,9 @@
 #!/bin/sh
 # runporoff PODOC OUTDIR [POROFF]
 #
-# Tests PDF output through poroff (Phase 33, decisions 125 to 128).
-# Stand-ins for poroff's commands in test/poroff/bin (tbl, pic, eqn,
-# troff, dpost, ps2pdf) take the real ones' places, so the results do
+# Tests PDF output through poroff (Phase 33, decisions 125 to 128, and
+# 132 and 133 for dpdf). Stand-ins for poroff's commands in
+# test/poroff/bin (tbl, pic, eqn, troff, dpdf, dpost, ps2pdf) take the real ones' places, so the results do
 # not depend on what is installed: each names itself and its arguments
 # and copies its input, so the stand-in PDF shows every run and the ms
 # they were given. Copies test/poroff to OUTDIR/<test>, runs PODOC
@@ -14,7 +14,7 @@
 # 1 if any failed.
 #
 # Then, given POROFF, the directory of poroff's commands, and where
-# ps2pdf and pdftotext are in the PATH, it makes a PDF through poroff
+# pdftotext is in the PATH, it makes a PDF through poroff and dpdf
 # from each case with ms output (test/cases/*.ms), and compares with
 # test/poroff-expected/real.out the messages poroff's commands gave
 # and the words of the case's plain text that are not in the PDF's
@@ -64,10 +64,10 @@ run() {
     echo "== warnings"; cat "$w/stderr"
     cat "$w/status"
     echo "== files"
-    (cd "$w" && find . -type f ! -name '*.md' ! -name '*.png' ! -name '*.eps' \
+    (cd "$w" && find . -type f ! -name '*.md' ! -name '*.png' ! -name '*.eps' ! -name '*.svg' \
        ! -name stdout ! -name stderr ! -name status \
        ! -name result ! -name diff | sort)
-    for f in "$w"/*.pdf; do
+    for f in "$w"/*.pdf "$w"/*.ms; do
       [ -f "$f" ] || continue
       echo "== ${f#$w/}"; cat "$f"
     done
@@ -82,26 +82,41 @@ run() {
   fi
 }
 
-# the template default.poroff.ms; tbl, eqn, troff with -mg -ms, dpost
-# and ps2pdf, and pic only for a picture
+# the template default.poroff.ms; tbl, eqn, troff with -mg -ms and
+# dpdf, and pic only for a picture
 run doc "$stub:$bin" doc.md --pdf-engine=poroff -o doc.pdf
 run pic "$stub:$bin" pic.md --pdf-engine=poroff -o pic.pdf
+# dpost and ps2pdf in place of dpdf, from a variable or the metadata;
+# another value warned of
+run doc-ps2pdf "$stub:$bin" doc.md --pdf-engine=poroff -V poroff-pdf=ps2pdf -o doc.pdf
+run pic-ps2pdf "$stub:$bin" pic.md --pdf-engine=poroff -M poroff-pdf=ps2pdf -o pic.pdf
+run bad-setting "$stub:$bin" doc.md --pdf-engine=poroff -V poroff-pdf=dpost -o doc.pdf
 # the paper size and troff's options
 run options "$stub:$bin" doc.md --pdf-engine=poroff -V papersize=a4 \
   --pdf-engine-opt=-rX1 --pdf-engine-opt=-dY=y -o doc.pdf
-# EPS pictures through -mpictures' .BP; a PNG, with no converter, kept
-# with a warning
+# EPS, PNG and SVG pictures through -mpictures' .BP for dpdf; for
+# dpost, EPS, and a PNG and SVG, with no converter, kept with a warning
 run images "$stub:$bin" images.md --pdf-engine=poroff -o images.pdf
+run images-ps2pdf "$stub:$bin" images.md --pdf-engine=poroff \
+  -V poroff-pdf=ps2pdf -o images.pdf
+# ms written for poroff, its images as they are for dpdf
+run images-ms "$stub:$bin" images.md -t ms --pdf-engine=poroff -o images.ms
 # the commands from the environment
-envs="TROFF=troff%-rZ1 PS2PDF=ps2pdf%-dSAFER"
+envs="TROFF=troff%-rZ1 DPDF=dpdf%-d"
 run environment "$stub:$bin" pic.md --pdf-engine=poroff -o pic.pdf
+envs="PS2PDF=ps2pdf%-dSAFER"
+run environment-ps2pdf "$stub:$bin" pic.md --pdf-engine=poroff \
+  -V poroff-pdf=ps2pdf -o pic.pdf
 envs=
 # a command's messages passed on; a command that fails, or is missing
 run warn "$stub:$bin" warn.md --pdf-engine=poroff -o warn.pdf
 run fail "$stub:$bin" fail.md --pdf-engine=poroff -o fail.pdf
 run missing "$bin" doc.md --pdf-engine=poroff -o doc.pdf
-envs="DPOST=/no/such/dpost"
+envs="DPDF=/no/such/dpdf"
 run missing-env "$stub:$bin" doc.md --pdf-engine=poroff -o doc.pdf
+envs="DPOST=/no/such/dpost"
+run missing-env-ps2pdf "$stub:$bin" doc.md --pdf-engine=poroff \
+  -V poroff-pdf=ps2pdf -o doc.pdf
 envs=
 # the template alone
 run template "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s
@@ -111,14 +126,14 @@ run legal "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=legal
 
 # Each case's ms through poroff
 have() { command -v "$1" > /dev/null 2>&1; }
-if [ -n "$poroff" ] && [ -x "$poroff/troff" ] && have ps2pdf && have pdftotext
+if [ -n "$poroff" ] && [ -x "$poroff/troff" ] && [ -x "$poroff/dpdf" ] && have pdftotext
 then
   total=$((total + 1))
   w=$outdir/real
   mkdir -p "$w/tmp" || exit 2
   podoc_real() {
     (cd test/cases && TMPDIR=$w/tmp TBL=$poroff/tbl PIC=$poroff/pic \
-     EQN=$poroff/eqn TROFF=$poroff/troff DPOST=$poroff/dpost "$podoc" "$@")
+     EQN=$poroff/eqn TROFF=$poroff/troff DPDF=$poroff/dpdf "$podoc" "$@")
   }
   for f in test/cases/*.ms; do
     n=${f#test/cases/}; n=${n%.ms}
@@ -159,7 +174,7 @@ then
     failed=$((failed + 1))
   fi
 else
-  echo "skip - poroff real: no POROFF, ps2pdf or pdftotext"
+  echo "skip - poroff real: no POROFF, its dpdf, or pdftotext"
 fi
 
 echo "$((total - failed)) of $total poroff tests passed"
