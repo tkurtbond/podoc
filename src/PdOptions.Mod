@@ -713,7 +713,7 @@ BEGIN
   parser.AddOption(ArgParser.MakeStringOption(0X, "wrap",
     "How to wrap lines: auto, none or preserve.", SetWrap));
   parser.AddOption(ArgParser.MakeStringOption(0X, "top-level-division",
-    "What a level-1 heading is (lout): default, section, chapter or part.",
+    "What a level-1 heading is (context, lout): default, section, chapter or part.",
     SetTopLevelDivision));
   parser.AddOption(ArgParser.MakeStringOption(0X, "code-style",
     "Highlight code: none, mono or proportional.", SetCodeStyle));

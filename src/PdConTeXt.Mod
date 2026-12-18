@@ -10,7 +10,11 @@ MODULE PdConTeXt;
    metadata first, then the body. *)
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdTemplateContext, Sh := PdShared, PdWords, PdIO, PdCode, PdCodeAlign;
+  C := PdTemplateContext, Sh := PdShared, PdWords, PdIO, PdCode, PdCodeAlign,
+  PdDiagram, PdRun;
+
+CONST
+  NoShift = -1; (* levelShift for --top-level-division=default *)
 
 TYPE
   Rope = Ropes.Rope;
@@ -23,6 +27,8 @@ VAR
   numberSections, preserve, wantToc: BOOLEAN;
   ligatures: BOOLEAN; (* whether dashes and apostrophes become ligatures *)
   tocDepth: INTEGER;
+  levelShift: INTEGER; (* --top-level-division: how far a level-1 heading
+                          is above \section, or NoShift for default *)
   width: LONGINT; (* the width lines are wrapped at, 0 for none *)
 
   (* the writer's state *)
@@ -30,6 +36,8 @@ VAR
   listLevel: INTEGER; (* the depth of ordered lists *)
   cslRefs, cslHanging: BOOLEAN;
   codeMacros: BOOLEAN; (* whether CodeMacros has been written *)
+  figLoc: ARRAY 64 OF CHAR; (* context-figure-location, or "" *)
+  inFigure: BOOLEAN; (* whether a figure is being written *)
 
 (* Ropes *)
 
@@ -753,18 +761,30 @@ END Inlines;
 
 PROCEDURE^ Block(b: A.Block): L.Doc;
 
-(* sectionLevelToText; NIL for "" *)
+(* sectionLevelToText; NIL for "". With --top-level-division other than
+   default, the division's own name, level 1 being that division *)
 PROCEDURE LevelText(attr: A.Attr; level: INTEGER; section: BOOLEAN): L.Doc;
-  VAR r: Rope; k: INTEGER;
+  VAR r: Rope; n, k: INTEGER; unlisted: BOOLEAN;
 BEGIN
-  IF A.HasClass(attr, "unlisted") THEN
-    IF level = 0 THEN RETURN Lit("title") END;
-    r := NIL;
-    FOR k := 2 TO level DO r := Ropes.AppendString(r, "sub") END;
-    RETURN L.Literal(Ropes.AppendString(r, "subject"))
-  ELSIF section THEN RETURN Lit("sectionlevel")
+  unlisted := A.HasClass(attr, "unlisted");
+  IF (levelShift = NoShift) & ~unlisted THEN
+    IF section THEN RETURN Lit("sectionlevel") END;
+    RETURN NIL
   END;
-  RETURN NIL
+  n := level;
+  IF levelShift # NoShift THEN n := level - levelShift END;
+  IF n < -1 THEN RETURN NIL
+  ELSIF n = -1 THEN RETURN Lit("part")
+  ELSIF n = 0 THEN
+    IF unlisted THEN RETURN Lit("title") END;
+    RETURN Lit("chapter")
+  END;
+  r := NIL;
+  FOR k := 2 TO n DO r := Ropes.AppendString(r, "sub") END;
+  IF unlisted THEN r := Ropes.AppendString(r, "subject")
+  ELSE r := Ropes.AppendString(r, "section")
+  END;
+  RETURN L.Literal(r)
 END LevelText;
 
 PROCEDURE SectionHeader(attr: A.Attr; level: INTEGER; title: A.Inline; section: BOOLEAN): L.Doc;
@@ -898,20 +918,47 @@ BEGIN
   RETURN d
 END DefList;
 
-PROCEDURE Figure(f: A.FigureBlk): L.Doc;
-  VAR il: A.Inlines; title, list, content, opts, d: L.Doc; sub: BOOLEAN;
+(* Sets figLoc from the setting context-figure-location of the document
+   doc, the variable or the metadata field: one of ConTeXt's places for
+   a float, or "" for the template's; another value is warned about
+   (decision 130) *)
+PROCEDURE FigureLocation(doc: A.Doc);
+  VAR s: ARRAY 64 OF CHAR; m: ARRAY 160 OF CHAR;
 BEGIN
+  PdDiagram.Setting(doc, "context-figure-location", s);
+  IF (s = "top") OR (s = "bottom") OR (s = "page") OR (s = "here") OR (s = "force") THEN
+    COPY(s, figLoc)
+  ELSE
+    figLoc := "";
+    IF s # "" THEN
+      m := "context-figure-location: "; PdRun.Append(m, s);
+      PdRun.Append(m, " is not top, bottom, page, here or force; figures go where the template puts them");
+      PdIO.Warn(m)
+    END
+  END
+END FigureLocation;
+
+(* A figure; with context-figure-location, at that place and without a
+   number. A figure within another has no place of its own. *)
+PROCEDURE Figure(f: A.FigureBlk): L.Doc;
+  VAR il: A.Inlines; title, list, content, opts, d: L.Doc; sub, inner: BOOLEAN;
+BEGIN
+  inner := inFigure; inFigure := TRUE;
   A.InitInlines(il);
   Sh.BlocksToInlines(il, f.caption.blocks);
   title := Inlines(il.first);
   IF f.caption.hasShort THEN list := Inlines(f.caption.short) ELSE list := NIL END;
   content := Blocks(f.blocks);
+  inFigure := inner;
   opts := NIL;
   IF (f.attr # NIL) & (Len(f.attr.id) > 0) THEN
     opts := L.Literal(Cat(R("reference="), ToLabel(f.attr.id)))
   END;
   IF ~L.IsEmpty(title) THEN opts := Comma(opts, L.Cat(Lit("title="), Braces(title))) END;
   IF ~L.IsEmpty(list) THEN opts := Comma(opts, L.Cat(Lit("list="), Braces(list))) END;
+  IF (figLoc # "") & ~inner THEN
+    opts := Comma(opts, L.Cat3(Lit("location={"), Lit(figLoc), Lit(",nonumber}")))
+  END;
   sub := HasBlock(f.blocks, A.Figure);
   d := L.Cat(Lit("\startplacefigure"), Brackets(opts));
   IF sub THEN d := Above(d, Lit("\startfloatcombination")) END;
@@ -1092,6 +1139,18 @@ BEGIN
   numberSections := number; preserve := preserveBreaks; wantToc := toc; tocDepth := depth
 END SetOptions;
 
+(* Sets what a level-1 heading is (--top-level-division): "section",
+   "chapter" or "part"; any other name is pandoc's default, ConTeXt's
+   \startsectionlevel, whose meaning the document's setup gives *)
+PROCEDURE SetTopLevel*(division: ARRAY OF CHAR);
+BEGIN
+  IF division = "section" THEN levelShift := 0
+  ELSIF division = "chapter" THEN levelShift := 1
+  ELSIF division = "part" THEN levelShift := 2
+  ELSE levelShift := NoShift
+  END
+END SetTopLevel;
+
 (* Sets whether em and en dashes and right single quotes are written as
    the ligatures ---, -- and ', as they are unless the smart extension
    is off, as it is when pandoc makes PDF with context *)
@@ -1200,12 +1259,13 @@ END Highlighted;
 
 PROCEDURE Write(doc: A.Doc; blocks: A.Block; tmpl: T.Template; stream: BOOLEAN): BOOLEAN;
   VAR ctx: T.Value; main, placelist: L.Doc; meta: A.MetaMapV; s, lang: Rope; found: BOOLEAN;
-    k: INTEGER; b: Buf; n, i: LONGINT;
+    k, depth: INTEGER; b: Buf; n, i: LONGINT;
     levels: ARRAY 6, 20 OF CHAR;
     slot: T.Template; w: RefsFinder; ours, refs0, hanging0, refs1, hanging1: BOOLEAN;
     bl: A.Block;
 BEGIN
   nextRef := 1; listLevel := 0; cslRefs := FALSE; cslHanging := FALSE; codeMacros := FALSE;
+  inFigure := FALSE; FigureLocation(doc);
   meta := doc.meta; Sh.SetCodeStyle(meta);
   ctx := C.Build(meta, BlockDoc, InlineDoc);
   IF tmpl = NIL THEN
@@ -1237,7 +1297,9 @@ BEGIN
   levels[0] := "chapter"; levels[1] := "section"; levels[2] := "subsection";
   levels[3] := "subsubsection"; levels[4] := "subsubsubsection"; levels[5] := "subsubsubsubsection";
   placelist := NIL;
-  FOR k := 0 TO tocDepth DO
+  depth := tocDepth;
+  IF levelShift > 0 THEN DEC(depth) END; (* chapters take a level *)
+  FOR k := 0 TO depth DO
     IF k < 6 THEN
       IF k > 0 THEN placelist := L.Cat(placelist, L.Char(",")) END;
       placelist := L.Cat(placelist, Lit(levels[k]))
@@ -1303,7 +1365,7 @@ BEGIN
 END WriteDoc;
 
 BEGIN
-  numberSections := FALSE; preserve := FALSE; wantToc := FALSE; tocDepth := 3;
+  numberSections := FALSE; preserve := FALSE; wantToc := FALSE; tocDepth := 3; levelShift := NoShift;
   nextRef := 1; listLevel := 0; cslRefs := FALSE; cslHanging := FALSE;
   ligatures := TRUE; width := 0
 END PdConTeXt.

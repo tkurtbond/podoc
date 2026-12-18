@@ -94,7 +94,7 @@ when no files are named. `podoc --help` lists the options:
 | `-M KEY[=VALUE]`, `--metadata-file FILE` | metadata |
 | `-H`, `-B`, `-A FILE` | text for the header, before the body, after the body |
 | `--toc`, `--toc-depth N`, `-N` | a table of contents; numbered sections |
-| `--top-level-division default\|section\|chapter\|part` | what a level-1 heading is, for `lout` (see "Lout") |
+| `--top-level-division default\|section\|chapter\|part` | what a level-1 heading is, for `context` (see "ConTeXt") and `lout` (see "Lout") |
 | `-c URL`, `--id-prefix STRING` | a style sheet and an identifier prefix, for HTML |
 | `--pdf-engine PROGRAM`, `--pdf-engine-opt STRING` | how PDF is made |
 | `--extract-media DIR` | copy the local images into `DIR` and refer to the copies |
@@ -714,6 +714,28 @@ lack; tell groff where Symbola is with `--pdf-engine-opt`:
 
     podoc -t mom --template=statement.mom --toc \
       --pdf-engine-opt=-F/usr/local/share/groff/site-font -o book.pdf book.rst
+
+## ConTeXt
+
+- With `--top-level-division=section`, `chapter` or `part`, a level-1
+  heading is that division (`\startchapter`, ...) and the levels below
+  follow it, as in pandoc. By default each heading is a
+  `\startsectionlevel`, numbered by its depth alone.
+- A figure is a float (`\startplacefigure`), which the default
+  template puts `here`: where it is written, or if it does not fit, at
+  the next place it does, the text after it filling the page. The
+  setting `context-figure-location`, a variable or metadata (a
+  variable first), puts every figure elsewhere:
+
+  | Value | A figure goes |
+  |---|---|
+  | `top`, `bottom` | at the top or the bottom of a page |
+  | `page` | on a page of its own |
+  | `here` | as by default |
+  | `force` | exactly where it is written |
+
+  Figures stay unnumbered, whatever the template says. Another value
+  is warned about, and leaves the places to the template.
 
 ## Lout
 

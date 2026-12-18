@@ -552,6 +552,10 @@ template, `data/templates/default.lout`, podoc's own, includes.
   `\startlines` keeps line breaks, they break in the PDF.
 - Raw blocks and inlines are passed through for the formats `context`
   and `tex` only.
+- `context-figure-location` (a variable or metadata), podoc's own, set
+  to `top`, `bottom`, `page`, `here` or `force`, gives each figure
+  `location={top,nonumber}`, and so on (decision 130). Without it
+  figures are written as pandoc writes them.
 
 ## PDF output
 

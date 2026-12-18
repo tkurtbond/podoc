@@ -936,6 +936,21 @@ Made by the user on 2026-11-20, on the questions of §15.
      `context` and HTML text podoc says nothing, as pandoc 3.14 says
      nothing: it warns only where it reads the image (PDF, docx,
      `--extract-media`).
+130. **ConTeXt: divisions and figures' places** (2026-12-17, the
+     user's #2a and #3b). `--top-level-division` works for ConTeXt as
+     in pandoc 3.14: `section`, `chapter` and `part` shift the levels
+     to `\startsection`, `\startchapter` and `\startpart` (`title` and
+     `subject` for unlisted headings), and the placelist of `--toc`
+     loses a level for `chapter` and `part`; by default each heading is
+     a `\startsectionlevel`. The setting `context-figure-location`, a
+     variable or metadata (a variable first, decision 52), podoc's own,
+     takes ConTeXt's names, `top`, `bottom`, `page`, `here` or `force`,
+     and writes it on each figure as `location={top,nonumber}`: on the
+     figure, so that it reaches the user's own templates, each with its
+     own `\setupfloat`. Figures stay unnumbered, as the default
+     template has them; numbering would be a setting of its own
+     ("Later"). Another value is warned about and ignored. Without the
+     setting the output is pandoc's.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3154,6 +3169,21 @@ PDF by `ps2pdf`.
   PDF.
 - **Documentation**: docs/user/podoc.md, "PDF through poroff".
 
+## Phase 34: ConTeXt divisions and figures' places [done]
+
+Scheduled 2026-12-17 from "Later" (decision 130).
+
+- **`PdConTeXt`**: `SetTopLevel`, pandoc's semantic sections in
+  `LevelText`, the placelist's depth; `FigureLocation`, read from
+  `context-figure-location` through `PdDiagram.Setting`, and
+  `location={...,nonumber}` on the outermost figure.
+- **`podoc`**: `SetTopLevel(O.topLevelDivision)` for `-t context`.
+- **Tests**: the cases `context-division-{section,chapter,part}`
+  (`-s --toc --toc-depth=2`, pandoc 3.14's output),
+  `context-figures-top` and `context-figures-bad` (its warning).
+- **Documentation**: docs/user/podoc.md, "ConTeXt";
+  docs/user/differences.md.
+
 ## Later, not scheduled
 
 - The Lout writer: TeX math translated to `@Eq` (decision 94); a
@@ -3161,10 +3191,8 @@ PDF by `ps2pdf`.
   (decision 84).
 - Inline `@Eq`, inline code with `{.eq}`: `@Eq { ... }` in Lout, and
   an image set on the baseline elsewhere (decision 97).
-- ConTeXt: `--top-level-division`, as pandoc's ConTeXt writer takes
-  it (Phase 31 adds the option for Lout only, decision 90), and
-  figures that float, as decision 84 offers for Lout (the user,
-  2026-12-05).
+- ConTeXt: numbered figures, a setting beside
+  `context-figure-location` (decision 130).
 - pic diagrams drawn through `mppic --mpost` and MetaPost's own SVG
   output (decision 72), instead of groff.
 - An rST writer, `-t rst` (decision 19).
@@ -5935,3 +5963,14 @@ PDF by `ps2pdf`.
   rebuilding polibz (built by poc 0.19.0) there, and `make test`
   passed again under both models with the same counts as alerik's,
   18 eq and 17 Lout tests: 41 minutes for `-O2` and 103 for `-OC`.
+- 2026-12-17: Phase 34 done (decision 130): ConTeXt's
+  `--top-level-division` and `context-figure-location`. The output
+  for `default`, `section`, `chapter` and `part`, each with no
+  options, `-s --toc`, `--toc-depth=1 -N` and `--toc-depth=6`, is
+  byte for byte pandoc 3.14's under both models. PDFs made through
+  `--pdf-engine=context` put figures at the top, at the bottom, on a
+  page of their own, here and forced, all unnumbered, and `-N --toc`
+  works with each division. `make test` passed on atla under both
+  models: 503 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
+  eq, 6 font, 17 Lout and 13 poroff tests, and the unit tests. Not yet
+  run on the BSDs.

@@ -1,0 +1,11 @@
+Some text.
+
+\startplacefigure[reference=fig:one,title={A {\em figure}, sized}]
+{\externalfigure[fig.png][width=2in]}
+\stopplacefigure
+
+\startplacefigure[title={No identifier}]
+{\externalfigure[other.png]}
+\stopplacefigure
+
+More text.
