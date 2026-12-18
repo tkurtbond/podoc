@@ -19,7 +19,7 @@ status 0
 ./pic-images/d1bcc80fdc1c750ac1eae43203d93459040624b8.svg
 ./pic-images/e6a707e4104a87932c222436a7e2a74ebdd12268.svg
 == pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -27,7 +27,7 @@ status 0
 .PS <fig.pic
 --></svg>
 == pic-images/6fe1cd676505da11ba0a933535df8fea0602e230.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -37,7 +37,7 @@ box "a copy"
 .PE
 --></svg>
 == pic-images/a57d8e10083b38a1888c915ace9b89858de7e2cc.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -47,7 +47,7 @@ box "reused"
 .PE
 --></svg>
 == pic-images/d1bcc80fdc1c750ac1eae43203d93459040624b8.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -58,7 +58,7 @@ box "so"
 .PE
 --></svg>
 == pic-images/e6a707e4104a87932c222436a7e2a74ebdd12268.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i

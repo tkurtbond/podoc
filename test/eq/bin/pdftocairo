@@ -1,6 +1,7 @@
 #!/bin/sh
 # A stand-in for pdftocairo in tools/runeq's tests: with -svg IN OUT,
-# it writes to OUT an SVG holding IN in a comment; with -png ... IN
+# it writes to OUT an SVG holding IN in a comment, its width in pt and
+# its height with no unit; with -png ... IN
 # BASE, it writes to BASE.png the start of a PNG, 410 by 200 pixels
 # whatever the resolution, a line naming its options, and IN. An
 # equation with NOCAIRO in it gets an error and status 1.
@@ -18,7 +19,7 @@ if grep -q NOCAIRO "$in"; then
 fi
 case $1 in
   -svg)
-    { echo '<svg xmlns="http://www.w3.org/2000/svg"><!--'; cat "$2"
+    { echo '<svg xmlns="http://www.w3.org/2000/svg" width="56.5pt" height="12" stroke-width="3"><!--'; cat "$2"
       echo '--></svg>'; } > "$3" ;;
   *)
     { printf '\211PNG\015\012\032\012\000\000\000\015IHDR'

@@ -194,6 +194,60 @@ END WriteFile;
 
 (* Image files *)
 
+(* The index just past the value of the attribute name in t[i .. e), if
+   it starts at i, after a blank, and its value is a number with no
+   unit; else -1 *)
+PROCEDURE BareNumber(VAR t: ARRAY OF CHAR; i, e: LONGINT; name: ARRAY OF CHAR): LONGINT;
+  VAR k, v: LONGINT;
+BEGIN
+  IF (t[i - 1] # " ") & (t[i - 1] # 0AX) & (t[i - 1] # 09X) & (t[i - 1] # 0DX) THEN
+    RETURN -1
+  END;
+  k := 0;
+  WHILE (name[k] # 0X) & (i + k < e) & (t[i + k] = name[k]) DO INC(k) END;
+  IF (name[k] # 0X) OR (i + k + 1 >= e) OR (t[i + k] # "=") OR (t[i + k + 1] # 22X) THEN
+    RETURN -1
+  END;
+  v := i + k + 2; k := v;
+  WHILE (k < e) & ((t[k] >= "0") & (t[k] <= "9") OR (t[k] = ".")) DO INC(k) END;
+  IF (k > v) & (k < e) & (t[k] = 22X) THEN RETURN k ELSE RETURN -1 END
+END BareNumber;
+
+(* Gives the width and height of the svg element of the SVG file path
+   the unit pt where they have none (decision 131): pdftocairo from
+   poppler 26 writes them in pt, poppler 25 with no unit, which browsers
+   take as px, showing the image smaller *)
+PROCEDURE SvgPoints*(VAR path: ARRAY OF CHAR);
+  VAR t, u: PdIO.Text; len, s, e, i, j, n, k: LONGINT; at: ARRAY 2 OF LONGINT;
+    h: Platform.FileHandle; e1, e2: Platform.ErrorCode;
+BEGIN
+  IF ~PdIO.Exists(path) THEN RETURN END;
+  PdIO.ReadFile(path, t, len);
+  s := 0;
+  WHILE (s + 4 < len) & ~((t[s] = "<") & (t[s + 1] = "s") & (t[s + 2] = "v")
+      & (t[s + 3] = "g") & (t[s + 4] <= " ")) DO
+    INC(s)
+  END;
+  IF s + 4 >= len THEN RETURN END;
+  e := s; WHILE (e < len) & (t[e] # ">") DO INC(e) END;
+  n := 0; i := s + 5;
+  WHILE (i < e) & (n < 2) DO
+    k := BareNumber(t^, i, e, "width");
+    IF k < 0 THEN k := BareNumber(t^, i, e, "height") END;
+    IF k >= 0 THEN at[n] := k; INC(n); i := k ELSE INC(i) END
+  END;
+  IF n = 0 THEN RETURN END;
+  NEW(u, len + 2 * n); i := 0; j := 0; k := 0;
+  WHILE i < len DO
+    IF (k < n) & (i = at[k]) THEN u[j] := "p"; u[j + 1] := "t"; INC(j, 2); INC(k) END;
+    u[j] := t[i]; INC(i); INC(j)
+  END;
+  IF Platform.New(path, h) = 0 THEN
+    e1 := Platform.Write(h, SYSTEM.ADR(u[0]), j);
+    e2 := Platform.Close(h)
+  END
+END SvgPoints;
+
 (* Sets path to DIR/SHA1.EXT, where SHA1 is the SHA-1 of r *)
 PROCEDURE ImageName*(r: Rope; dir, ext: ARRAY OF CHAR; VAR path: ARRAY OF CHAR);
   VAR t: PdIO.Text; len: LONGINT; hex: ARRAY 41 OF CHAR;

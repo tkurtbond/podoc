@@ -104,7 +104,7 @@ box "too many"
 box "width"
 .PE
 == pic-images/ccf6504e7b9811275383eef4a849bc605e824014.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i

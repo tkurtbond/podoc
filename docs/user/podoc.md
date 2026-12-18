@@ -368,9 +368,11 @@ For HTML, groff draws the picture, as for ms's PDF, so it looks the
 same and its troff text means the same: `groff -p -Tpdf` on the
 block's text, in the form given to ms, on a page large enough for
 any picture; Ghostscript (`gs`) finds the picture and crops the page
-to it, with 4 points around it; `pdftocairo` makes the image. groff,
-`gs` and `pdftocairo` must be in the PATH; for the other formats
-podoc needs none of them.
+to it, with 4 points around it; `pdftocairo` makes the image. An
+SVG's width and height are in points: where an older poppler writes
+them with no unit, which a browser takes as pixels, podoc adds `pt`.
+groff, `gs` and `pdftocairo` must be in the PATH; for the other
+formats podoc needs none of them.
 
 Two settings, given in the same places as `text` (the block's
 attribute, `pic.diagrams.<id>`, the variable or metadata field
@@ -458,11 +460,11 @@ the block's text
 ```
 
 which gives a page the equation's size. For HTML, `pdftocairo` makes
-the SVG or PNG from it. The settings `format` and `dpi` choose the
-image, as for pic diagrams (see "Images for HTML"), and are looked
-for in the same places, with `eq` for `pic`: the block's attribute,
-`eq.diagrams.<id>`, the variable or metadata field `eq-format` or
-`eq-dpi`, and the map `eq`:
+the SVG (its size in points) or PNG from it. The settings `format`
+and `dpi` choose the image, as for pic diagrams (see "Images for
+HTML"), and are looked for in the same places, with `eq` for `pic`:
+the block's attribute, `eq.diagrams.<id>`, the variable or metadata
+field `eq-format` or `eq-dpi`, and the map `eq`:
 
 ```yaml
 eq:

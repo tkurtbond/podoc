@@ -242,6 +242,7 @@ BEGIN
     PdIO.Warn(s);
     RETURN FALSE
   END;
+  IF dpi <= 0 THEN D.SvgPoints(out) END;
   RETURN TRUE
 END Convert;
 

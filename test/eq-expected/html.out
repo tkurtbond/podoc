@@ -24,13 +24,13 @@ status 0
 ./eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.svg
 ./eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.svg
 == eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="56.5pt" height="12pt" stroke-width="3"><!--
 %PDF polout stub: -8 -a -S -PDF:
 x sup 2
 + BAD y
 --></svg>
 == eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="56.5pt" height="12pt" stroke-width="3"><!--
 %PDF polout stub: -8 -a -S -PDF:
 x sup 2 + y sup 2 = r sup 2
 --></svg>

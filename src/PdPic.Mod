@@ -42,7 +42,9 @@ MODULE PdPic;
              that no picture is cut off; Ghostscript's bbox device
              finds the picture, and its pdfwrite device crops the page
              to it, with Margin points around it; pdftocairo -svg, or
-             -png -singlefile -transp -r N, makes the image. groff is run in podoc's directory, so that
+             -png -singlefile -transp -r N, makes the image (an
+             SVG's width and height given the unit pt where they have
+             none, decision 131). groff is run in podoc's directory, so that
              a .PS <file line finds its file as in ms, with the text on
              its standard input and a .lf line before it, so that its
              messages give the block's own line numbers.
@@ -467,7 +469,9 @@ BEGIN
     R.Add(c, crop); R.Add(c, base)
   ELSE R.Add(c, "-svg"); R.Add(c, crop); R.Add(c, out)
   END;
-  RETURN RunStep(c, "pdftocairo", TRUE, err)
+  IF ~RunStep(c, "pdftocairo", TRUE, err) THEN RETURN FALSE END;
+  IF dpi <= 0 THEN D.SvgPoints(out) END;
+  RETURN TRUE
 END DrawImage;
 
 (* Whether the text r may read a file, so that its picture can change

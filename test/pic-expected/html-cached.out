@@ -29,7 +29,7 @@ status 0
 ./pic-images/7cb683c5a8f4bced55693bd648bfcdeb87005a7b.svg
 ./pic-images/9408de76a6c66fdcb158ff89eb6eafcfff07a6b5.svg
 == pic-images/1ab670a01557c1393a433681619b52723befac9b.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -39,7 +39,7 @@ box "after"
 .PE
 --></svg>
 == pic-images/33c357485b3d60a32e1dbd2ad24e02005063438b.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -49,7 +49,7 @@ box "A"; arrow; circle "B"
 .PE
 --></svg>
 == pic-images/38a610efab36dbf4ee7d4bad7ca909bab2592004.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -57,7 +57,7 @@ box "A"; arrow; circle "B"
 .PS <fig.pic
 --></svg>
 == pic-images/5247946102f2c40108c05e837ea1a3c74c24d830.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -67,7 +67,7 @@ box "quoted"
 .PE
 --></svg>
 == pic-images/7cb683c5a8f4bced55693bd648bfcdeb87005a7b.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i
@@ -78,7 +78,7 @@ line
 .PE
 --></svg>
 == pic-images/9408de76a6c66fdcb158ff89eb6eafcfff07a6b5.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!--
+<svg xmlns="http://www.w3.org/2000/svg" width="154pt" height="82pt" viewBox="0 0 154 82"><!--
 % gs stub: -dDEVICEWIDTHPOINTS=64 -dDEVICEHEIGHTPOINTS=46 -dFIXEDMEDIA -c [<</PageOffset [-67 -7147]>> setpagedevice]
 % groff stub: -p -Tpdf -P-p100i,100i
 .pl 100i

@@ -951,6 +951,15 @@ Made by the user on 2026-11-20, on the questions of §15.
      template has them; numbering would be a setting of its own
      ("Later"). Another value is warned about and ignored. Without the
      setting the output is pandoc's.
+131. **SVG sizes in points with any poppler** (2026-12-17, the user's
+     #1a). `pdftocairo -svg` from poppler 26 writes the svg element's
+     `width` and `height` in points (`612pt`); poppler 25 (Debian 13)
+     writes them with no unit, which browsers take as px, so the image
+     shows a quarter smaller. After `pdftocairo -svg`, `PdPic` and
+     `PdEq` give a width or height with no unit the unit `pt`
+     (`PdDiagram.SvgPoints`), so the image has the same size with
+     either. An SVG already in `pic-images` or `eq-images`, kept
+     because its text has not changed (decision 75), is not rewritten.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -5984,3 +5993,19 @@ Scheduled 2026-12-17 from "Later" (decision 130).
   `-Tpdf` device. A first run of the unit tests with `make -j2`
   failed, two test programs compiling `PdCode` in `build/O2/test` at
   once; without `-j` they passed.
+- 2026-12-17: sadric again, with groff 1.25.0 built from its release
+  tarball in `/usr/local/sw/versions/groff/1.25.0` (as on atla) first
+  in the PATH, and polout (HEAD, 01fad3c): under both models the unit
+  tests, 503 cases, 23 round trips, 12 image, 20 mermaid, 6 font, 17
+  Lout and 12 poroff tests passed, 26 of 27 pic and 17 of 18 eq tests;
+  `pic svg-real` and `eq real-svg` failed, its poppler 25.03's
+  `pdftocairo` writing the SVG's size with no unit. Fixed by decision
+  131: `PdDiagram.SvgPoints`; the stand-in `pdftocairo`s in
+  `test/pic/bin` and `test/eq/bin` now write a size with no unit.
+- 2026-12-18: decision 131 tested. `make test` passed on atla under
+  both models: 503 cases, 23 round trips, 14 image, 20 mermaid, 28
+  pic, 18 eq, 6 font, 17 Lout and 13 poroff tests (with `POROFF`), and
+  the unit tests. On sadric, with its poppler 25.03, the pic and eq
+  tests passed under both models, `pic svg-real` and `eq real-svg`
+  with them: 27 pic (no mppic or context: `pdf-context` skipped) and
+  18 eq tests.
