@@ -5972,5 +5972,15 @@ Scheduled 2026-12-17 from "Later" (decision 130).
   page of their own, here and forced, all unnumbered, and `-N --toc`
   works with each division. `make test` passed on atla under both
   models: 503 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
-  eq, 6 font, 17 Lout and 13 poroff tests, and the unit tests. Not yet
-  run on the BSDs.
+  eq, 6 font, 17 Lout and 13 poroff tests, and the unit tests. The
+  same day, at 0be7653, it passed under both models on the six BSD
+  VMs, all with polout now: 503 cases, 23 round trips, 20 mermaid, 27
+  pic, 18 eq, 6 font, 17 Lout and 12 poroff tests, with 12 image tests
+  (10 on the OpenBSDs). On sadric (Raspberry Pi, Debian, aarch64; its
+  ArgParser and Ropes rebuilt for poc 0.21.0 first) the cases, round
+  trips, mermaid, font, poroff and unit tests passed, and 16 eq and
+  16 Lout tests (no polout). Four failed, images `pdf-eps` and pic
+  `pdf-ms`, `png-real` and `svg-real`: Debian's `groff-base` has no
+  `-Tpdf` device. A first run of the unit tests with `make -j2`
+  failed, two test programs compiling `PdCode` in `build/O2/test` at
+  once; without `-j` they passed.
