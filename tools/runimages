@@ -45,7 +45,7 @@ total=0
 check() {
   total=$((total + 1))
   w=$outdir/$1
-  (cd "$w/doc" && find . -type f ! -name doc.md ! -path './img/*' | sort) \
+  (cd "$w/doc" && find . -type f ! -name doc.md ! -path './img/*' | LC_ALL=C sort) \
     > "$w/files"
   if diff -u "$expected/$1.out" "$w/out" > "$w/diff" &&
      diff -u "$expected/$1.err" "$w/err" >> "$w/diff" &&
@@ -105,7 +105,7 @@ if have rsvg-convert && { have img2pdf || have magick || have convert; }; then
   w=$outdir/convert
   grep '^\.PDFPIC' "$w/doc/out/doc.ms" >> "$w/out"
   for f in "$w"/doc/out/doc-media/*.pdf; do
-    [ "$(head -c 5 "$f")" = "%PDF-" ] || echo "not a PDF: ${f##*/}" >> "$w/out"
+    [ "$(dd if="$f" bs=1 count=5 2>/dev/null)" = "%PDF-" ] || echo "not a PDF: ${f##*/}" >> "$w/out"
   done
   check convert
 else
@@ -118,7 +118,7 @@ if have rsvg-convert && have pdftocairo; then
   w=$outdir/lout-convert
   grep '@IncludeGraphic' "$w/doc/out/doc.lout" >> "$w/out"
   for f in "$w"/doc/out/doc-media/*.png; do
-    [ "$(head -c 4 "$f" | tail -c 3)" = PNG ] || echo "not a PNG: ${f##*/}" >> "$w/out"
+    [ "$(dd if="$f" bs=1 skip=1 count=3 2>/dev/null)" = PNG ] || echo "not a PNG: ${f##*/}" >> "$w/out"
   done
   check lout-convert
 else
@@ -181,7 +181,7 @@ if have pdfmom && have gs && have pdfinfo && have pdftotext && [ $# -eq 2 ] &&
   total=$((total + 1))
   name=mom-pdf; w=$outdir/$name; r=
   mkdir -p "$w" && cp -R test/images/. "$w/" || exit 2
-  (cd "$w/doc" && find . -type f | sort) > "$w/before"
+  (cd "$w/doc" && find . -type f | LC_ALL=C sort) > "$w/before"
   (cd "$w/doc" && "$podoc" img/mompdf.md -s --toc --pdf-engine=pdfmom \
      -o out.pdf > ../out 2> ../err) || r="status $?"
   f=$w/doc/out.pdf
@@ -192,7 +192,7 @@ if have pdfmom && have gs && have pdfinfo && have pdftotext && [ $# -eq 2 ] &&
   grep -aq '/Outlines' "$f" || r="$r, no outline"
   [ "$(pdftotext "$f" - 2>/dev/null | grep -c EPSMARK)" = 1 ] ||
     r="$r, no EPS"
-  (cd "$w/doc" && find . -type f ! -name out.pdf | sort) |
+  (cd "$w/doc" && find . -type f ! -name out.pdf | LC_ALL=C sort) |
     cmp -s - "$w/before" || r="$r, files left"
   if [ -z "$r" ]; then
     echo "ok   - images mom-pdf"

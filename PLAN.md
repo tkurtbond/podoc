@@ -6058,4 +6058,14 @@ and 133).
   `ps2pdf`), and the unit tests. By hand, the real `dpdf` drew a PNG
   at 200 dpi, a JPEG, an SVG and a PDF given to `.BP` as they are,
   and a GIF converted to PDF, each at the size `PictureSize` gave.
-  Not yet run on the BSD VMs or sadric.
+  The same day, at f36559a, `make test` on alerik, artos, yishana,
+  jherek, cymoril and rackhir, under both models: 503 cases, 23 round trips,
+  20 mermaid, 27 pic, 18 eq, 6 font, 17 Lout and 19 poroff tests
+  (`poroff real` skipped: no poroff) and the unit tests passed, and 12
+  of 13 image tests (10 of 11 on the OpenBSDs). `images lout-convert`,
+  run now that the VMs have `rsvg-convert` and `pdftocairo`, failed
+  in the test itself: the file lists were sorted in the locale's
+  order (fixed: `LC_ALL=C sort` in every tools/run* script, and
+  `lout-convert.files` in bytewise order), and OpenBSD's `head` has
+  no `-c` (fixed: `dd`). With both fixes the image tests passed on
+  atla and the six hosts (`-O2`): 14, 13 and, on the OpenBSDs, 11.

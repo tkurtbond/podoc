@@ -61,7 +61,7 @@ run() {
     cat "$w/status"
     echo "== files"
     (cd "$w" && find . -type f ! -name '*.md' ! -name '*.pic' ! -name stdout \
-       ! -name stderr ! -name status ! -name result ! -name diff | sort)
+       ! -name stderr ! -name status ! -name result ! -name diff | LC_ALL=C sort)
     for f in "$w"/pic-images/*; do
       [ -f "$f" ] || continue
       echo "== ${f#$w/}"

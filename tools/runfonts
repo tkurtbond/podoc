@@ -34,10 +34,10 @@ check() {
   w=$outdir/$1
   {
     cat "$w/stdout"
-    (cd "$w/work" && find . -name '*.ld' | sort) | while read -r f; do
+    (cd "$w/work" && find . -name '*.ld' | LC_ALL=C sort) | while read -r f; do
       echo "== $f"; cat "$w/work/$f"
     done
-    (cd "$w/work" && find . -name '*.lout' | sort) | while read -r f; do
+    (cd "$w/work" && find . -name '*.lout' | LC_ALL=C sort) | while read -r f; do
       echo "== $f"; grep -e '@Database' -e '@InitialFont' -e '@FixedWidthFont' -e '@BI' "$w/work/$f"
     done
   } | sed "s|$w/work|WORK|g" > "$w/out"
