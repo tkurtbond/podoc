@@ -31,13 +31,13 @@ status 0
 ..
 .\" **** Settings *************************************************
 .\" text width
-.nr LL 5.5i
+.nr LL 396p
 .\" left margin
-.nr PO 1.25i
+.nr PO 90p
 .\" top margin
-.nr HM 1.25i
+.nr HM 90p
 .\" bottom margin
-.nr FM 1.25i
+.nr FM 90p
 .\" header/footer width
 .nr LT \n[LL]
 .\" point size
@@ -66,7 +66,6 @@ status 0
 .nr PDFOUTLINE.FOLDLEVEL 3
 .\" PDF metadata
 .pdfinfo /Title ""
-.pdfinfo /Author ""
 .hy
 .\" 1 column (use .2C for two column)
 .1C

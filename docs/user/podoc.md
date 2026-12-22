@@ -682,9 +682,8 @@ set it yourself:
     podoc -t mm -s --pdf-engine=groff -o book.mm book.md
     groff -t -k -mm -Tpdf book.mm > book.pdf
 
-With pictures, add `-mpictures` to `potroff`; with a `papersize`, give
-groff `-dpaper=a4 -P-pa4` (and `-P-l` for one that ends in `l`, such
-as `a4l`, landscape: `-dpaper=a4l -P-pa4 -P-l`).
+With pictures, add `-mpictures` to `potroff`. With a `papersize`, give
+groff the page's length and width, in that order: `-P-p8.5i,5.5i`.
 
 - Figures and tables with captions are numbered. With `--toc` a list
   of the figures and a list of the tables follow the contents, each
@@ -703,7 +702,7 @@ The default template has these variables:
 | Variable | Gives |
 |---|---|
 | `title`, `subtitle`, `author`, `date`, `abstract` | the title; `author` may be a list |
-| `papersize` | `letter` (the default), `legal`, `a3`, `a4`, `a5`, `b5`; ending in `l`, landscape |
+| `papersize`, `margin-left`, `margin-right`, `margin-top`, `margin-bottom` | the page: see "The page in mm and ms" |
 | `pointsize`, `lineheight` | in points; 10 and 12 by default, and 1.2 times the size given |
 | `fontfamily` | groff's font family; poroff has none |
 | `adjusting`, `hyphenate` | `.ad`'s argument, `l` for a ragged right; `false` for no hyphenation |
@@ -713,6 +712,41 @@ The default template has these variables:
 To write your own, start from the default, `data/templates/default.mm`
 in podoc's source, and keep its macros that begin with `pd`, which the
 body uses. `$if(poroff)$` is true when the engine is poroff.
+
+### The page in mm and ms
+
+For mm, and for ms through poroff, these set the page, as metadata or
+with `-V`:
+
+    ---
+    title: A Small Book
+    papersize: statement
+    margin-left: .75in
+    margin-right: .5in
+    margin-top: .6in
+    margin-bottom: .75in
+    ---
+
+- `papersize` is a name, in any case: `letter` (the default), `legal`,
+  `statement` (or `halfletter` or `digest`, 5.5 by 8.5 inches),
+  `executive`, `tabloid`, `ledger`, `a0` to `a7`, `b0` to `b7` and `c3`
+  to `c6`. An `l` after it (`a4l`) turns it to landscape. Or it is a
+  width and a height: `5.5in 8.5in`, `5.5in,8.5in` or `140mm x 216mm`.
+- A length is a number and `in` or `i`, `cm` or `c`, `mm`, `pt` or `p`,
+  or `pc` or `P` (picas). One podoc cannot read is ignored, with a
+  warning.
+- The line is as long as the margins leave. The side margins are 1.25
+  inches if not given, or less in proportion on a page narrower than 7
+  inches (0.81 on statement). ms has the same margins at the top and
+  bottom, and keeps pandoc's line of 5.5 inches on letter and legal
+  paper if no side margin is given.
+- mm has its own space at the top and bottom, 7 and about 5 lines,
+  unless `margin-top` or `margin-bottom` is given. The header (`.PH`)
+  or the page number is then set in the middle of the margin.
+
+mm's registers `W`, `L` and `O`, which mm reads as it is loaded, are set
+by podoc's template, so `-rW4i` in `--pdf-engine-opt` has no effect. Use
+the settings above.
 
 ## mom
 
@@ -972,11 +1006,8 @@ messages are passed on; one that fails ends podoc with status 43.
   `default.ms` without what heirloom's troff lacks: no `.fam`
   (`fontfamily` is not used) and no colours but the links'. `pointsize` and `lineheight` are points,
   as heirloom's ms takes them (`11`, or `11p`).
-- `-V papersize=a4` writes `.mediasize a4`, which troff's names
-  (`letter`, `legal`, `a4` and the rest) or a width and a height
-  (`8.5i 11i`) set, for `dpdf`, or for `dpost` and `ps2pdf`. A
-  name ending in `l` (`a4l`, `letterl`; `legal` is upright) is that
-  size in landscape: the template swaps its width and height.
+- `papersize` and the four margins set the page and the line length:
+  see "The page in mm and ms".
 - Options for dpdf, dpost or ps2pdf go in `DPDF`, `DPOST` or
   `PS2PDF` (`DPDF="dpdf -d"`); `--pdf-engine-opt` goes to troff.
 - Headings are PDF bookmarks, links are links, and the title and

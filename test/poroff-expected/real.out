@@ -1,5 +1,5 @@
 align-bad-meta: (1) podoc: [WARNING] code-align must be none, fixed, elastic or hybrid; ignored
-emoji-widths: (1) dpdf: only BMP values allowed for PDFMark (line 78)
+emoji-widths: (1) dpdf: only BMP values allowed for PDFMark (line 77)
 emoji-widths: (1) troff: no glyph available for U+1F1F8
 emoji-widths: (1) troff: no glyph available for U+1F1FA
 emoji-widths: (1) troff: no glyph available for U+1F308
@@ -20,7 +20,7 @@ filter-general-ms: (1) Format "ms" requires .color in a template.
 filter-general-ms: (1) Has something here in format "ms".
 filter-general-ms: (2) Something is missing here in format "ms".
 grid-tables: (10) 80 
-grid-tables: (1) dpdf: PDFMark Bookmark "Grid Tables" at level 1 has no direct parent, using level 0 (line 1825) (page 3)
+grid-tables: (1) dpdf: PDFMark Bookmark "Grid Tables" at level 1 has no direct parent, using level 0 (line 1824) (page 3)
 grid-tables: (1) troff: no glyph available for U+0627
 grid-tables: (1) troff: no glyph available for U+062E
 grid-tables: (1) troff: no glyph available for U+0645
@@ -33,7 +33,7 @@ grid-tables: (1) troff: no glyph available for U+672C
 grid-tables: (1) troff: no glyph available for U+9B5A
 highlight-bad-meta: (1) podoc: [WARNING] code-style must be none, mono or proportional; ignored
 highlight-keywords: (1) podoc: [WARNING] code-keywords: unknown language 'cobol'; ignored
-html-extras: (1) dpdf: a link to "y", which is never anchored: left out (line 253)
+html-extras: (1) dpdf: a link to "y", which is never anchored: left out (line 252)
 html-features: (1) dpdf: PDFMark Bookmark "Not header" at level 6 has no direct parent, using level 2 (line 1168) (page 2)
 html-features: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
 html-features: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing image with description

@@ -42,7 +42,7 @@ MODULE PdPdf;
 
 IMPORT Err, Platform, Ropes, A := PdAst, T := PdTemplate, L := PdLayout,
   C := PdTemplateContext, O := PdOptions, PdIO, R := PdRun, PdImages,
-  PdDiagram;
+  PdDiagram, PdPaper;
 
 CONST
   LoutRuns = 4; (* the most polout runs, by default (decision 87) *)
@@ -280,16 +280,23 @@ BEGIN
 END Contains;
 
 (* Adds the paper size arguments, from -V papersize, as pandoc does for
-   pdfroff and groff; for mm the page's length too, -dpaper, which
-   podoc's ms template sets itself *)
+   pdfroff and groff, or for mm the size PdPaper worked out *)
 PROCEDURE AddPaper(c: R.Command);
   VAR v: T.Value; s: Path; a: ARRAY R.PathLen + 4 OF CHAR; n: LONGINT;
 BEGIN
+  IF mm THEN
+    (* the size the template was given, from the metadata too, which
+       gropdf wants as length,width; troff has it from the template *)
+    IF PdPaper.given THEN
+      a := "-P-p"; R.Append(a, PdPaper.lengthP); R.Append(a, ",");
+      R.Append(a, PdPaper.widthP); R.Add(c, a)
+    END;
+    RETURN
+  END;
   v := T.Get(C.variables, "papersize");
   IF (v # NIL) & (v.kind = T.SimpleV) THEN
     Ropes.ToString(L.Render(v.doc, 0), s);
     n := 0; WHILE s[n] # 0X DO INC(n) END;
-    IF mm THEN a := "-dpaper="; R.Append(a, s); R.Add(c, a) END;
     a := "-P-p";
     IF (n > 0) & (s[n - 1] = "l") THEN
       s[n - 1] := 0X; R.Append(a, s); R.Add(c, a); R.Add(c, "-P-l")

@@ -26,13 +26,13 @@ $highlighting-macros$
 $endif$
 .\" **** Settings *************************************************
 .\" text width
-.nr LL 5.5i
+.nr LL $line-length$
 .\" left margin
-.nr PO 1.25i
+.nr PO $margin-left$
 .\" top margin
-.nr HM 1.25i
+.nr HM $margin-top$
 .\" bottom margin
-.nr FM 1.25i
+.nr FM $margin-bottom$
 .\" header/footer width
 .nr LT \n[LL]
 .\" point size
@@ -56,18 +56,10 @@ $endif$
 .nr FL \n[LL]
 .\" footnote point size
 .nr FPS \n[PS]-2
-$if(papersize)$
-.\" paper size: letter, legal, a4 and the rest of troff's names, or
-.\" a width and a height; .mediasize, not .papersize, so dpost sets the
+$if(paper-width)$
+.\" the page; .mediasize, not .papersize, so dpost sets the
 .\" PostScript's page, which ps2pdf takes as the PDF's
-.mediasize $papersize$
-$if(landscape)$
-.\" landscape (a4l): the same size with its width and height swapped;
-.\" troff gives no register for the width, but .mediasize has set the
-.\" line length to the width less twice the page offset
-.nr pd*w \n(.l+(2*\n(.o)
-.mediasize \n(.pu \n[pd*w]u
-$endif$
+.mediasize $paper-width$ $paper-length$
 $endif$
 .\" page numbers in footer, centered
 .ds CH
@@ -81,7 +73,9 @@ $if(pdf-engine)$
 .nr PDFOUTLINE.FOLDLEVEL 3
 .\" PDF metadata
 .pdfinfo /Title "$title-meta$"
+$if(author-meta)$
 .pdfinfo /Author "$author-meta$"
+$endif$
 $endif$
 $if(adjusting)$
 .ad $adjusting$

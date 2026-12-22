@@ -189,10 +189,11 @@ status 0
 .\" begins the page
 .PH ""
 .PF "''\\\\nP''"
-.\" margins of 1.25 inches at the sides, in mm's three environments
-.po 1.25i
-.nr O 1.25i
-.nr W 6i
+.\" the left margin and the line length, in mm's three environments, and
+.\" the page's length
+.po 90p
+.nr O 90p
+.nr W 432p
 .nr L \n(.p
 .de pdPG
 .ev \\$1

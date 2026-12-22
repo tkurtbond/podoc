@@ -156,6 +156,10 @@ run template "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s
 # a paper size ending in l turned to landscape, but not legal
 run landscape "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=a4l
 run legal "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=legal
+# a width and a height, and margins (decision 140); in the metadata; and
+# what is no size or leaves no room
+run statement "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=5.5in,8.5in \
+  -V margin-left=2cm -V margin-top=.6in
 
 # mm through poroff and through groff (decision 139): -mm for -ms, and
 # for groff the paper's size for troff as well as for the PDF
@@ -164,6 +168,10 @@ run mm-toc "$stub:$bin" toc.md -t mm --toc -N -o toc.pdf
 run mm-images "$stub:$bin" images.md -t mm -o images.pdf
 run mm-groff "$stub:$bin" doc.md -t mm --pdf-engine=groff -V papersize=a4l -o doc.pdf
 run mm-extension "$stub:$bin" doc.md -o doc.mm
+run mm-paper "$stub:$bin" paper.md -t mm -o paper.pdf
+run mm-paper-groff "$stub:$bin" paper.md -t mm --pdf-engine=groff -o paper.pdf
+run mm-paper-bad "$stub:$bin" doc.md -s -o doc.mm -V papersize=folio2 -V margin-top=3 \
+  -V margin-left=5in -V margin-right=5in
 
 # Each case's ms through poroff
 have() { command -v "$1" > /dev/null 2>&1; }

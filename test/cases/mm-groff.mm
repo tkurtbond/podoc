@@ -184,22 +184,9 @@
 .\" begins the page
 .PH ""
 .PF "''\\\\nP''"
-.\" margins of 1.25 inches at the sides; groff has no register for the
-.\" paper's width, so papersize, which groff's -dpaper and -P-p need
-.\" too, is looked for here
-.nr pdpw 8.5i
-.ds pdpp a4
-.if '\*[pdpp]'letterl' .nr pdpw 11i
-.if '\*[pdpp]'legall' .nr pdpw 14i
-.if '\*[pdpp]'a3' .nr pdpw 29.7c
-.if '\*[pdpp]'a3l' .nr pdpw 42c
-.if '\*[pdpp]'a4' .nr pdpw 21c
-.if '\*[pdpp]'a4l' .nr pdpw 29.7c
-.if '\*[pdpp]'a5' .nr pdpw 14.8c
-.if '\*[pdpp]'a5l' .nr pdpw 21c
-.if '\*[pdpp]'b5' .nr pdpw 17.6c
-.if '\*[pdpp]'b5l' .nr pdpw 25c
-.PGFORM \n[pdpw]u-2.5i "" 1.25i
+.\" the line length, the page's length, which -P-p must give too, and the
+.\" left margin
+.PGFORM 415p 842p 90p
 .\" color used for strikeout
 .defcolor strikecolor rgb 0.7 0.7 0.7
 .\" every heading on a line of its own, with space after it, in bold

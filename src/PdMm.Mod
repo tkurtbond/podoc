@@ -18,7 +18,7 @@ MODULE PdMm;
    them. *)
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdIO, PdCode, PdCodeAlign;
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdPaper, PdIO, PdCode, PdCodeAlign;
 
 CONST
   MaxLists = 6; (* the deepest list heirloom's mm has *)
@@ -872,7 +872,7 @@ BEGIN
   IF ~T.Has(ctx, "body") THEN slot := T.Slot(tmpl, "body") END;
   IF slot = NIL THEN main := Blocks(doc.blocks) END;
   C.ResetField(ctx, "title", T.NewSimple(title));
-  IF poroff THEN Ro.Landscape(ctx) END;
+  PdPaper.Set(ctx, FALSE);
   s := NIL; authors := Sh.DocAuthors(meta);
   WHILE authors # NIL DO
     s := Cat(s, MetaText(Sh.Stringify(authors.inlines)));

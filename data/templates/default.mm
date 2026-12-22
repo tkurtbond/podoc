@@ -202,31 +202,35 @@ $endif$
 .\" begins the page
 .PH ""
 .PF "''\\\\nP''"
-$if(papersize)$
+$if(margin-top)$
+.\" the top margin: TP is the user's macro for a page's head in both mms;
+.\" .PH's line, and .OH's or .EH's, are in the middle of it
+.nr pdMT $margin-top$
+.nr pdMH \n[pdMT]u/2u-1v
+.if \n[pdMH]<0 .nr pdMH 0
+.de TP
+'sp |\\n[pdMH]u
+.tl \\*(}t
+.ie o .tl \\*(}o
+.el .tl \\*(}e
+'sp |\\n[pdMT]u
+..
 $if(poroff)$
-.\" paper size: letter, legal, a4 and the rest of troff's names, or
-.\" a width and a height; .mediasize, not .papersize, so dpost sets the
-.\" PostScript's page, which ps2pdf takes as the PDF's
-.po 1.25i
-.mediasize $papersize$
-$if(landscape)$
-.\" landscape (a4l): the same size with its width and height swapped;
-.\" troff gives no register for the width, but .mediasize has set the
-.\" line length to the width less twice the page offset
-.nr pd*w \n(.l+(2*\n(.o)
-.mediasize \n(.pu \n[pd*w]u
-$endif$
-$endif$
-$endif$
-$if(poroff)$
-.\" margins of 1.25 inches at the sides, in mm's three environments
-.po 1.25i
-.nr O 1.25i
-$if(papersize)$
-.nr W \n(.l
 $else$
-.nr W 6i
+.nr pg*header-size \n[pdMT]u
 $endif$
+$endif$
+$if(poroff)$
+$if(paper-width)$
+.\" the page; .mediasize, not .papersize, so dpost sets the
+.\" PostScript's page, which ps2pdf takes as the PDF's
+.mediasize $paper-width$ $paper-length$
+$endif$
+.\" the left margin and the line length, in mm's three environments, and
+.\" the page's length
+.po $margin-left$
+.nr O $margin-left$
+.nr W $line-length$
 .nr L \n(.p
 .de pdPG
 .ev \\$$1
@@ -237,25 +241,35 @@ $endif$
 .pdPG 0
 .pdPG 1
 .pdPG 2
-$else$
-.\" margins of 1.25 inches at the sides; groff has no register for the
-.\" paper's width, so papersize, which groff's -dpaper and -P-p need
-.\" too, is looked for here
-.nr pdpw 8.5i
-$if(papersize)$
-.ds pdpp $papersize$
-.if '\*[pdpp]'letterl' .nr pdpw 11i
-.if '\*[pdpp]'legall' .nr pdpw 14i
-.if '\*[pdpp]'a3' .nr pdpw 29.7c
-.if '\*[pdpp]'a3l' .nr pdpw 42c
-.if '\*[pdpp]'a4' .nr pdpw 21c
-.if '\*[pdpp]'a4l' .nr pdpw 29.7c
-.if '\*[pdpp]'a5' .nr pdpw 14.8c
-.if '\*[pdpp]'a5l' .nr pdpw 21c
-.if '\*[pdpp]'b5' .nr pdpw 17.6c
-.if '\*[pdpp]'b5l' .nr pdpw 25c
+$if(margin-bottom)$
+.\" the bottom margin, with .OF's or .EF's line, and .PF's, in the middle
+.nr pdMB $margin-bottom$
+.\" :m, :M and :o are the height of the foot of mm's page, and :r where
+.\" its lines begin
+.nr :m \n[pdMB]
+.nr :M \n(:m
+.nr :o \n(:m
+.nr :r \n(:mu/2u+1.6v
+.if \n(:r>=\n(:m .nr :r \n(:mu-1u
+.ch )n -\n(:mu
+.ch )f -\n(:mu
+.ch )b -\n(:ru
 $endif$
-.PGFORM \n[pdpw]u-2.5i "" 1.25i
+$else$
+$if(margin-bottom)$
+.\" the bottom margin, with .OF's or .EF's line, and .PF's, in the middle
+.nr pdMB $margin-bottom$
+.nr pg*footer-size \n[pdMB]u
+.de EOP
+'sp |(\\n[.p]u-(\\n[pdMB]u/2u)-1.6v)
+.ie o .tl \\*[pg*odd-footer]
+.el .tl \\*[pg*even-footer]
+.tl \\*[pg*footer]
+..
+$endif$
+.\" the line length, the page's length, which -P-p must give too, and the
+.\" left margin
+.PGFORM $line-length$ $if(paper-length)$$paper-length$$else$""$endif$ $margin-left$
 $if(fontfamily)$
 .\" font family: A, BM, H, HN, N, P, T, ZCM
 .fam $fontfamily$
@@ -296,7 +310,9 @@ $if(pdf-engine)$
 .nr PDFOUTLINE.FOLDLEVEL 3
 .\" PDF metadata
 .pdfinfo /Title "$title-meta$"
+$if(author-meta)$
 .pdfinfo /Author "$author-meta$"
+$endif$
 $endif$
 $if(adjusting)$
 .ad $adjusting$

@@ -179,20 +179,14 @@
 .\" begins the page
 .PH ""
 .PF "''\\\\nP''"
-.\" paper size: letter, legal, a4 and the rest of troff's names, or
-.\" a width and a height; .mediasize, not .papersize, so dpost sets the
+.\" the page; .mediasize, not .papersize, so dpost sets the
 .\" PostScript's page, which ps2pdf takes as the PDF's
-.po 1.25i
-.mediasize a4
-.\" landscape (a4l): the same size with its width and height swapped;
-.\" troff gives no register for the width, but .mediasize has set the
-.\" line length to the width less twice the page offset
-.nr pd*w \n(.l+(2*\n(.o)
-.mediasize \n(.pu \n[pd*w]u
-.\" margins of 1.25 inches at the sides, in mm's three environments
-.po 1.25i
-.nr O 1.25i
-.nr W \n(.l
+.mediasize 842p 595p
+.\" the left margin and the line length, in mm's three environments, and
+.\" the page's length
+.po 90p
+.nr O 90p
+.nr W 662p
 .nr L \n(.p
 .de pdPG
 .ev \\$1

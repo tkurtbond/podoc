@@ -792,8 +792,9 @@ END Marker;
 (* For poroff, a paper size ending in "l" (a4l, letterl, but not
    legal) is that size turned to landscape, as pandoc's groff takes it:
    the papersize the template sees is the size's own name, and
-   landscape is set, for the template to swap the page's width and
-   height. dpost's -pl is not used: it turns the PostScript, but troff
+   landscape is set. podoc's own templates use PdPaper's fields in
+   place of these, which are kept for a --template made from an earlier
+   default.poroff.ms. dpost's -pl is not used: it turns the PostScript, but troff
    would still lay the page out upright. *)
 PROCEDURE Landscape*(ctx: T.Value);
   VAR v: T.Value; s: ARRAY 64 OF CHAR; n: LONGINT;

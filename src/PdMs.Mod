@@ -11,7 +11,7 @@ MODULE PdMs;
    same order. *)
 
 IMPORT Ropes, A := PdAst, L := PdLayout, T := PdTemplate,
-  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdIO, PdCode, PdCodeAlign,
+  C := PdTemplateContext, Sh := PdShared, Ro := PdRoff, PdPaper, PdIO, PdCode, PdCodeAlign,
   PdImages;
 
 TYPE
@@ -718,7 +718,7 @@ BEGIN
   IF stream & ~T.Has(ctx, "body") THEN slot := T.Slot(tmpl, "body") END;
   IF slot = NIL THEN main := Blocks(doc.blocks) END;
   C.ResetField(ctx, "title", T.NewSimple(title));
-  IF poroff THEN Ro.Landscape(ctx) END;
+  IF poroff THEN PdPaper.Set(ctx, TRUE); Ro.Landscape(ctx) END;
   s := NIL; authors := Sh.DocAuthors(meta);
   WHILE authors # NIL DO
     s := Cat(s, MetaText(Sh.Stringify(authors.inlines)));

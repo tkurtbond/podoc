@@ -1038,6 +1038,15 @@ Made by the user on 2026-11-20, on the questions of §15.
      contents (#2a). poroff's `-mm` is mended where its contents
      printed `\f3` (#3a, its Phase 17.16). It comes before the releases
      (#5b). poroff is the engine unless groff is named, as for ms.
+140. **The page in mm, and in ms for poroff** (2026-12-22, the user's
+     #1a #2a). `papersize` takes a name, `statement` among them, or any
+     width and height, and mom's names for the margins (`margin-left`
+     and so on) work in both, the same through poroff and groff. The
+     line is what the margins leave: mm's ran to 0.125 inches from the
+     edge of statement paper, and ms's off the edge of it and of A5.
+     Default side margins shrink with the page below 7 inches. ms keeps
+     pandoc's 5.5-inch line on letter and legal, so those documents do
+     not change. ms for groff stays as pandoc's.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3356,6 +3365,28 @@ Scheduled 2026-12-22 (decision 139), from `docs/research/mm-writer.md`.
   nine deep, through the real poroff and groff, and fails on an error,
   a word not in the PDF or one below the page's foot.
 - **Documentation**: docs/user/podoc.md, "mm", and differences.md.
+
+## Phase 39: The page in mm and ms [done]
+
+Scheduled 2026-12-22 (decision 140).
+
+- **`PdPaper`** works out the page in points and gives the templates
+  `paper-width`, `paper-length`, `line-length` and the margins. Neither
+  troff can give a template the paper's width: heirloom's `.mediasize`
+  sets margins of its own, which the templates had misread, and groff
+  has only the length. `PdPdf` gives groff's gropdf the size as
+  `-P-p<length>,<width>`, since it knows no `statement`.
+- `legal` is 14 inches long; heirloom's troff takes it for 992 points
+  (13.8 inches), which podoc no longer uses.
+- **mm's top and bottom**: `.TP`, the user's macro for a page's head in
+  both mms, and groff's `.EOP`; in heirloom's mm the registers `:m`,
+  `:M`, `:o` and `:r` and the traps `)n`, `)f` and `)b`. groff's are set
+  before `.PGFORM`, which begins the first page.
+- No `/Author` is written when there is none: `pdftotext -bbox` of
+  poppler 26.04 stops on an empty one on FreeBSD and OpenBSD, which failed
+  `tools/runmm` there.
+- **Tests**: `tools/runporoff`'s `statement`, `mm-paper`,
+  `mm-paper-groff` and `mm-paper-bad`.
 
 ## Later, not scheduled
 
@@ -6231,3 +6262,10 @@ Scheduled 2026-12-22 (decision 139), from `docs/research/mm-writer.md`.
   with no error and no word lost but those ms loses too and words
   hyphenated in a table's cell. With `.DS` put back in the template and
   its `.FE` left as groff's, 9 of the 20 mm tests fail. Not run on the BSDs.
+- 2026-12-22: Phase 39 done (decision 140). On atla, under both
+  models, 507 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
+  eq, 6 font, 17 Lout, 43 poroff and 20 mm tests passed, and the unit
+  tests, with poroff's build tree at 28f96e2 and groff 1.25.0. The ten
+  documents of `test/mm` on statement paper with margins of 0.5 to 0.75
+  inches, through both engines, and through ms, had every word on the
+  page. Not run on the BSDs, but for `pdftotext -bbox` on one PDF.

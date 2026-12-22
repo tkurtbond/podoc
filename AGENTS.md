@@ -145,6 +145,8 @@ title page through poroff's `-mpdf` (decision 135), is done
 Phase 38, the mm writer for poroff and groff (`PdMm`, decision 139),
 is done (2026-12-22); `tools/runmm` sets `test/mm` with the real ones.
 See PLAN.md's State.
+Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
+140), is done: paper sizes by name or by width and height, and margins.
 
 ## Reference material
 
