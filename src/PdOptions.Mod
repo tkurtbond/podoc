@@ -212,6 +212,7 @@ BEGIN
      OR (e = ".txt") THEN COPY("markdown", fmt)
   ELSIF e = ".markua" THEN COPY("markua", fmt)
   ELSIF e = ".mom" THEN COPY("mom", fmt) (* podoc's; pandoc has no mom *)
+  ELSIF e = ".mm" THEN COPY("mm", fmt) (* podoc's; pandoc has no mm *)
   ELSIF e = ".lout" THEN COPY("lout", fmt) (* podoc's; pandoc has no lout *)
   ELSIF (e = ".ms") OR (e = ".roff") THEN COPY("ms", fmt)
   ELSIF e = ".muse" THEN COPY("muse", fmt)
@@ -249,11 +250,13 @@ END FormatFromPath;
 (* Whether pandoc pairs the writer w with the PDF engine e (pandoc's
    engines list, in its order; podoc makes PDF only with groff,
    pdfroff and context, with poroff's commands from its ms writer
-   (decision 125), and with pdfmom from its own mom writer and
+   (decision 125), with both from its own mm writer (decision 139),
+   and with pdfmom from its own mom writer and
    polout from its own Lout writer) *)
 PROCEDURE Pairs(w, e: ARRAY OF CHAR): BOOLEAN;
 BEGIN
   RETURN (w = "ms") & ((e = "groff") OR (e = "pdfroff") OR (e = "poroff"))
+    OR (w = "mm") & ((e = "groff") OR (e = "poroff"))
     OR (w = "context") & (e = "context")
     OR (w = "mom") & (e = "pdfmom")
     OR (w = "lout") & (e = "polout")
@@ -265,7 +268,7 @@ END Pairs;
    pandoc's message and returns FALSE. For ms alone the engine is
    poroff, where pandoc's is groff (decision 137). Without either it is
    ms and poroff too (decision 138), where pandoc uses latex and
-   pdflatex, which podoc does not have. *)
+   pdflatex, which podoc does not have. mm's is poroff too. *)
 PROCEDURE PdfWriterAndEngine*(writer, engine: ARRAY OF CHAR;
   VAR w, e, err: ARRAY OF CHAR): BOOLEAN;
   VAR base: String; ok: BOOLEAN;
@@ -277,6 +280,7 @@ BEGIN
   ELSIF engine = "" THEN
     COPY(writer, w);
     IF writer = "ms" THEN COPY("poroff", e) (* pandoc: groff (decision 137) *)
+    ELSIF writer = "mm" THEN COPY("poroff", e)
     ELSIF writer = "mom" THEN COPY("pdfmom", e)
     ELSIF writer = "lout" THEN COPY("polout", e)
     ELSIF writer = "context" THEN COPY("context", e)
@@ -669,7 +673,7 @@ BEGIN
   parser.AddOption(ArgParser.MakeStringOption("r", "read",
     "The same as --from.", SetFrom));
   parser.AddOption(ArgParser.MakeStringOption("t", "to",
-    "The output format: html, html5, ms, mom, lout, context, markdown, plain, json or pdf.", SetTo));
+    "The output format: html, html5, ms, mm, mom, lout, context, markdown, plain, json or pdf.", SetTo));
   parser.AddOption(ArgParser.MakeStringOption("w", "write",
     "The same as --to.", SetTo));
   parser.AddOption(ArgParser.MakeStringOption("o", "output",
@@ -705,7 +709,7 @@ BEGIN
   parser.AddOption(ArgParser.MakeStringOption(0X, "extract-media",
     "Copy local images into DIR and refer to the copies.", SetExtractMedia));
   parser.AddOption(ArgParser.MakeStringOption(0X, "pdf-engine",
-    "Make PDF with PROGRAM: pdfroff, groff or poroff (ms), context, pdfmom (mom) or polout (lout).", SetPdfEngine));
+    "Make PDF with PROGRAM: pdfroff, groff or poroff (ms, mm), context, pdfmom (mom) or polout (lout).", SetPdfEngine));
   parser.AddOption(ArgParser.MakeStringOption(0X, "pdf-engine-opt",
     "Pass STRING to the PDF engine.", AddPdfEngineOpt));
   parser.AddOption(ArgParser.MakeStringOption("L", "lua-filter",
@@ -1007,7 +1011,7 @@ BEGIN
     BaseName(e, fmt);
     IF (fmt # "groff") & (fmt # "pdfroff") & (fmt # "poroff") & (fmt # "context") & (fmt # "pdfmom")
         & (fmt # "polout") THEN
-      COPY("podoc makes PDF only with -t ms (groff, pdfroff, poroff), -t context (context), -t mom (pdfmom) or -t lout (polout), not with ", err);
+      COPY("podoc makes PDF only with -t ms (groff, pdfroff, poroff), -t mm (groff, poroff), -t context (context), -t mom (pdfmom) or -t lout (polout), not with ", err);
       Append(e, err);
       PdIO.Message(err); PdIO.Exit(PdIO.AppError)
     END;
@@ -1020,15 +1024,15 @@ BEGIN
       IF to = "" THEN CouldNotDeduce(fmt, "html"); to := "html" END
     END
   END;
-  (* ms written as text is for poroff too, unless an engine is named
-     (decision 138) *)
-  IF (to = "ms") & (pdfEngine = "") & ~T.Has(C.variables, "pdf-engine") THEN
+  (* ms and mm written as text are for poroff too, unless an engine is
+     named (decisions 138 and 139) *)
+  IF ((to = "ms") OR (to = "mm")) & (pdfEngine = "") & ~T.Has(C.variables, "pdf-engine") THEN
     pdfEngine := "poroff"
   END;
   COPY(to, filterFormat);
   IF to = "html5" THEN to := "html" END;
   IF (to # "source") & (to # "json") & (to # "html") & (to # "ms")
-     & (to # "mom") & (to # "lout") & (to # "context") & (to # "markdown")
+     & (to # "mm") & (to # "mom") & (to # "lout") & (to # "context") & (to # "markdown")
      & (to # "plain") THEN
     PdIO.Message3("Unknown output format '", to, "'");
     PdIO.Exit(PdIO.UnknownWriter)

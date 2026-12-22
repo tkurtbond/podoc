@@ -1,10 +1,12 @@
 MODULE PdRoff;
-(* PdRoff: what the roff writers share, the ms writer (PdMs) and the
-   mom writer: roff's escapes (pandoc's Text.Pandoc.Writers.Roff and
+(* PdRoff: what the roff writers share, the ms writer (PdMs), the mm
+   writer (PdMm) and the mom writer: roff's escapes (pandoc's Text.Pandoc.Writers.Roff and
    RoffChar), small caps, PDF anchors and strings, the font state, the
-   plain text of inlines for PDF bookmarks, and tbl tables. *)
+   plain text of inlines for PDF bookmarks, PDF links, pictures and tbl
+   tables. *)
 
-IMPORT Ropes, RopesUtf8, Strings, Utf8, Unicode, A := PdAst, L := PdLayout, Sh := PdShared, PdAscii, PdCode, PdCodeAlign;
+IMPORT Ropes, RopesUtf8, Strings, Utf8, Unicode, A := PdAst, L := PdLayout, T := PdTemplate,
+  C := PdTemplateContext, Sh := PdShared, PdAscii, PdCode, PdCodeAlign, PdImages;
 
 TYPE
   Rope = Ropes.Rope;
@@ -25,6 +27,10 @@ TYPE
     d: L.Doc;
     next: Docs
   END;
+
+VAR
+  oneLine: BOOLEAN; (* whether PlainTo leaves notes out and writes a
+    line break as a space (BookmarkText) *)
 
 (* Ropes *)
 
@@ -552,7 +558,7 @@ BEGIN
     CASE i.kind OF
       A.Str: r := Cat(r, i(A.StrInl).text)
     | A.Space, A.SoftBreak: r := Ropes.AppendString(r, " ")
-    | A.LineBreak: r := CatC(r, 0AX)
+    | A.LineBreak: IF oneLine THEN r := CatC(r, " ") ELSE r := CatC(r, 0AX) END
     | A.Code: r := Cat(r, i(A.CodeInl).text)
     | A.Math: r := Cat(r, i(A.MathInl).text)
     | A.RawInline:
@@ -574,10 +580,12 @@ BEGIN
         PlainTo(r, nt, nn, i(A.ContInl).content); r := Ropes.AppendString(r, ")")
       END
     | A.Note:
-      INC(nn);
-      r := Ropes.AppendString(Cat(Ropes.AppendString(r, "["), Ropes.FromInt(nn)), "]");
-      nt := Ropes.AppendString(Cat(Ropes.AppendString(CatC(CatC(nt, 0AX), 0AX), "["), Ropes.FromInt(nn)), "] ");
-      nt := Cat(nt, Sh.StringifyBlocks(i(A.NoteInl).blocks))
+      IF ~oneLine THEN
+        INC(nn);
+        r := Ropes.AppendString(Cat(Ropes.AppendString(r, "["), Ropes.FromInt(nn)), "]");
+        nt := Ropes.AppendString(Cat(Ropes.AppendString(CatC(CatC(nt, 0AX), 0AX), "["), Ropes.FromInt(nn)), "] ");
+        nt := Cat(nt, Sh.StringifyBlocks(i(A.NoteInl).blocks))
+      END
     ELSE
       IF i IS A.ContInl THEN PlainTo(r, nt, nn, i(A.ContInl).content) END
     END;
@@ -605,6 +613,17 @@ BEGIN
   RETURN Ropes.Substring(r, s, e - s)
 END PlainText;
 
+(* The plain text of i for a bookmark, a macro's argument: on one line,
+   without its notes, whose text PlainText puts after it on lines of
+   its own, as pandoc does, where they end the argument and are
+   printed *)
+PROCEDURE BookmarkText*(i: A.Inline): Rope;
+  VAR r: Rope;
+BEGIN
+  oneLine := TRUE; r := PlainText(i); oneLine := FALSE;
+  RETURN r
+END BookmarkText;
+
 (* height: the number of lines of d as rendered *)
 PROCEDURE Height*(d: L.Doc): LONGINT;
   VAR r: Rope; n, i, len: LONGINT;
@@ -617,6 +636,188 @@ BEGIN
   END;
   RETURN n
 END Height;
+
+(* What the ms and mm writers share: poroff's and groff's PDF macros,
+   pictures, ordered lists' markers and poroff's page *)
+
+(* d in double quotes *)
+PROCEDURE Quoted(d: L.Doc): L.Doc;
+BEGIN
+  RETURN L.Cat3(L.Char(22X), d, L.Char(22X))
+END Quoted;
+
+PROCEDURE Above3(a, b, c: L.Doc): L.Doc;
+BEGIN
+  RETURN L.Above(L.Above(a, b), c)
+END Above3;
+
+(* r as plain text in a quoted argument of poroff's .pdfinfo or
+   .pdfhref (its -mpdf): a quote doubled, and a backslash as the n that
+   leave one once troff has read it at every level there *)
+PROCEDURE PdfText*(r: Rope; n: INTEGER): Rope;
+  VAR out: Rope; i, start, len: LONGINT; k: INTEGER; ch: CHAR;
+BEGIN
+  out := NIL; start := 0; len := Len(r);
+  FOR i := 0 TO len - 1 DO
+    ch := Ropes.Fetch(r, i);
+    IF (ch = 22X) OR (ch = "\") THEN
+      IF i > start THEN out := Cat(out, Ropes.Substring(r, start, i - start)) END;
+      IF ch = 22X THEN out := Ropes.AppendString(out, '""')
+      ELSE FOR k := 1 TO n DO out := CatC(out, "\") END
+      END;
+      start := i + 1
+    END
+  END;
+  IF start = 0 THEN RETURN r END;
+  RETURN Cat(out, Ropes.Substring(r, start, len - start))
+END PdfText;
+
+(* The command for a picture with the path src, "" if there is none *)
+PROCEDURE PicCmd*(src: Rope; VAR cmd: ARRAY OF CHAR);
+  VAR ext: Rope;
+BEGIN
+  ext := Extension(src);
+  IF Eq(ext, ".ps") OR Eq(ext, ".eps") THEN COPY(".PSPIC", cmd)
+  ELSIF Eq(ext, ".pdf") THEN COPY(".PDFPIC", cmd)
+  ELSE cmd[0] := 0X
+  END
+END PicCmd;
+
+(* Whether poroff shows the image url, whose PicCmd is cmd, with .BP:
+   EPS and PostScript, and through dpdf PDF, PNG, JPEG and SVG too,
+   but not at a URL, which dpdf cannot fetch (decision 133) *)
+PROCEDURE ForBP*(url: Rope; VAR cmd: ARRAY OF CHAR): BOOLEAN;
+  VAR path: ARRAY 4096 OF CHAR;
+BEGIN
+  IF cmd = ".PSPIC" THEN RETURN TRUE END;
+  IF ~PdImages.Dpdf() OR (Len(url) >= LEN(path)) THEN RETURN FALSE END;
+  Ropes.ToString(url, path);
+  RETURN PdImages.ForDpdf(path) & ~PdImages.HasScheme(path)
+END ForBP;
+
+(* A picture for poroff (decisions 127 and 133): the file url in a
+   frame of -mpictures' .BP as wide as the line, which dpost or dpdf
+   draws the picture centred in, as large as fits. The frame is as high
+   as the picture at its size, given by attr's width and height or the
+   file's own size (PdImages.PictureSize), scaled down to the line's width if it is wider;
+   with neither, .BP's own 3 inches. .BP reads its sizes in inches
+   unless they end in a unit, and the "i" it adds after the unit is
+   ignored. *)
+PROCEDURE BP*(url: Rope; attr: A.Attr): L.Doc;
+  VAR w, h, bw, bh: LONGREAL; hasW, hasH, box: BOOLEAN; path: ARRAY 4096 OF CHAR;
+    d: L.Doc;
+
+  PROCEDURE Nr(name: ARRAY OF CHAR; x: LONGREAL): L.Doc;
+    VAR n: LONGINT;
+  BEGIN
+    n := ENTIER(x + 0.5D0); IF n < 1 THEN n := 1 END;
+    RETURN L.Literal(Cat(R(name), Ropes.FromInt(n)))
+  END Nr;
+
+BEGIN
+  hasW := Points(attr, "width", w) & (w > 0);
+  hasH := Points(attr, "height", h) & (h > 0);
+  box := FALSE;
+  IF Len(url) < LEN(path) THEN
+    Ropes.ToString(url, path); box := PdImages.PictureSize(path, bw, bh)
+  END;
+  IF ~hasW & ~hasH & box THEN w := bw; h := bh
+  ELSIF hasW & ~hasH & box THEN h := w * bh / bw
+  ELSIF hasH & ~hasW & box THEN w := h * bw / bh
+  END;
+  d := L.NoWrap(L.Hsep(L.Text(".BP"), Quoted(L.Literal(url))));
+  IF hasW & hasH OR box THEN
+    d := L.Cat(d, L.Text(" \n[pd*h]p"));
+    d := L.Above(Above3(Nr(".nr pd*w ", w), Nr(".nr pd*h ", h),
+      L.Text(".nr pd*l (\n(.l-\n(.i)/1p")),
+      L.Above(L.Text(".if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]"), d))
+  ELSIF hasH THEN d := L.Cat(d, Nr(" ", h)); d := L.Cat(d, L.Text("p"))
+  END;
+  RETURN d
+END BP;
+
+PROCEDURE PointsDoc(p: LONGREAL): L.Doc;
+BEGIN
+  RETURN L.Cat(L.Space(), Quoted(L.Literal(Ropes.AppendString(Ropes.FromInt(ENTIER(p)), "p"))))
+END PointsDoc;
+
+(* getSizeAttrs *)
+PROCEDURE SizeAttrs*(attr: A.Attr): L.Doc;
+  VAR w, h: LONGREAL;
+BEGIN
+  IF ~Points(attr, "width", w) THEN RETURN NIL END;
+  IF ~Points(attr, "height", h) THEN RETURN PointsDoc(w) END;
+  RETURN L.Cat(PointsDoc(w), PointsDoc(h))
+END SizeAttrs;
+
+(* \c, then a .pdfhref of kind to target with contents *)
+PROCEDURE PdfHref*(kind: ARRAY OF CHAR; target: Rope; contents: L.Doc): L.Doc;
+  VAR d: L.Doc;
+BEGIN
+  d := L.NoWrap(L.Cat3(L.Text(kind), Quoted(L.Literal(target)),
+    L.Cat3(L.Text(" -A "), Quoted(L.Text("\c")), L.Cat(L.Space(), L.Text("\")))));
+  d := L.Cat3(L.Text("\c"), L.Cr(), d);
+  RETURN L.Cat3(d, L.Cat3(L.Cr(), L.Text(" -- "), Quoted(L.NoWrap(contents))), L.Cat(L.Cr(), L.Text("\&")))
+END PdfHref;
+
+(* .pdfhref M "id" *)
+PROCEDURE Anchor*(id: Rope): L.Doc;
+BEGIN
+  RETURN L.NoWrap(L.Cat(L.Text(".pdfhref M "), Quoted(L.Literal(ToAscii(id)))))
+END Anchor;
+
+(* The k-th (from 0) marker of the ordered list l (orderedListMarkers) *)
+PROCEDURE Marker*(l: A.OrderedBlk; k: LONGINT): Rope;
+  VAR m: Rope; s: LONGINT;
+BEGIN
+  CASE l.style OF
+    A.LowerAlpha, A.UpperAlpha:
+    s := l.start - 1; IF s < 0 THEN s := 0 END;
+    s := (s + k) MOD 26;
+    IF l.style = A.LowerAlpha THEN m := Ropes.FromChar(CHR(ORD("a") + s))
+    ELSE m := Ropes.FromChar(CHR(ORD("A") + s))
+    END
+  | A.UpperRoman: m := Roman(l.start + k)
+  | A.LowerRoman: m := MapCase(Roman(l.start + k), FALSE)
+  ELSE m := Ropes.FromInt(l.start + k)
+  END;
+  CASE l.delim OF
+    A.OneParen: m := CatC(m, ")")
+  | A.TwoParens: m := CatC(Cat(R("("), m), ")")
+  ELSE m := CatC(m, ".")
+  END;
+  RETURN m
+END Marker;
+
+(* For poroff, a paper size ending in "l" (a4l, letterl, but not
+   legal) is that size turned to landscape, as pandoc's groff takes it:
+   the papersize the template sees is the size's own name, and
+   landscape is set, for the template to swap the page's width and
+   height. dpost's -pl is not used: it turns the PostScript, but troff
+   would still lay the page out upright. *)
+PROCEDURE Landscape*(ctx: T.Value);
+  VAR v: T.Value; s: ARRAY 64 OF CHAR; n: LONGINT;
+BEGIN
+  v := T.Get(ctx, "papersize");
+  IF (v # NIL) & (v.kind = T.SimpleV) & (Ropes.Length(L.Render(v.doc, 0)) < LEN(s)) THEN
+    Ropes.ToString(L.Render(v.doc, 0), s);
+    n := 0; WHILE s[n] # 0X DO INC(n) END;
+    IF (n > 1) & (s[n - 1] = "l") & (s # "legal") THEN
+      s[n - 1] := 0X;
+      C.ResetField(ctx, "papersize", T.NewString(s));
+      C.ResetField(ctx, "landscape", T.NewBool(TRUE))
+    END
+  END
+END Landscape;
+
+(* Whether the engine e's last part, after any "/", is poroff *)
+PROCEDURE EndsPoroff*(e: Rope): BOOLEAN;
+  VAR n, i: LONGINT;
+BEGIN
+  n := Len(e); i := n;
+  WHILE (i > 0) & (Ropes.Fetch(e, i - 1) # "/") DO DEC(i) END;
+  RETURN Eq(Ropes.Substring(e, i, n - i), "poroff")
+END EndsPoroff;
 
 (* Tables *)
 
@@ -647,9 +848,9 @@ END MakeRow;
    body, the other rows, their spans cut into empty pieces. The cells
    are written with blocks, the head's first, then the body's, row by
    row. When the columns have relative widths, each body cell starts
-   with ".nr LL" for its width, and the result is FALSE (pandoc's
-   "simple" table is TRUE). *)
-PROCEDURE TableParts*(t: A.TableBlk; blocks: BlocksProc;
+   with ".nr LL" for its width, if setLL, which ms's macros need, and
+   the result is FALSE (pandoc's "simple" table is TRUE). *)
+PROCEDURE TableParts*(t: A.TableBlk; blocks: BlocksProc; setLL: BOOLEAN;
   VAR desc, colheadings, body: L.Doc): BOOLEAN;
   VAR simple, allNull: BOOLEAN; d: L.Doc; cs: A.ColSpec; ncols, k: LONGINT; s: Rope;
     cols, lastCol: Docs; widths: POINTER TO ARRAY OF LONGREAL; head, rows: Sh.LegacyRow;
@@ -688,7 +889,7 @@ BEGIN
     cols := NIL; lastCol := NIL; k := 0;
     WHILE (k < rows.n) & (k < ncols) DO
       d := blocks(rows.cells[k]);
-      IF ~simple THEN
+      IF setLL & ~simple THEN
         d := L.Above(L.Literal(Ropes.AppendString(Cat(R(".nr LL "), Sh.Fixed(widths[k] * 70, 1)), "n")), d)
       END;
       AddDoc(cols, lastCol, d); INC(k)
@@ -699,4 +900,6 @@ BEGIN
   RETURN simple
 END TableParts;
 
+BEGIN
+  oneLine := FALSE
 END PdRoff.

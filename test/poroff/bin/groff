@@ -1,0 +1,12 @@
+#!/bin/sh
+# A stand-in troff for tools/runporoff: names itself and its
+# arguments, then copies its input; a line "troff-warn" in it gives a
+# message, and "troff-fail" a message and status 1.
+printf '== groff %s\n' "$*"
+cat > input
+grep -q '^troff-warn' input && echo 'troff: a warning; line 1, file <standard input>' >&2
+if grep -q '^troff-fail' input; then
+  echo 'troff: a fatal error; line 1, file <standard input>' >&2
+  exit 1
+fi
+cat input

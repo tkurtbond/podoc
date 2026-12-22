@@ -1029,6 +1029,16 @@ Made by the user on 2026-11-20, on the questions of §15.
      only new differences are the `.br` podoc writes after each
      heading.
 
+139. **mm, for poroff and groff** (2026-12-22, the user's #1a #2a #3a
+     #4a #5b, from `docs/research/mm-writer.md`). `-t mm`, or `-o x.mm`,
+     writes the memorandum macros, which pandoc does not. One writer
+     and one template serve both engines, by the names both have. The
+     title is set by hand, not as a memorandum (#1a). Captions are
+     mm's, numbered, with lists of figures and tables after the
+     contents (#2a). poroff's `-mm` is mended where its contents
+     printed `\f3` (#3a, its Phase 17.16). It comes before the releases
+     (#5b). poroff is the engine unless groff is named, as for ms.
+
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
 JSON AST compared byte for byte.
@@ -3303,6 +3313,49 @@ Scheduled 2026-12-22 with poroff's Phase 17.15 (decision 135).
   the first two. Its words are split with `LC_ALL=C tr`: FreeBSD's
   `tr` takes an accented letter for part of a word, GNU's doesn't.
 - **Documentation**: docs/user/podoc.md, "PDF through poroff".
+
+## Phase 38: The mm writer [done]
+
+Scheduled 2026-12-22 (decision 139), from `docs/research/mm-writer.md`.
+
+- **`PdMm`**, on `PdRoff`, where what it shares with `PdMs` was moved:
+  `.pdfhref`, `.BP` and the other pictures, list markers, landscape
+  paper, the engine's test. ms's output is unchanged but for the
+  bookmark below.
+- **`default.mm`**: one file, `$if(poroff)$` where the engines differ.
+- **`PdOptions`**, **`PdPdf`** (`-mm`; groff's `-dpaper`),
+  **`podoc.Mod`**, **`PdFilters`** (box and keep), **`PdPic`**,
+  **`PdMermaid`**, **`PdEq`**.
+- **What the troffs do**, found by setting documents with every
+  container in every other through both, and what is done about it:
+  - a `.ne` given before the first page begins makes heirloom's troff,
+    under `-mm` and `-ms` alike, set the text up to the next page on no
+    page, so it is lost (2026-12-22; groff's doesn't) (`.pdNE`);
+  - `.HU` counts as a heading (`.pdHU`, `.pdHE`), and `.H` ends every
+    list, in both, and is an error in a note in heirloom's: a heading
+    there is text;
+  - a note set while text is diverted (a box, a keep, tbl's cell) is
+    placed by the diversion's position, so groff printed over the
+    page's foot: such notes wait for the end (`.pdFN` keeps the
+    numbers);
+  - groff 1.24.2's and 1.25.0's `.FE` takes a note that just fits
+    without counting the line that holds its mark, and then a line of
+    the text after it is lost, in a file of the plainest mm; the template gives it
+    less room. 1.23.0's does not lose it;
+  - groff 1.25.0's `.VL` with three arguments begins no list: `.LB`;
+  - groff's `.FG` and `.TB` take their page from `%`, not `P`: both
+    are set to 1 after the title's page;
+  - neither tbl nests text blocks, and heirloom's troff, the reference's too, may
+    never end on what comes of it: an inner table is rows of text.
+- **A bookmark** (`PdRoff.BookmarkText`) is on one line, without the
+  heading's notes, for mm and for ms through poroff. pandoc 3.14's own
+  prints them again under the heading; ms for groff is as pandoc's.
+- **Tests**: the cases `mm-features`, `mm-standalone`, `mm-groff` and
+  `filter-general-mm`; `tools/runporoff`'s `mm*`; and `tools/runmm`,
+  which sets `test/mm`'s ten documents, containers in containers up to
+  nine deep, through the real poroff and groff, and fails on an error,
+  a word not in the PDF or one below the page's foot.
+- **Documentation**: docs/user/podoc.md, "mm", and differences.md.
 
 ## Later, not scheduled
 
@@ -6169,3 +6222,12 @@ Scheduled 2026-12-22 with poroff's Phase 17.15 (decision 135).
   tests passed, 29 of them poroff's. Not run on the BSDs.
 - 2026-12-22: decisions 137 and 138 done. On atla, under both models,
   the same tests passed, 34 of them poroff's. Not run on the BSDs.
+- 2026-12-22: Phase 38 done (decision 139). On atla, under both
+  models, 507 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
+  eq, 6 font, 17 Lout, 39 poroff and 20 mm tests passed, and the unit
+  tests, with poroff's build tree at its Phase 17.16 and groff 1.25.0.
+  240 documents made as the ten kept were (which are among them), and the 41 cases
+  with ms output that make a document, were set through both engines
+  with no error and no word lost but those ms loses too and words
+  hyphenated in a table's cell. With `.DS` put back in the template and
+  its `.FE` left as groff's, 9 of the 20 mm tests fail. Not run on the BSDs.

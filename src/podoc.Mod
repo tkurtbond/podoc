@@ -22,7 +22,7 @@ MODULE podoc;
    megabytes PODOC_HEAP_LIMIT gives. *)
 
 IMPORT SYSTEM, GarbageCollectedHeap, Platform, PdIO, PdSource, A := PdAst, PdMarkdown, PdRst, PdOrg, PdJson,
-  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMom, PdLout, PdLoutFonts, PdConTeXt, PdMdWriter,
+  T := PdTemplate, C := PdTemplateContext, PdHtml, PdMs, PdMm, PdMom, PdLout, PdLoutFonts, PdConTeXt, PdMdWriter,
   PdInclude, PdFilters, PdMermaid, PdPic, PdEq, PdPdf, PdImages, O := PdOptions, Sh := PdShared, PdCodeAlign, PdKeywords;
 
 CONST
@@ -201,6 +201,7 @@ BEGIN
   ELSIF O.standalone & (to = "html") THEN C.GetDefault("html5", tmpl)
   ELSIF O.standalone & (to = "ms") & O.Poroff() THEN C.GetDefault("poroff.ms", tmpl)
   ELSIF O.standalone & (to = "ms") THEN C.GetDefault("ms", tmpl)
+  ELSIF O.standalone & (to = "mm") THEN C.GetDefault("mm", tmpl)
   ELSIF O.standalone & (to = "mom") THEN C.GetDefault("mom", tmpl)
   ELSIF O.standalone & (to = "lout") THEN C.GetDefault("lout", tmpl)
   ELSIF O.standalone & (to = "context") THEN C.GetDefault("context", tmpl)
@@ -225,17 +226,17 @@ BEGIN
     PdConTeXt.SetLigatures(to # "context");
     PdPdf.Source(src); PdIO.OpenOutput(src)
   ELSE
-    (* local images: copied by --extract-media; for ms, converted to
+    (* local images: copied by --extract-media; for ms and mm, converted to
        PDF (decision 23), for mom PostScript too (decision 27), for
-       Lout to PNG (Phase 31.2), and for ms for poroff to EPS (decision
+       Lout to PNG (Phase 31.2), and for ms and mm for poroff to EPS (decision
        127), or through dpdf to PDF if dpdf cannot show them (decision
        133) *)
     PdImages.ConvertPostScript(to = "mom");
     PdImages.ConvertToPng(to = "lout");
-    PdImages.ConvertToEps((to = "ms") & O.Poroff());
+    PdImages.ConvertToEps(((to = "ms") OR (to = "mm")) & O.Poroff());
     IF O.extractMedia # "" THEN
-      PdImages.Extract(Doc(text, len), O.extractMedia, (to = "ms") OR (to = "mom") OR (to = "lout"))
-    ELSIF (to = "ms") OR (to = "mom") OR (to = "lout") THEN PdImages.ForMs(Doc(text, len), O.output)
+      PdImages.Extract(Doc(text, len), O.extractMedia, (to = "ms") OR (to = "mm") OR (to = "mom") OR (to = "lout"))
+    ELSIF (to = "ms") OR (to = "mm") OR (to = "mom") OR (to = "lout") THEN PdImages.ForMs(Doc(text, len), O.output)
     END;
     PdIO.OpenOutput(O.output)
   END;
@@ -254,6 +255,10 @@ BEGIN
     PdMs.SetOptions(O.numberSections, O.wrap = "preserve", O.toc, O.tocDepth);
     IF O.wrap = "auto" THEN PdMs.SetWidth(O.columns) ELSE PdMs.SetWidth(0) END;
     PdMs.WriteDoc(Doc(text, len), tmpl)
+  ELSIF to = "mm" THEN
+    PdMm.SetOptions(O.numberSections, O.wrap = "preserve", O.toc, O.tocDepth);
+    IF O.wrap = "auto" THEN PdMm.SetWidth(O.columns) ELSE PdMm.SetWidth(0) END;
+    PdMm.WriteDoc(Doc(text, len), tmpl)
   ELSIF to = "mom" THEN
     PdMom.SetOptions(O.wrap = "preserve", O.toc, O.tocDepth, O.numberSections,
       O.referenceLocation = "document");

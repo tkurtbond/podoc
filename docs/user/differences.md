@@ -37,8 +37,9 @@ the rest have not yet been.
   extension names one (`.tex`, ...) when there is no `-f`, with 21. Inputs
   and `-o` imply formats as in pandoc, with pandoc's warnings when an
   extension names none.
-- podoc writes `html` (`html5`), `ms`, `mom`, `context`, `markdown`,
-  `plain`, `json` and PDF; pandoc has no `mom` (see The mom writer); `-t latex`, or `-o x.tex` with no `-t`, ends it with exit
+- podoc writes `html` (`html5`), `ms`, `mm`, `mom`, `context`, `markdown`,
+  `plain`, `json` and PDF; pandoc has no `mm` or `mom` (see The mm
+  writer and The mom writer); `-t latex`, or `-o x.tex` with no `-t`, ends it with exit
   status 22. The one writer extension podoc takes is `gutenberg`,
   for `plain` (and for `markdown`, where it does nothing, as in
   pandoc); any other, such as `-t markdown-raw_html`, ends podoc with
@@ -59,7 +60,7 @@ the rest have not yet been.
   each ends podoc with pandoc's message and status 83.
   `pandoc-mermaid-selenium-filter`, or `pomermaid`, given with `-F`,
   draws mermaid blocks with pomermaid, not with mermaid-cli in a
-  browser: pic for ms and mom, MetaPost for ConTeXt, and for the
+  browser: pic for ms, mm and mom, MetaPost for ConTeXt, and for the
   other formats `mermaid-images/<sha1>.svg` where the Python filter
   writes `.png`. A diagram that cannot be drawn stays a code block,
   with a warning. Each diagram's settings (`size`, `subgraphs`,
@@ -382,6 +383,40 @@ what pandoc writes with the same option, apart from what follows.
   different place, since pandoc's text for them is not podoc's.
 - Raw blocks and inlines are passed through for the format `ms`
   only.
+- For poroff, a heading's bookmark leaves its notes out. pandoc puts
+  the note's text in the bookmark's argument on lines of its own, so
+  that it is printed under the heading as well; podoc's ms for groff
+  still does as pandoc does.
+
+## The mm writer
+
+pandoc has no mm writer; `-t mm` (or `-o x.mm`) is podoc's own, for
+the memorandum macros of poroff and of groff 1.23 and later.
+
+- Quotes and code are macros of the template's own, not mm's displays
+  (`.DS`): heirloom's mm, poroff's, stops at a display inside another
+  or a footnote inside one. Lists deeper than six, its limit, are set
+  the same way. A fragment, written without `-s`, needs the template's
+  macros (`.pdQS`, `.pdCS` and others that begin with `pd`).
+- A heading inside a list, a note or a table is bold text, numbered
+  under `-N`, with its bookmark, but it is not in the table of
+  contents: mm ends every open list at a heading.
+- A note in a box, a kept block (`general.lua`) or a table is written
+  after it, so it may be a page later than its mark.
+- A table inside another table's cell, or in a note, is rows of plain
+  text: tbl cannot nest, and heirloom's mm can lose a row of one in a
+  note that runs over a page.
+- A link in a heading or a caption is its text alone. In poroff's
+  contents each entry is a link; in groff's it is not. The lists of
+  figures and tables have no links in either.
+- Text inside italic in a heading has no bold or code of its own.
+- A definition list is mm's `.VL`, the terms at the left, where every
+  term is short; otherwise each term has its own line.
+- Captions are numbered, by `.FG` and `.TB`, where podoc's ms does not
+  number them.
+- TeX math is written as its TeX, and strikeout is grey, as in ms.
+- Raw blocks and inlines are passed through for the format `mm` only,
+  not `ms`.
 
 ## The mom writer
 

@@ -70,6 +70,7 @@ VAR
   gropdf: BOOLEAN; (* whether the engine is groff or pdfmom, which run
     groff -Tpdf *)
   mom: BOOLEAN; (* whether the engine is pdfmom *)
+  mm: BOOLEAN; (* whether the writer is mm, for groff or poroff *)
   lout: BOOLEAN; (* whether the engine is polout *)
   poroff: BOOLEAN; (* whether the engine is poroff (decision 125) *)
   safe: BOOLEAN; (* whether polout runs with -S *)
@@ -243,6 +244,7 @@ BEGIN
   poroff := ~tex & (base = "poroff");
   gropdf := ~tex & ~lout & ~poroff & (base # "pdfroff");
   mom := ~tex & (base = "pdfmom");
+  mm := O.to = "mm";
   IF lout THEN LoutSettings(d) END;
   R.MakeTempDir(tmp, ok);
   IF ~ok THEN tmp := ""; PdIO.Fail("", "cannot make a temporary directory", PdIO.IOError) END;
@@ -258,6 +260,7 @@ BEGIN
   IF tex THEN R.Append(name, "/input.tex")
   ELSIF mom THEN R.Append(name, "/input.mom")
   ELSIF lout THEN R.Append(name, "/input.lout")
+  ELSIF mm THEN R.Append(name, "/input.mm")
   ELSE R.Append(name, "/input.ms")
   END
 END Source;
@@ -277,7 +280,8 @@ BEGIN
 END Contains;
 
 (* Adds the paper size arguments, from -V papersize, as pandoc does for
-   pdfroff and groff *)
+   pdfroff and groff; for mm the page's length too, -dpaper, which
+   podoc's ms template sets itself *)
 PROCEDURE AddPaper(c: R.Command);
   VAR v: T.Value; s: Path; a: ARRAY R.PathLen + 4 OF CHAR; n: LONGINT;
 BEGIN
@@ -285,6 +289,7 @@ BEGIN
   IF (v # NIL) & (v.kind = T.SimpleV) THEN
     Ropes.ToString(L.Render(v.doc, 0), s);
     n := 0; WHILE s[n] # 0X DO INC(n) END;
+    IF mm THEN a := "-dpaper="; R.Append(a, s); R.Add(c, a) END;
     a := "-P-p";
     IF (n > 0) & (s[n - 1] = "l") THEN
       s[n - 1] := 0X; R.Append(a, s); R.Add(c, a); R.Add(c, "-P-l")
@@ -338,7 +343,7 @@ BEGIN
   COPY(tmp, pdf); R.Append(pdf, "/output.pdf");
   PdIO.ReadFile(src, t, len);
   c := R.New(); R.Add(c, prog);
-  R.Add(c, "-ms");
+  IF mm THEN R.Add(c, "-mm") ELSE R.Add(c, "-ms") END;
   IF base = "pdfroff" THEN R.Add(c, "-mpdfmark"); R.Add(c, "-mspdf") ELSE R.Add(c, "-Tpdf") END;
   R.Add(c, "-e"); R.Add(c, "-t"); R.Add(c, "-k"); R.Add(c, "-KUTF-8");
   IF base = "pdfroff" THEN R.Add(c, "-i") END;
@@ -387,7 +392,7 @@ BEGIN
   END
 END PoroffSetting;
 
-(* Runs poroff's commands on the ms source (decisions 125 to 128, 132
+(* Runs poroff's commands on the ms or mm source (decisions 125 to 128, 132
    for dpdf, and 134 for their names): each is checked before any runs, as there is no poroff program to look
    for; each runs in the temporary directory on the last one's output,
    its messages passed on, and the first that fails ends the program
@@ -437,7 +442,8 @@ BEGIN
       c := R.New(); R.AddText(c, "cd"); R.Add(c, tmp); R.AddText(c, " && ");
       R.AddText(c, cmd[k]);
       IF k = Troff THEN
-        R.Add(c, "-mg"); R.Add(c, "-mpdf"); R.Add(c, "-ms");
+        R.Add(c, "-mg"); R.Add(c, "-mpdf");
+        IF mm THEN R.Add(c, "-mm") ELSE R.Add(c, "-ms") END;
         IF bp THEN R.Add(c, "-mpictures") END;
         AddOpts(c)
       END;
@@ -633,6 +639,6 @@ END CheckTerminal;
 
 BEGIN
   tmp := ""; tex := FALSE; gropdf := FALSE; mom := FALSE; lout := FALSE;
-  poroff := FALSE;
+  poroff := FALSE; mm := FALSE;
   safe := TRUE; runs := LoutRuns; seen := NIL; images := 0
 END PdPdf.

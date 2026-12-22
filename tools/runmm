@@ -1,0 +1,78 @@
+#!/bin/sh
+# runmm PODOC OUTDIR [POROFF]
+#
+# Tests PDF from the mm writer (Phase 38) with real troffs, since what
+# goes wrong in mm goes wrong there: heirloom's stops at a macro it
+# finds in the wrong place, and the PDF is lost. test/mm/nest*.md hold
+# lists, quotations, tables, notes, code and the rest inside one another,
+# up to nine deep, every word in them different (w1z, w2z, ...). Each
+# is made a PDF through poroff, whose commands are in the directory
+# POROFF, and through groff, and must give one with no error, every
+# word of the document in it, and none below the page's foot, where
+# groff's mm can put text it has lost its place with. An engine that is
+# not there, or no pdftotext, is skipped with a message. Prints an
+# "ok   - " or "FAIL - " line for each document and engine, and exits 1
+# if any failed.
+
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+  echo "usage: runmm PODOC OUTDIR [POROFF]" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+poroff=$3
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+mkdir -p "$outdir" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+if ! command -v pdftotext > /dev/null 2>&1; then
+  echo "skip - mm: no pdftotext"; exit 0
+fi
+
+# potroff, as poroff's make install names it, or troff, as in its build tree
+engines=
+p=
+[ -n "$poroff" ] && [ -x "$poroff/potroff" ] && p=po
+if [ -n "$poroff" ] && [ -x "$poroff/${p}troff" ] && [ -x "$poroff/${p}dpdf" ]; then
+  engines=poroff
+  TBL=$poroff/${p}tbl PIC=$poroff/${p}pic EQN=$poroff/${p}eqn
+  TROFF=$poroff/${p}troff DPDF=$poroff/${p}dpdf
+  export TBL PIC EQN TROFF DPDF
+else echo "skip - mm poroff: no POROFF, or no dpdf in it"
+fi
+# gropdf came to groff before mm's macros had what podoc's ask of them
+case $(groff --version 2>/dev/null | sed -n '1s/.*version //p') in
+1.2[3-9]*|1.[3-9][0-9]*|[2-9].*) engines="$engines groff" ;;
+*) echo "skip - mm groff: no groff 1.23 or later" ;;
+esac
+
+# one NAME ENGINE: the line for it, and why if it failed
+one() {
+  o=$outdir/$1.$2
+  why=
+  (cd test/mm && "$podoc" -L general.lua -N --toc -M title=T "$1.md" -t mm \
+    --pdf-engine="$2" -o "$o.pdf") 2> "$o.err" || why="status $?"
+  "$podoc" -L general.lua --wrap=none "test/mm/$1.md" -t html 2> /dev/null |
+    grep -o 'w[0-9]*z' | LC_ALL=C sort -u > "$o.words"
+  pdftotext -bbox "$o.pdf" "$o.bbox" 2> /dev/null || : > "$o.bbox"
+  grep -o 'w[0-9]*z' "$o.bbox" | LC_ALL=C sort -u > "$o.found"
+  x=$(LC_ALL=C comm -23 "$o.words" "$o.found" | tr '\n' ' ')
+  [ -n "$x" ] && why="$why; missing $x"
+  # letter paper is 792 points high; a last line's foot is at 750 at most
+  x=$(sed -n 's/.*yMax="\([0-9]*\)[^>]*>[a-z]*\(w[0-9]*z\).*/\1 \2/p' "$o.bbox" |
+    awk '$1 > 750 { print $2 }' | tr '\n' ' ')
+  [ -n "$x" ] && why="$why; below the page's foot $x"
+  if [ -z "$why" ]; then echo "ok   - mm $1 $2"
+  else echo "FAIL - mm $1 $2: ${why#; }"
+  fi
+}
+
+for e in $engines; do
+  for f in test/mm/nest*.md; do
+    n=${f#test/mm/}; one "${n%.md}" "$e"
+  done
+done > "$outdir/results"
+cat "$outdir/results"
+total=$(grep -c . "$outdir/results")
+failed=$(grep -c '^FAIL' "$outdir/results")
+echo "$((total - failed)) of $total mm tests passed"
+[ "$failed" -eq 0 ]

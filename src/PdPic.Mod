@@ -543,14 +543,14 @@ BEGIN
   RETURN b
 END Block;
 
-(* Draws the pic code blocks of d for the writer to (ms, mom, context
+(* Draws the pic code blocks of d for the writer to (ms, mm, mom, context
    and html; the others keep them as code blocks). *)
 PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
   VAR w: Walker;
 BEGIN
   NEW(w); w.doc := d; w.checked := FALSE; w.found := FALSE;
   w.coloured := FALSE; w.dir := ""; COPY(to, w.raw); w.marks := NIL;
-  IF (to = "ms") OR (to = "mom") THEN w.form := Troff
+  IF (to = "ms") OR (to = "mm") OR (to = "mom") THEN w.form := Troff
   ELSIF to = "context" THEN w.form := ConTeXt
   ELSIF to = "html" THEN w.form := Html
   ELSE w.form := None

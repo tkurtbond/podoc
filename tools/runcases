@@ -3,12 +3,12 @@
 #
 # Runs the case tests: for each CASEDIR/<name>.md, <name>.rst or <name>.org
 # (test/cases by default) and each expected output beside it,
-# <name>.<ext>, where <ext> is a format (json, html, ms, mom, lout,
+# <name>.<ext>, where <ext> is a format (json, html, ms, mm, mom, lout,
 # context, markdown, plain, source), runs
 #
 #     PODOC -t <ext> <name>.md [the words of <name>.args]
 #
-# (with --pdf-engine=groff for ms, unless <name>.args names an engine)
+# (with --pdf-engine=groff for ms (not mm), unless <name>.args names an engine)
 # (podoc reads a .rst input as reStructuredText and a .org input as
 # Org, from their extensions)
 #
@@ -38,7 +38,7 @@ for md in *.md *.rst *.org; do
   name=${md%.*}
   args=
   [ -f "$name.args" ] && args=$(cat "$name.args")
-  for ext in json html ms mom lout context markdown plain source; do
+  for ext in json html ms mm mom lout context markdown plain source; do
     [ -f "$name.$ext" ] || continue
     total=$((total + 1))
     # ms as pandoc's, for groff: podoc's default is poroff's (decision

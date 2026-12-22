@@ -308,12 +308,12 @@ BEGIN
   RETURN b
 END Block;
 
-(* Draws the eq code blocks of d for the writer to (ms, mom, context
+(* Draws the eq code blocks of d for the writer to (ms, mm, mom, context
    and html; the others keep them as code blocks) *)
 PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
   VAR w: Walker;
 BEGIN
-  IF (to = "ms") OR (to = "mom") OR (to = "context") OR (to = "html") THEN
+  IF (to = "ms") OR (to = "mm") OR (to = "mom") OR (to = "context") OR (to = "html") THEN
     NEW(w); w.doc := d; w.html := to = "html";
     w.checked := FALSE; w.found := FALSE; w.dir := "";
     A.WalkDoc(w, d);

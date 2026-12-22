@@ -528,7 +528,7 @@ END DefList;
 PROCEDURE Table(t: A.TableBlk): L.Doc;
   VAR il: A.Inlines; simple: BOOLEAN; ts, colheadings, body, d, desc: L.Doc;
 BEGIN
-  simple := Ro.TableParts(t, Blocks, desc, colheadings, body);
+  simple := Ro.TableParts(t, Blocks, TRUE, desc, colheadings, body);
   ts := Lit(".TS");
   IF colheadings # NIL THEN
     ts := L.Cat(ts, Lit(" H")); colheadings := Above(colheadings, Lit(".TH"))

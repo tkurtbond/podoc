@@ -29,7 +29,7 @@ As of 2026-11-20, Phases 1 to 15 are done and the proof of concept
 is finished:
 
 - the reader, `PdMarkdown`, and YAML metadata, `PdYaml`;
-- the writers: JSON, HTML (`PdHtml`), ms (`PdMs`), mom (`PdMom`), ConTeXt
+- the writers: JSON, HTML (`PdHtml`), ms (`PdMs`), mm (`PdMm`), mom (`PdMom`), ConTeXt
   (`PdConTeXt`), markdown and plain text (`PdMdWriter`), with templates
   (`PdTemplate`);
 - the command line, `PdOptions`;
@@ -142,6 +142,8 @@ Phase 35 too (2026-12-18). Phase 36, poroff's commands looked for as
 (2026-12-22). Phase 37, bookmarks, links and the contents after the
 title page through poroff's `-mpdf` (decision 135), is done
 (2026-12-22).
+Phase 38, the mm writer for poroff and groff (`PdMm`, decision 139),
+is done (2026-12-22); `tools/runmm` sets `test/mm` with the real ones.
 See PLAN.md's State.
 
 ## Reference material
@@ -243,7 +245,8 @@ reinstall after upgrading poc.
   (`tools/runfonts`, from `test/fonts` against `test/fonts-expected`),
 and the Lout PDF tests (`tools/runlout`, from `test/lout` against
 `test/lout-expected`, and with the real polout where it is
-installed), under both models.
+installed), and the mm tests (`tools/runmm`, `test/mm` through the
+real poroff and groff, where they are installed), under both models.
   It must not need pandoc. Expected JSON
   is pandoc 3.10's (not yet re-checked against 3.14); the writers' expected files start as pandoc's
   `--wrap=none` output and may be replaced by podoc's equivalent

@@ -1,0 +1,37 @@
+== doc.md -o doc.mm
+== warnings
+status 0
+== files
+./doc.mm
+== doc.mm
+.nr Hu 1
+.HU "A section"
+.pdfhref O 1 "A section"
+.pdfhref M "a-section"
+.P
+Some \f[I]text\f[R], \X'SetColor:0.7 0.7 0.7 rgb'struck
+out\X'SetColor:black', x\*[pdSU]2\*[pdSX] and H\*[pdSB]2\*[pdSY]O, and a
+\c
+.pdfhref W -D "http://example.com" -A "\c" \
+ -- "link"
+\& to a site.
+.na
+.TS H
+delim(@@) tab(	);
+l l.
+T{
+a
+T}	T{
+b
+T}
+_
+.TH
+T{
+1
+T}	T{
+2
+T}
+.TE
+.ad
+.P
+Done.

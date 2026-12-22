@@ -9,7 +9,8 @@
 # test/roundtrip.txt names (tools/roundtrip). None of it needs pandoc.
 # PDF through poroff is tested with stand-ins for its commands, and
 # with the real ones in $(POROFF), ~/.local/poroff/bin if it is there,
-# over the cases' ms (tools/runporoff).
+# over the cases' ms (tools/runporoff). mm is tested with the same and
+# with groff (tools/runmm).
 # `make install` installs the podoc built under $(MODEL), -OC by default
 # (32-bit INTEGER, 64-bit LONGINT), with tools/subs2yaml, in $(BINDIR),
 # and the user documentation, the templates' licence and the example
@@ -90,12 +91,14 @@ test-o2: $(TESTS:%=$(BUILD)/O2/test/%.passed) $(BUILD)/O2/cases.passed \
   $(BUILD)/O2/roundtrip.passed $(BUILD)/O2/images.passed \
   $(BUILD)/O2/mermaid.passed $(BUILD)/O2/pic.passed $(BUILD)/O2/eq.passed \
   $(BUILD)/O2/fonts.passed \
-  $(BUILD)/O2/lout.passed $(BUILD)/O2/poroff.passed
+  $(BUILD)/O2/lout.passed $(BUILD)/O2/poroff.passed \
+  $(BUILD)/O2/mm.passed
 test-oc: $(TESTS:%=$(BUILD)/OC/test/%.passed) $(BUILD)/OC/cases.passed \
   $(BUILD)/OC/roundtrip.passed $(BUILD)/OC/images.passed \
   $(BUILD)/OC/mermaid.passed $(BUILD)/OC/pic.passed $(BUILD)/OC/eq.passed \
   $(BUILD)/OC/fonts.passed \
-  $(BUILD)/OC/lout.passed $(BUILD)/OC/poroff.passed
+  $(BUILD)/OC/lout.passed $(BUILD)/OC/poroff.passed \
+  $(BUILD)/OC/mm.passed
 
 # $* is <model>/test/<Test>. A test is built from the sources, in its own
 # directory.
@@ -150,6 +153,12 @@ $(BUILD)/%/lout.passed: $(BUILD)/%/podoc $(LOUT) tools/runlout
 # ones in POROFF where they are there (tools/runporoff)
 $(BUILD)/%/poroff.passed: $(BUILD)/%/podoc $(PORO) tools/runporoff
 	tools/runporoff $(BUILD)/$*/podoc $(BUILD)/$*/poroff $(POROFF)
+	touch $@
+
+# mm set by the real troffs, those in POROFF and groff, where they are
+# there (tools/runmm)
+$(BUILD)/%/mm.passed: $(BUILD)/%/podoc $(wildcard test/mm/*) tools/runmm
+	tools/runmm $(BUILD)/$*/podoc $(BUILD)/$*/mm $(POROFF)
 	touch $@
 
 # the markdown writer's round trip (tools/roundtrip)

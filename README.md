@@ -4,7 +4,7 @@ A proof of concept: the parts of [pandoc](https://pandoc.org) that a
 set of writing builds need, as one Oberon-2 program built with the
 Peaseblossom Oberon Compiler (`poc`). It reads pandoc markdown
 with YAML metadata, reStructuredText and Org mode, writes HTML, groff
-`ms`, ConTeXt, markdown and plain text, and groff `mom` and Lout,
+`ms`, ConTeXt, markdown and plain text, and the `mm` and `mom` macros and Lout,
 which pandoc does not, and makes PDFs with `pdfroff`, `groff`,
 `context`, `pdfmom` or polout, on systems too small or too unusual
 for pandoc.
@@ -56,10 +56,10 @@ The command line is pandoc's:
     podoc [OPTIONS] [FILES]
 
 podoc reads pandoc markdown with YAML metadata, `rst` or `org` (`-f`).
-It writes `html`, `ms`, `mom`, `context`, `lout`, `markdown`, `plain`
+It writes `html`, `ms`, `mm`, `mom`, `context`, `lout`, `markdown`, `plain`
 or `json` (chosen by `-t`, or by `-o`'s extension as pandoc infers
 it), standalone with `-s` and pandoc's templates. It makes PDF with
-poroff (the default for ms), `groff`, `pdfroff`, `pdfmom`,
+poroff (the default for ms and mm), `groff`, `pdfroff`, `pdfmom`,
 `context` or polout, and it runs
 built-in code for `pandoc-include` and the Lua filters the writing
 builds use.
@@ -84,6 +84,6 @@ The release's tag, `vx.y.z`, is signed with the same key
 ## License
 
 BSD 3-Clause; see [LICENSE](LICENSE). The default templates are
-pandoc's, used under their BSD 3-Clause licence, except mom's and
+pandoc's, used under their BSD 3-Clause licence, except mm's, mom's and
 Lout's, which are podoc's own; see
 [data/templates/README](data/templates/README).

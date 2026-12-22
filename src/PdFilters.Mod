@@ -202,6 +202,7 @@ BEGIN
     ELSIF A.HasClass(a, "box") THEN
       IF w.format = "ms" THEN
         RETURN Around(w, ".sp 0.2v|.B1", ".sp 0.2v|.B2|.sp 0.2v", b)
+      ELSIF w.format = "mm" THEN RETURN Around(w, ".pdBS", ".pdBE", b)
       ELSIF w.format = "mom" THEN
         RETURN Around(w, ".BOX OUTLINED black INSET 4p", ".BOX OFF", b)
       ELSIF w.format = "lout" THEN RETURN Around(w, "@DP @RawLeftDisplay @Box {", "}", b)
@@ -214,6 +215,7 @@ BEGIN
       END
     ELSIF A.HasClass(a, "keep") THEN
       IF w.format = "ms" THEN RETURN Around(w, ".KS|", ".KE|", b)
+      ELSIF w.format = "mm" THEN RETURN Around(w, ".pdKS", ".pdKE", b)
       ELSIF w.format = "mom" THEN RETURN Around(w, ".FLOAT FORCE", ".FLOAT OFF", b)
       ELSIF w.format = "lout" THEN RETURN Around(w, "@DP @RawLeftDisplay @OneRow {", "}", b)
       END
@@ -237,11 +239,11 @@ BEGIN
   first.next := A.NewRawInline(A.S(w.format), A.S(after))
 END Wrap;
 
-(* Whether the format is a roff one, ms or mom, whose spans are written
+(* Whether the format is a roff one, ms, mm or mom, whose spans are written
    with the same escapes (mom's are podoc's own, decision 27) *)
 PROCEDURE Roff(w: GeneralWalker): BOOLEAN;
 BEGIN
-  RETURN (w.format = "ms") OR (w.format = "mom")
+  RETURN (w.format = "ms") OR (w.format = "mm") OR (w.format = "mom")
 END Roff;
 
 (* The message general.lua writes for what a format does not do *)
@@ -256,7 +258,7 @@ PROCEDURE Color(w: GeneralWalker; s: A.SpanInl; ms, cap: ARRAY OF CHAR);
   VAR t: ARRAY 64 OF CHAR;
 BEGIN
   IF Roff(w) THEN
-    IF ~w.colorSeen & (w.format = "ms") THEN
+    IF ~w.colorSeen & ((w.format = "ms") OR (w.format = "mm")) THEN
       w.colorSeen := TRUE;
       PdIO.Note('Format "', w.format, '" requires .color in a template.')
     END;

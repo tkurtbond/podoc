@@ -3,7 +3,7 @@
 #
 # Tests PDF output through poroff (Phase 33, decisions 125 to 128, and
 # 132 and 133 for dpdf). Stand-ins for poroff's commands in
-# test/poroff/bin (tbl, pic, eqn, troff, dpdf, dpost, ps2pdf) take the real ones' places, so the results do
+# test/poroff/bin (tbl, pic, eqn, troff, dpdf, dpost, ps2pdf), and for groff, take the real ones' places, so the results do
 # not depend on what is installed: each names itself and its arguments
 # and copies its input, so the stand-in PDF shows every run and the ms
 # they were given. Copies test/poroff to OUTDIR/<test>, runs PODOC
@@ -76,7 +76,7 @@ run() {
     (cd "$w" && find . -type f ! -name '*.md' ! -name '*.png' ! -name '*.eps' ! -name '*.svg' \
        ! -name stdout ! -name stderr ! -name status \
        ! -name result ! -name diff | LC_ALL=C sort)
-    for f in "$w"/*.pdf "$w"/*.ms; do
+    for f in "$w"/*.pdf "$w"/*.ms "$w"/*.mm; do
       [ -f "$f" ] || continue
       echo "== ${f#$w/}"; cat "$f"
     done
@@ -156,6 +156,14 @@ run template "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s
 # a paper size ending in l turned to landscape, but not legal
 run landscape "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=a4l
 run legal "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=legal
+
+# mm through poroff and through groff (decision 139): -mm for -ms, and
+# for groff the paper's size for troff as well as for the PDF
+run mm "$stub:$bin" doc.md -t mm -o doc.pdf
+run mm-toc "$stub:$bin" toc.md -t mm --toc -N -o toc.pdf
+run mm-images "$stub:$bin" images.md -t mm -o images.pdf
+run mm-groff "$stub:$bin" doc.md -t mm --pdf-engine=groff -V papersize=a4l -o doc.pdf
+run mm-extension "$stub:$bin" doc.md -o doc.mm
 
 # Each case's ms through poroff
 have() { command -v "$1" > /dev/null 2>&1; }

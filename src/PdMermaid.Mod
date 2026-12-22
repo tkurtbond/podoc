@@ -171,7 +171,7 @@ BEGIN
 END Options;
 
 (* Sets w's font and size from d's fontfamily and pointsize, for pic in
-   the writer to (ms or mom), with a warning for one podoc cannot
+   the writer to (ms, mm or mom), with a warning for one podoc cannot
    use. *)
 PROCEDURE Fonts(w: Walker; d: A.Doc; to: ARRAY OF CHAR);
   VAR s: Name; m: ARRAY 200 OF CHAR;
@@ -314,7 +314,7 @@ PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
 BEGIN
   NEW(w); w.doc := d; w.checked := FALSE; w.found := FALSE; w.dir := "";
   w.font := ""; w.size := ""; COPY(to, w.raw);
-  IF (to = "ms") OR (to = "mom") THEN w.form := Pic; Fonts(w, d, to)
+  IF (to = "ms") OR (to = "mm") OR (to = "mom") THEN w.form := Pic; Fonts(w, d, to)
   ELSIF to = "context" THEN w.form := Mp
   ELSE w.form := Svg
   END;

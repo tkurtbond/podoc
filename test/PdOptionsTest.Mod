@@ -89,6 +89,10 @@ BEGIN
   Pdf("html", "context", "!", "pdf-engine context is not compatible with output format html");
   Pdf("ms", "context", "!", "pdf-engine context is not compatible with output format ms");
   Pdf("", "xyz", "!", "pdf-engine xyz not known");
+  Pdf("mm", "", "mm", "poroff");
+  Pdf("mm", "groff", "mm", "groff");
+  Pdf("mm", "/opt/bin/poroff", "mm", "/opt/bin/poroff");
+  Pdf("mm", "pdfroff", "!", "pdf-engine pdfroff is not compatible with output format mm");
   Pdf("mom", "", "mom", "pdfmom");
   Pdf("", "/usr/bin/pdfmom", "mom", "/usr/bin/pdfmom");
   Pdf("mom", "pdfmom", "mom", "pdfmom");

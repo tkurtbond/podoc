@@ -4,8 +4,8 @@ podoc is a small subset of [pandoc](https://pandoc.org) 3.10, written
 in Oberon-2 and built with the Peaseblossom Oberon Compiler (`poc`).
 It reads pandoc markdown with YAML metadata, reStructuredText and
 Emacs Org mode. It writes HTML, groff
-`ms`, ConTeXt, markdown, plain text and pandoc's JSON, and groff `mom`
-and Lout, which pandoc does not, and it makes PDF with `pdfroff`,
+`ms`, ConTeXt, markdown, plain text and pandoc's JSON, and the `mm` and `mom`
+macros and Lout, which pandoc does not, and it makes PDF with `pdfroff`,
 `groff`, poroff, ConTeXt, `pdfmom` or polout. It is for systems where pandoc is too
 big to install or will not build, and it runs only the parts of pandoc
 that a set of writing builds use. Where it does those things, its
@@ -35,11 +35,12 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
     `pdfroff` is not part of groff: with the pdfmark macros, it is now
     the separate groff-pdfmark package. An older `pdfroff` left on the
     PATH may then make an empty PDF without reporting an error;
-  - for `ms` through poroff (`--pdf-engine=poroff`): poroff's `tbl`,
+  - for `ms` and `mm` through poroff (`--pdf-engine=poroff`): poroff's `tbl`,
     `eqn`, `troff` and `dpdf`, and `pic` for pictures, or `dpost` and
     Ghostscript's `ps2pdf` in place of `dpdf`, poroff's under the
     names it installs them by, `potroff` and so on, or these (see
     "PDF through poroff");
+  - for `mm` through groff: groff 1.23 or later;
   - for `context`: ConTeXt LMTX;
   - for `mom`: groff 1.23 or later, with `pdfmom`, and `pdfinfo`
     (poppler) for the sizes of images that give none (see "mom");
@@ -89,7 +90,7 @@ when no files are named. `podoc --help` lists the options:
 | Option | Meaning |
 |---|---|
 | `-f`, `-r`, `--from`, `--read` | the input format: `markdown`, `rst` or `org` |
-| `-t`, `-w`, `--to`, `--write` | `html` (`html5`), `ms`, `mom`, `lout`, `context`, `markdown`, `plain`, `json` or `pdf`; `plain+gutenberg` for Project Gutenberg's conventions |
+| `-t`, `-w`, `--to`, `--write` | `html` (`html5`), `ms`, `mm`, `mom`, `lout`, `context`, `markdown`, `plain`, `json` or `pdf`; `plain+gutenberg` for Project Gutenberg's conventions |
 | `-o FILE` | the output file; with no `-t`, its extension names the format |
 | `-s`, `--standalone` | a whole document, through a template |
 | `--template FILE` | the template (implies `-s`) |
@@ -114,9 +115,9 @@ when no files are named. `podoc --help` lists the options:
 The formats are inferred from the file names as pandoc infers them:
 `-o book.html` writes HTML, and `-o book.pdf` makes PDF. For PDF,
 `--pdf-engine` chooses the engine (`pdfroff`, `groff` or `poroff`,
-which take ms, `context`, `pdfmom`, which takes mom, or `polout`, which takes
+which take ms, the last two mm as well, `context`, `pdfmom`, which takes mom, or `polout`, which takes
 Lout), and the engine implies the writer; `-t ms` alone uses `poroff`,
-where pandoc uses `groff`, `-t context` alone uses `context`, `-t mom` alone
+where pandoc uses `groff`, `-t mm` alone uses `poroff` too, `-t context` alone uses `context`, `-t mom` alone
 uses `pdfmom`, and `-t lout` alone uses `polout`.
 With none of these named, `podoc -o book.pdf book.md` uses ms and
 `poroff`; pandoc's default, LaTeX, is not available.
@@ -143,6 +144,7 @@ can run for minutes before it stops.
     podoc -s --toc -o book.html book.md
     podoc -t ms --pdf-engine=pdfroff -V papersize=letter -o book.pdf book.md
     podoc -t context --pdf-engine=context -o book.pdf book.md
+    podoc -t mm --toc -N -o book.pdf book.md
     podoc -t mom --toc -V papersize=a4 -o book.pdf book.md
     podoc -t lout --toc -V documentclass=book -o book.pdf book.md
     podoc -F pandoc-include -L subs.lua \
@@ -235,7 +237,7 @@ given with the option pandoc uses for that filter:
 | `-F pandoc-include` | `!include` lines, with globs, `incrementSection`, and image paths rewritten |
 | `-L subs.lua` | replaces text using the `substitutions` map in the metadata |
 | `-L strip-comments.lua` | removes every paragraph that starts with `%` |
-| `-L general.lua` | the Div and Span classes, for each output format; for mom, as for ms, with `for-format mom` |
+| `-L general.lua` | the Div and Span classes, for each output format; for mm and mom, as for ms, with `for-format mm` and `for-format mom` |
 | `-L toc-columns.lua` | a two-column table of contents, for ConTeXt |
 | `-L combine-docs.lua` | the files listed in `combine` metadata, combined as one digest |
 | `-F pandoc-mermaid-selenium-filter` or `-F pomermaid` | draws the `mermaid` code blocks with pomermaid (see mermaid diagrams) |
@@ -250,7 +252,7 @@ With `-F pandoc-mermaid-selenium-filter` or `-F pomermaid`, each
 code block with the class `mermaid` is drawn by pomermaid, which must
 be in the PATH:
 
-- **ms and mom**: pomermaid's pic, as a raw block. groff draws it
+- **ms, mm and mom**: pomermaid's pic, as a raw block. groff draws it
   with `-p`, which podoc passes when it makes the PDF; to run groff
   on podoc's ms or mom yourself, give `-p` too. The diagram's text is
   in the `fontfamily` variable or metadata field, with `R` added (`TR`
@@ -314,7 +316,7 @@ box "A"; arrow; circle "B"
 ```
 ````
 
-- **ms and mom**: a raw block, for groff's pic. A block with no
+- **ms, mm and mom**: a raw block, for groff's pic. A block with no
   `.PS` line is put between `.PS` and `.PE`; one that has a `.PS`
   line (`.PS`, `.PS 3 2`, `.PS <file`) is passed as it is, so it may
   hold several pictures, or set the picture's size. groff draws it
@@ -661,6 +663,56 @@ a warning.
   Modern Typewriter lacks.
 
 The markdown, plain and JSON writers ignore the style.
+
+## mm
+
+`-t mm`, or `-o book.mm`, writes the memorandum macros, for poroff or
+groff (1.23 or later); pandoc has no mm writer. poroff makes the PDF
+unless `--pdf-engine=groff` is given:
+
+    podoc -t mm --toc -N -o book.pdf book.md
+    podoc -t mm --toc -N --pdf-engine=groff -o book.pdf book.md
+
+Text written with `-s` is for the same engine as the PDF would be. To
+set it yourself:
+
+    podoc -t mm -s -o book.mm book.md
+    potbl book.mm | potroff -mg -mpdf -mm | podpdf > book.pdf
+
+    podoc -t mm -s --pdf-engine=groff -o book.mm book.md
+    groff -t -k -mm -Tpdf book.mm > book.pdf
+
+With pictures, add `-mpictures` to `potroff`; with a `papersize`, give
+groff `-dpaper=a4 -P-pa4` (and `-P-l` for one that ends in `l`, such
+as `a4l`, landscape: `-dpaper=a4l -P-pa4 -P-l`).
+
+- Figures and tables with captions are numbered. With `--toc` a list
+  of the figures and a list of the tables follow the contents, each
+  where there are any. `--toc` puts all three after the title, which
+  then has a page of its own; `--toc-depth` limits the contents, and
+  `-N` numbers the headings.
+- The title, authors and date are set as a plain heading. mm's own
+  title macros (`.TL`, `.AU`, `.MT`), which make a memorandum, are not
+  used.
+- Raw blocks and inlines for `mm` are passed through as they are, so
+  they may hold any mm macro or troff request (`.SK`, a new page; `.2C`,
+  two columns).
+
+The default template has these variables:
+
+| Variable | Gives |
+|---|---|
+| `title`, `subtitle`, `author`, `date`, `abstract` | the title; `author` may be a list |
+| `papersize` | `letter` (the default), `legal`, `a3`, `a4`, `a5`, `b5`; ending in `l`, landscape |
+| `pointsize`, `lineheight` | in points; 10 and 12 by default, and 1.2 times the size given |
+| `fontfamily` | groff's font family; poroff has none |
+| `adjusting`, `hyphenate` | `.ad`'s argument, `l` for a ragged right; `false` for no hyphenation |
+| `code-column`, `code-gap` | see "Code highlighting" |
+| `header-includes`, `include-before`, `include-after` | as in pandoc's templates |
+
+To write your own, start from the default, `data/templates/default.mm`
+in podoc's source, and keep its macros that begin with `pd`, which the
+body uses. `$if(poroff)$` is true when the engine is poroff.
 
 ## mom
 
