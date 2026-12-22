@@ -139,6 +139,8 @@ Phase 34, ConTeXt's `--top-level-division` and
 `context-figure-location` (decision 130), is done (2026-12-17).
 Phase 35 too (2026-12-18). Phase 36, poroff's commands looked for as
 `potroff` and so on before `troff` (decision 134), is done
+(2026-12-22). Phase 37, bookmarks, links and the contents after the
+title page through poroff's `-mpdf` (decision 135), is done
 (2026-12-22).
 See PLAN.md's State.
 

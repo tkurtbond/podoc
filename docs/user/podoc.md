@@ -888,7 +888,7 @@ arguments.
 Documentation Tools in Oberon-2: its `troff` is not groff's, and its
 ms is the classic one. With `--pdf-engine=poroff`, podoc writes ms
 for it and runs, in the temporary directory, `tbl`, `pic` if the
-source has a `.PS` picture, `eqn`, `troff -mg -ms` (with
+source has a `.PS` picture, `eqn`, `troff -mg -mpdf -ms` (with
 `-mpictures` if there are images, and the options of
 `--pdf-engine-opt`) and `dpdf`, each on the one before's output.
 `dpdf` writes the PDF itself, with the URW fonts embedded; it finds
@@ -910,8 +910,7 @@ messages are passed on; one that fails ends podoc with status 43.
 - The template is `default.poroff.ms`, podoc's own (`--template`
   names another; `-t ms` alone still uses `default.ms`). It is
   `default.ms` without what heirloom's troff lacks: no `.fam`
-  (`fontfamily` is not used), no colours, and no `.pdfhref`,
-  `.pdfinfo` or bookmarks. `pointsize` and `lineheight` are points,
+  (`fontfamily` is not used) and no colours but the links'. `pointsize` and `lineheight` are points,
   as heirloom's ms takes them (`11`, or `11p`).
 - `-V papersize=a4` writes `.mediasize a4`, which troff's names
   (`letter`, `legal`, `a4` and the rest) or a width and a height
@@ -920,7 +919,16 @@ messages are passed on; one that fails ends podoc with status 43.
   size in landscape: the template swaps its width and height.
 - Options for dpdf, dpost or ps2pdf go in `DPDF`, `DPOST` or
   `PS2PDF` (`DPDF="dpdf -d"`); `--pdf-engine-opt` goes to troff.
-- Links are their text alone.
+- Headings are PDF bookmarks, links are links, and the title and
+  authors are in the PDF's information, through poroff's `-mpdf`,
+  which it has had since 2026-12-22; an older poroff stops with
+  `Cannot find library -mpdf`. A link to a span or another place that
+  is not a heading, a `Div` or an equation is left out, with dpdf's
+  warning.
+- With `--toc`, the title has a page of its own, then the table of
+  contents, its entries links, its pages numbered in roman, then the
+  text, from page 1. With no title the contents come first. Through
+  `ps2pdf`, which can't move pages, the contents come last.
 - Struck-out text is grey, as with groff, through dpost's colours.
 - Images are written as `-mpictures`' `.BP`, at the image's width
   and height, or else its own size, no wider than the line. Through

@@ -991,6 +991,20 @@ Made by the user on 2026-11-20, on the questions of §15.
      `TBL`, `TROFF` and the rest still win over both, and `ps2pdf`,
      Ghostscript's, keeps its name. With neither there, the message
      names the `po` one.
+135. **Bookmarks, links and the contents first, through poroff**
+     (2026-12-22, the user's #1a #2b #3b #4a; replaces what decisions
+     125 and 126 say of `.pdfhref`). podoc's ms for poroff has
+     `.pdfhref` and `.pdfinfo` as groff's has, read by poroff's
+     `-mpdf` (its Phase 17.15), and troff runs with `-mg -mpdf -ms`.
+     With `--toc` the title has a page of its own, unnumbered, the
+     contents follow it, numbered in roman, and the body starts at 1;
+     with no title the contents come first. dpdf moves the pages
+     (`.pdfswitchtopage`), so through `ps2pdf` the contents stay last.
+     A bookmark, a title and an author are plain text, a backslash
+     doubled for each time troff reads it (`PdfText`). A link in a
+     heading is its text alone in the contents, whose entry is a link
+     already: heirloom troff has no link inside another, and the inner
+     one put every later link wrong. groff's output is unchanged.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3250,6 +3264,20 @@ Scheduled 2026-12-22 with poroff's Phase 17.13 (decision 134).
   `po-environment`, the stand-ins given `po` names; the real check
   takes either kind of name in `POROFF`, where it was skipped for an
   install with the prefix.
+- **Documentation**: docs/user/podoc.md, "PDF through poroff".
+
+## Phase 37: poroff's bookmarks, links and contents [done]
+
+Scheduled 2026-12-22 with poroff's Phase 17.15 (decision 135).
+
+- **`PdMs`**: `.pdfhref` for poroff, `PdfText`, `linkText`.
+- **`PdPdf`**: `-mpdf` in troff's arguments.
+- **`default.poroff.ms`**: the links' colour, `.pdfinfo`, the title's
+  page and the contents moved after it.
+- **Tests**: `tools/runporoff`'s `toc`, `toc-notitle` and
+  `toc-numbered`; the real check also gives each page's first line for
+  the first two. Its words are split with `LC_ALL=C tr`: FreeBSD's
+  `tr` takes an accented letter for part of a word, GNU's doesn't.
 - **Documentation**: docs/user/podoc.md, "PDF through poroff".
 
 ## Later, not scheduled
@@ -6100,3 +6128,16 @@ Scheduled 2026-12-22 with poroff's Phase 17.13 (decision 134).
   more, and nothing else changed; the 23 poroff tests pass with it
   under both models, so `poroff real` needs a poroff of 110837a or
   later. Not run on the BSDs.
+- 2026-12-22: Phase 36 on the BSDs, at ff62056 with poroff f3b548f:
+  `make test` passes on alerik, jherek, artos, yishana and cymoril
+  (rackhir not finished). `poroff real` with poroff installed there
+  passes on all but alerik, which failed it over Arabic and CJK words:
+  FreeBSD's `tr` keeps letters outside ASCII where GNU's splits at
+  them. With `LC_ALL=C` it splits as GNU's does (tried there); the
+  test with that change (Phase 37) is not yet run there.
+- 2026-12-22: Phase 37 done (decision 135). On atla, under both
+  models, 503 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
+  eq, 6 font, 17 Lout and 26 poroff tests passed, and the unit tests,
+  `poroff real` with poroff's build tree at its Phase 17.15,
+  committed as 8c27526; an older poroff has no `-mpdf`, and its troff stops. Not
+  run on the BSDs.

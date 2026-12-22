@@ -25,8 +25,9 @@ VAR
   width: LONGINT; (* the width lines are wrapped at, 0 for none *)
   hasEngine, groff: BOOLEAN; (* the variable pdf-engine is set; to "groff" *)
   poroff: BOOLEAN; (* the engine is poroff: written for heirloom troff,
-    with no .pdfhref (hasEngine FALSE), and pictures for -mpictures
-    (decisions 125 to 127) *)
+    with pictures for -mpictures and .pdfhref for -mpdf (decisions 125
+    to 127, and 135) *)
+  linkText: BOOLEAN; (* write links as their text alone: inside another *)
 
   (* the writer's state *)
   firstPara, smallCaps, inHeader, hasInlineMath: BOOLEAN;
@@ -87,6 +88,34 @@ PROCEDURE DQ(d: L.Doc): L.Doc;
 BEGIN
   RETURN L.Cat3(L.Char(22X), d, L.Char(22X))
 END DQ;
+
+(* r as plain text in a quoted argument of poroff's .pdfinfo or
+   .pdfhref (its -mpdf): a quote doubled, and a backslash as the n that
+   leave one once troff has read it at every level there *)
+PROCEDURE PdfText(r: Rope; n: INTEGER): Rope;
+  VAR out: Rope; i, start, len: LONGINT; k: INTEGER; ch: CHAR;
+BEGIN
+  out := NIL; start := 0; len := Len(r);
+  FOR i := 0 TO len - 1 DO
+    ch := Ropes.Fetch(r, i);
+    IF (ch = 22X) OR (ch = "\") THEN
+      IF i > start THEN out := Cat(out, Ropes.Substring(r, start, i - start)) END;
+      IF ch = 22X THEN out := Ropes.AppendString(out, '""')
+      ELSE FOR k := 1 TO n DO out := CatC(out, "\") END
+      END;
+      start := i + 1
+    END
+  END;
+  IF start = 0 THEN RETURN r END;
+  RETURN Cat(out, Ropes.Substring(r, start, len - start))
+END PdfText;
+
+(* s, a title or an author, for the PDF's information *)
+PROCEDURE MetaText(s: Rope): Rope;
+BEGIN
+  IF poroff THEN RETURN PdfText(s, 4) END;
+  RETURN Ro.EscapeStr(s)
+END MetaText;
 
 (* Inlines *)
 
@@ -245,7 +274,7 @@ PROCEDURE Link(i: A.LinkInl): L.Doc;
   VAR contents: L.Doc;
 BEGIN
   contents := InlinesP(i.content, TRUE);
-  IF ~hasEngine THEN RETURN contents END;
+  IF ~hasEngine OR linkText THEN RETURN contents END;
   IF StartsWithChar(i.url, "#") THEN
     RETURN PdfHref(".pdfhref L -D ", Ro.ToAscii(Ropes.Substring(i.url, 1, Len(i.url) - 1)), contents)
   END;
@@ -445,7 +474,7 @@ BEGIN
 END DivDoc;
 
 PROCEDURE Header(h: A.HeaderBlk): L.Doc;
-  VAR contents, anchor, bookmark, backlink, toc, d: L.Doc; plain, id, secnum, t: Rope;
+  VAR contents, contents0, anchor, bookmark, backlink, toc, d: L.Doc; saved: A.BlockList; plain, id, secnum, t: Rope;
     k: INTEGER;
 BEGIN
   firstPara := TRUE;
@@ -463,7 +492,9 @@ BEGIN
   bookmark := NIL;
   IF hasEngine THEN (* only written then *)
     IF secnum # NIL THEN t := Ropes.AppendString(secnum, "  ") ELSE t := NIL END;
-    IF groff THEN t := Cat(t, plain) ELSE t := Cat(t, Ro.EscapePDFString(plain)) END;
+    IF groff THEN t := Cat(t, plain)
+    ELSIF poroff THEN t := Cat(t, PdfText(plain, 8))
+    ELSE t := Cat(t, Ro.EscapePDFString(plain)) END;
     bookmark := L.Cat3(Lit(".pdfhref O "), L.Literal(Ropes.AppendString(Ropes.FromInt(h.level), " ")),
       L.NoWrap(DQ(L.Literal(t))))
   END;
@@ -475,7 +506,16 @@ BEGIN
     t := NIL;
     FOR k := 1 TO h.level DO t := CatC(t, 9X) END;
     IF secnum # NIL THEN t := Ropes.AppendString(Cat(t, secnum), "\~\~") END;
-    toc := Above3(Lit(".XS"), L.Cat(backlink, DQ(L.NoWrap(L.Cat(L.Literal(t), contents)))),
+    IF poroff THEN
+      (* the entry is a link, and heirloom troff has none inside another:
+         the \c of one would drop the end of the entry's, and every link
+         after it would be wrong. The notes are the heading's already *)
+      saved := notes; linkText := TRUE; inHeader := TRUE;
+      contents0 := InlinesP(h.inlines, TRUE);
+      inHeader := FALSE; linkText := FALSE; notes := saved
+    ELSE contents0 := contents
+    END;
+    toc := Above3(Lit(".XS"), L.Cat(backlink, DQ(L.NoWrap(L.Cat(L.Literal(t), contents0)))),
       Lit(".XE"))
   END;
   firstPara := TRUE;
@@ -825,9 +865,7 @@ BEGIN
   Ro.ResetFonts(fonts); notes := NIL; Sh.SetCodeStyle(doc.meta);
   v := T.Get(C.variables, "pdf-engine");
   poroff := (v # NIL) & (v.kind = T.SimpleV) & EndsPoroff(L.Render(v.doc, 0));
-  (* poroff's links are their text alone, as with no engine (decision
-     126) *)
-  hasEngine := (v # NIL) & ~poroff;
+  hasEngine := v # NIL;
   groff := (v # NIL) & (v.kind = T.SimpleV) & Eq(L.Render(v.doc, 0), "groff");
   meta := doc.meta;
   title := L.Chomp(InlinesP(Sh.DocMeta(meta, "title"), FALSE));
@@ -847,12 +885,12 @@ BEGIN
   IF poroff THEN Landscape(ctx) END;
   s := NIL; authors := Sh.DocAuthors(meta);
   WHILE authors # NIL DO
-    s := Cat(s, Ro.EscapeStr(Sh.Stringify(authors.inlines)));
+    s := Cat(s, MetaText(Sh.Stringify(authors.inlines)));
     IF authors.next # NIL THEN s := Ropes.AppendString(s, "; ") END;
     authors := authors.next
   END;
   C.DefField(ctx, "author-meta", LitV(s));
-  C.DefField(ctx, "title-meta", LitV(Ro.EscapeStr(Sh.Stringify(Sh.DocMeta(meta, "title")))));
+  C.DefField(ctx, "title-meta", LitV(MetaText(Sh.Stringify(Sh.DocMeta(meta, "title")))));
   C.DefField(ctx, "toc", T.NewBool(wantToc));
   C.DefField(ctx, "hyphenate", T.NewBool(TRUE));
   IF slot = NIL THEN
@@ -886,5 +924,5 @@ END WriteDoc;
 
 BEGIN
   numberSections := FALSE; preserve := FALSE; wantToc := FALSE; tocDepth := 3;
-  width := 0; hasEngine := FALSE; groff := FALSE; poroff := FALSE; notes := NIL
+  width := 0; linkText := FALSE; hasEngine := FALSE; groff := FALSE; poroff := FALSE; notes := NIL
 END PdMs.

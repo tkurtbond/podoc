@@ -437,7 +437,7 @@ BEGIN
       c := R.New(); R.AddText(c, "cd"); R.Add(c, tmp); R.AddText(c, " && ");
       R.AddText(c, cmd[k]);
       IF k = Troff THEN
-        R.Add(c, "-mg"); R.Add(c, "-ms");
+        R.Add(c, "-mg"); R.Add(c, "-mpdf"); R.Add(c, "-ms");
         IF bp THEN R.Add(c, "-mpictures") END;
         AddOpts(c)
       END;
