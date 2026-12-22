@@ -140,6 +140,10 @@ envs=
 run toc "$stub:$bin" toc.md --pdf-engine=poroff --toc -o toc.pdf
 run toc-notitle "$stub:$bin" toc-notitle.md --pdf-engine=poroff --toc -o toc.pdf
 run toc-numbered "$stub:$bin" toc.md --pdf-engine=poroff --toc -N -o toc.pdf
+# toc in the metadata, or a variable, as --toc; false, no contents
+run toc-meta "$stub:$bin" toc.md --pdf-engine=poroff -M toc=true -o toc.pdf
+run toc-variable "$stub:$bin" toc.md --pdf-engine=poroff -V toc -o toc.pdf
+run toc-false "$stub:$bin" toc.md --pdf-engine=poroff -M toc=false -o toc.pdf
 # the template alone
 run template "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s
 # a paper size ending in l turned to landscape, but not legal

@@ -1005,6 +1005,13 @@ Made by the user on 2026-11-20, on the questions of §15.
      heading is its text alone in the contents, whose entry is a link
      already: heirloom troff has no link inside another, and the inner
      one put every later link wrong. groff's output is unchanged.
+136. **`toc: true` in the metadata, for poroff, is `--toc`**
+     (2026-12-22, the user's #1a). The template makes the contents'
+     page when `toc` is set, by the metadata or `-V toc` as well, but
+     pandoc writes the entries only for `--toc`, so the page was
+     empty. For poroff the entries are written whenever the template
+     would make the page (`PdTemplate.Holds`); groff's ms stays as
+     pandoc's. `toc: false` alone makes neither.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3274,8 +3281,9 @@ Scheduled 2026-12-22 with poroff's Phase 17.15 (decision 135).
 - **`PdPdf`**: `-mpdf` in troff's arguments.
 - **`default.poroff.ms`**: the links' colour, `.pdfinfo`, the title's
   page and the contents moved after it.
-- **Tests**: `tools/runporoff`'s `toc`, `toc-notitle` and
-  `toc-numbered`; the real check also gives each page's first line for
+- **Tests**: `tools/runporoff`'s `toc`, `toc-notitle`,
+  `toc-numbered`, `toc-meta`, `toc-variable` and `toc-false`
+  (decision 136); the real check also gives each page's first line for
   the first two. Its words are split with `LC_ALL=C tr`: FreeBSD's
   `tr` takes an accented letter for part of a word, GNU's doesn't.
 - **Documentation**: docs/user/podoc.md, "PDF through poroff".
@@ -6141,3 +6149,5 @@ Scheduled 2026-12-22 with poroff's Phase 17.15 (decision 135).
   `poroff real` with poroff's build tree at its Phase 17.15,
   committed as 8c27526; an older poroff has no `-mpdf`, and its troff stops. Not
   run on the BSDs.
+- 2026-12-22: decision 136 done. On atla, under both models, the same
+  tests passed, 29 of them poroff's. Not run on the BSDs.

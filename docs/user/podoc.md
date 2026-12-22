@@ -925,7 +925,8 @@ messages are passed on; one that fails ends podoc with status 43.
   `Cannot find library -mpdf`. A link to a span or another place that
   is not a heading, a `Div` or an equation is left out, with dpdf's
   warning.
-- With `--toc`, the title has a page of its own, then the table of
+- With `--toc`, or `toc: true` in the metadata or `-V toc` (which for
+  the other ms engines give an empty contents page), the title has a page of its own, then the table of
   contents, its entries links, its pages numbered in roman, then the
   text, from page 1. With no title the contents come first. Through
   `ps2pdf`, which can't move pages, the contents come last.

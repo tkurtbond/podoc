@@ -1321,6 +1321,14 @@ BEGIN
   END
 END Resolve;
 
+(* Whether $if(key)$ holds in the context ctx *)
+PROCEDURE Holds*(ctx: Value; key: ARRAY OF CHAR): BOOLEAN;
+  VAR v: Value; d: L.Doc;
+BEGIN
+  v := Get(ctx, key); d := NIL;
+  RETURN (v # NIL) & Resolve(v, d)
+END Holds;
+
 (* resolveVariable *)
 PROCEDURE ResolveVar(VAR var: Variable; ctx: Value; VAR d: L.Doc): BOOLEAN;
 BEGIN

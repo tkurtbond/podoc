@@ -878,6 +878,10 @@ BEGIN
     L.Close; PdIO.WriteLn;
     RETURN TRUE
   END;
+  (* toc: true in the metadata, or -V toc, for which the template makes
+     the contents' page, gives them their entries too, as --toc does
+     (decision 136); groff's ms is pandoc's, with none *)
+  IF poroff & T.Holds(ctx, "toc") THEN wantToc := TRUE END;
   slot := NIL;
   IF stream & ~T.Has(ctx, "body") THEN slot := T.Slot(tmpl, "body") END;
   IF slot = NIL THEN main := Blocks(doc.blocks) END;
