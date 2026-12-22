@@ -44,11 +44,12 @@ the rest have not yet been.
   pandoc); any other, such as `-t markdown-raw_html`, ends podoc with
   exit status 23. As in pandoc, an extension both enabled and disabled
   (`+gutenberg-gutenberg`) is on.
-- `--pdf-engine` takes only `groff`, `pdfroff`, `context` or
-  `pdfmom` (by base name, so a path is allowed); anything else ends
-  podoc with status 6, and the message lists only those four. PDF output with neither
+- `--pdf-engine` takes only `groff`, `pdfroff`, `poroff`, `context`,
+  `pdfmom` or `polout` (by base name, so a path is allowed); anything else ends
+  podoc with status 6, and the message lists only those. PDF output with neither
   `-t` nor `--pdf-engine`, which pandoc makes with LaTeX and
-  `pdflatex`, and PDF from html, end podoc with status 4.
+  `pdflatex`, podoc makes with ms and poroff. PDF from html ends podoc
+  with status 4.
 - Filters are not run. `--lua-filter` (`-L`) and `-F`/`--filter`
   name the user's filters, by file name (any directory), and podoc
   runs its built-in code in their place (see Filters):
@@ -341,6 +342,11 @@ highlighting".
 
 ## The ms writer
 
+With no `--pdf-engine`, ms is written for poroff's troff, heirloom's,
+with podoc's own template (see podoc.md, "PDF through poroff").
+pandoc writes it for groff; `--pdf-engine=groff` or `pdfroff` gives
+what pandoc writes with the same option, apart from what follows.
+
 - Code is highlighted only as Code highlighting says, with fonts
   (`\f[CB]`, `\f[CI]`), not tokens. By default, pandoc 3.14's ms
   writer highlights code blocks and inline code that name a language,
@@ -564,6 +570,8 @@ podoc makes PDF as pandoc 3.10 does with `pdfroff`, `groff` and
 the same messages and exit statuses (43 when the engine fails, 47 when
 it is not there, 4 for PDF to a terminal). It differs in these ways.
 
+- With `-t ms` and no `--pdf-engine`, podoc makes PDF with poroff,
+  where pandoc uses groff; `--pdf-engine=groff` uses groff.
 - The programs run through `/bin/sh`, each argument quoted, so podoc
   needs a POSIX shell, `mkdir`, `cp` and `rm`. The temporary directory
   is `podoc<pid>-<n>` under `TMPDIR`, or `/tmp`.

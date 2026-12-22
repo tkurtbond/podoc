@@ -71,8 +71,10 @@ tight b
 .RE
 .LP
 Inside a div.
+.pdfhref M "inner"
 .LP
 nested
+.pdfhref M "d"
 .LP
 Html div text.
 Section text.

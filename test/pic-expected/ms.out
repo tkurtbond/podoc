@@ -1,6 +1,9 @@
 == doc.md -t ms -F mppic
 .SH 1
 Pictures
+.br
+.pdfhref O 1 "Pictures"
+.pdfhref M "pictures"
 .LP
 A picture without \f[CR].PS\f[R]:
 .PS
@@ -32,6 +35,9 @@ print(\(dq.PS\(dq)
 .fi
 .SH 2
 Right after a heading
+.br
+.pdfhref O 2 "Right after a heading"
+.pdfhref M "right-after-a-heading"
 .LP
 .PS
 box "after"
@@ -39,6 +45,9 @@ box "after"
 .QS
 .SH 3
 In a quote
+.br
+.pdfhref O 3 "In a quote"
+.pdfhref M "in-a-quote"
 .LP
 .PS
 box "quoted"

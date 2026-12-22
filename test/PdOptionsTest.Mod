@@ -76,8 +76,8 @@ BEGIN
   Format("a.zz", "");
   Format("noext", "");
   Format("dir.md/noext", "");
-  Pdf("", "", "latex", "pdflatex");
-  Pdf("ms", "", "ms", "groff");
+  Pdf("", "", "ms", "poroff");
+  Pdf("ms", "", "ms", "poroff");
   Pdf("context", "", "context", "context");
   Pdf("html", "", "html", "weasyprint");
   Pdf("", "pdfroff", "ms", "pdfroff");

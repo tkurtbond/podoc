@@ -8,6 +8,7 @@
 #
 #     PODOC -t <ext> <name>.md [the words of <name>.args]
 #
+# (with --pdf-engine=groff for ms, unless <name>.args names an engine)
 # (podoc reads a .rst input as reStructuredText and a .org input as
 # Org, from their extensions)
 #
@@ -40,9 +41,15 @@ for md in *.md *.rst *.org; do
   for ext in json html ms mom lout context markdown plain source; do
     [ -f "$name.$ext" ] || continue
     total=$((total + 1))
+    # ms as pandoc's, for groff: podoc's default is poroff's (decision
+    # 138), which tools/runporoff tests
+    engine=
+    if [ "$ext" = ms ]; then
+      case $args in *--pdf-engine*) ;; *) engine=--pdf-engine=groff ;; esac
+    fi
     # $args is split into words on purpose
     # shellcheck disable=SC2086
-    "$podoc" -t "$ext" "$md" $args > "$outdir/$name.$ext" 2> "$outdir/$name.$ext.err"
+    "$podoc" -t "$ext" $engine "$md" $args > "$outdir/$name.$ext" 2> "$outdir/$name.$ext.err"
     status=$?
     errors=/dev/null
     if [ -f "$name.$ext.errors" ]; then errors=$name.$ext.errors

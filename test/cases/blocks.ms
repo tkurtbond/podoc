@@ -1,13 +1,25 @@
 .SH 1
 A heading
+.br
+.pdfhref O 1 "A heading"
+.pdfhref M "a-heading"
 .LP
 Some text here over two lines.
 .SH 2
 Another heading
+.br
+.pdfhref O 2 "Another heading"
+.pdfhref M "own"
 .SH 1
 A heading
+.br
+.pdfhref O 1 "A heading"
+.pdfhref M "a-heading-1"
 .SH 2
 A heading
+.br
+.pdfhref O 2 "A heading"
+.pdfhref M "a-heading-2"
 .IP
 .nf
 \f[CR]

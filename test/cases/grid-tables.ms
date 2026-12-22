@@ -226,6 +226,9 @@ T}
 .ad
 .SH 2
 Grid Tables
+.br
+.pdfhref O 2 "Grid Tables"
+.pdfhref M "grid-tables"
 .PP
 .na
 .nr LLold \n[LL]
@@ -407,18 +410,27 @@ T{
 .nr LL 18.5n
 .SH 1
 col 1
+.br
+.pdfhref O 1 "col 1"
+.pdfhref M "col-1"
 .LP
 col 1
 T}	T{
 .nr LL 11.7n
 .SH 1
 col 2
+.br
+.pdfhref O 1 "col 2"
+.pdfhref M "col-2"
 .LP
 col 2
 T}	T{
 .nr LL 12.6n
 .SH 1
 col 3
+.br
+.pdfhref O 1 "col 3"
+.pdfhref M "col-3"
 .LP
 col 3
 T}

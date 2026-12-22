@@ -1,5 +1,8 @@
 .SH 1
 Head \f[CB]\f[CB]IF\f[CB] x \f[CBI](* c *)\f[CB] \f[CB]END\f[CB]\f[B]
+.br
+.pdfhref O 1 "Head IF x (* c *) END"
+.pdfhref M "head-if-x-c-end"
 .LP
 Inline
 \f[CR]\f[CB]IF\f[CR] x \f[CB]THEN\f[CR] \f[CI](* c *)\f[CR] \f[CB]END\f[CR]\f[R],

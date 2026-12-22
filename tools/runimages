@@ -72,11 +72,13 @@ run extract-json "$bin" -t json --extract-media=media
 check extract-json
 run extract-html "$bin" -t html --extract-media=media
 check extract-html
-run extract-ms "$bin" -t ms --extract-media=media
+# ms for groff, as pandoc writes it; for poroff, the default,
+# tools/runporoff tests it
+run extract-ms "$bin" -t ms --pdf-engine=groff --extract-media=media
 check extract-ms
-run ms-stdout "$bin" -t ms
+run ms-stdout "$bin" -t ms --pdf-engine=groff
 check ms-stdout
-run ms-file "$bin" -t ms -o out/doc.ms
+run ms-file "$bin" -t ms --pdf-engine=groff -o out/doc.ms
 cat "$outdir/ms-file/doc/out/doc.ms" >> "$outdir/ms-file/out"
 check ms-file
 run lout-stdout "$bin" -t lout
@@ -101,7 +103,7 @@ check $name
 # Conversion, with the converters installed
 have() { command -v "$1" > /dev/null 2>&1; }
 if have rsvg-convert && { have img2pdf || have magick || have convert; }; then
-  run convert "$PATH" -t ms -o out/doc.ms
+  run convert "$PATH" -t ms --pdf-engine=groff -o out/doc.ms
   w=$outdir/convert
   grep '^\.PDFPIC' "$w/doc/out/doc.ms" >> "$w/out"
   for f in "$w"/doc/out/doc-media/*.pdf; do

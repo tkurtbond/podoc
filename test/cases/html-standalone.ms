@@ -51,6 +51,18 @@
 .ds CH
 .ds CF %
 .hy
+.\" color for links (rgb)
+.ds PDFHREF.COLOUR   0.35 0.00 0.60
+.\" border for links (default none)
+.ds PDFHREF.BORDER   0 0 0
+.\" pdf outline fold level
+.nr PDFOUTLINE.FOLDLEVEL 3
+.\" start out in outline view
+.pdfview /PageMode /UseOutlines
+.\" ***************************************************************
+.\" PDF metadata
+.pdfinfo /Title "Feature test & more"
+.pdfinfo /Author "Jane Doe"
 .TL
 Feature \f[I]test\f[R] & more
 .AU
@@ -65,6 +77,13 @@ true
 .1C
 .NH 1
 Intro
+.br
+.pdfhref O 1 "\*[SN]  Intro"
+.pdfhref M "intro"
+.XS
+.pdfhref L -D "intro" \
+ -- "	\*[SN]\~\~Intro"
+.XE
 .LP
 Text with a note\**
 .FS
@@ -77,7 +96,20 @@ and another.\**
 Inline \f[I]note\f[R] here.
 .FE
 .NH 2
-Sub link here
+Sub \c
+.pdfhref W -D "http://x.com" -A "\c" \
+ -- "link"
+\& here
+.br
+.pdfhref O 2 "\*[SN]  Sub link here"
+.pdfhref M "sub-link-here"
+.XS
+.pdfhref L -D "sub-link-here" \
+ -- "		\*[SN]\~\~Sub \c
+.pdfhref W -D "http://x.com" -A "\c" \
+ -- "link"
+\& here"
+.XE
 .IP \(bu 3
 ☐ todo
 .IP \(bu 3
@@ -102,16 +134,28 @@ alpha
 beta
 .SH 3
 Deep
+.br
+.pdfhref O 3 "Deep"
+.pdfhref M "deep"
+.XS
+.pdfhref L -D "deep" \
+ -- "			Deep"
+.XE
 .NH 4
 Unlisted
+.br
+.pdfhref O 4 "\*[SN]  Unlisted"
+.pdfhref M "unlisted"
 .LP
 left
 .LP
 right
+.pdfhref M "d1"
 .LP
 Inside div.
 \" .IMAGE "fig.png" "225p" "70p"
-.ce 1
+.ce 2
+.pdfhref M "fig1"
 A figure caption
 .sp 1
 .LP
@@ -234,8 +278,24 @@ T}
 .ad
 .NH 1
 Second
+.br
+.pdfhref O 1 "\*[SN]  Second"
+.pdfhref M "second"
+.XS
+.pdfhref L -D "second" \
+ -- "	\*[SN]\~\~Second"
+.XE
 .LP
-Back link a\(atb.com and mail and int.
+Back link \c
+.pdfhref W -D "mailto:a%40b.com" -A "\c" \
+ -- "a\(atb.com"
+\& and \c
+.pdfhref W -D "mailto:x%40y.z" -A "\c" \
+ -- "mail"
+\& and \c
+.pdfhref L -D "intro" -A "\c" \
+ -- "int"
+\&.
 .PP
 Cite H\*<2\*>O \m[strikecolor]s\m[] \*{sup\*}
 .PP
@@ -252,7 +312,17 @@ code note
 .FE
 .SH 2
 Empty header
+.br
+.pdfhref O 2 "Empty header"
+.pdfhref M "empty-header"
+.XS
+.pdfhref L -D "empty-header" \
+ -- "		Empty header"
+.XE
 .NH 7
 Not header
+.br
+.pdfhref O 7 "\*[SN]  Not header"
+.pdfhref M "not-header"
 .TC
 .pdfsync

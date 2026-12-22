@@ -1,5 +1,8 @@
 .LP
-Hello Seltroti, \f[I]Trugunma\f[R] \f[CR]|SCA|\f[R] Yibadoob.
+Hello Seltroti, \f[I]Trugunma\f[R] \f[CR]|SCA|\f[R] \c
+.pdfhref W -D "u" -A "\c" \
+ -- "Yibadoob"
+\&.
 .QS
 .LP
 quoted kept

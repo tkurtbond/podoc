@@ -1,7 +1,13 @@
 .SH 1
 Héading with x\*{2\*} and H\*<2\*>O and S\s-2MALL\s0
+.br
+.pdfhref O 1 "Héading with x² and H₂O and SMALL"
+.pdfhref M "he-ad"
 .SH 2
 Unnumbered \(lqquoted\(rq heading
+.br
+.pdfhref O 2 "Unnumbered “quoted” heading"
+.pdfhref M "unnumbered-quoted-heading"
 .LP
 \&.leading period and `single' \(lqdouble\(rq and \(at \(ti \(ha \(ga
 and a M\s-2IXED\s0 S\s-2MALLCAPS\s0 3\s-2X\s0.
@@ -93,7 +99,16 @@ code note
 .fi
 .FE
 .LP
-link and web and me\(atexample.com.
+\c
+.pdfhref L -D "he-ad" -A "\c" \
+ -- "link"
+\& and \c
+.pdfhref W -D "https://example.com/a%20b?q=1%40x" -A "\c" \
+ -- "web"
+\& and \c
+.pdfhref W -D "mailto:me%40example.com" -A "\c" \
+ -- "me\(atexample.com"
+\&.
 .IP "\f[B]Term with note\**
 .FS
 in a term
@@ -103,6 +118,7 @@ def
 .RS 3
 .RE
 .HLINE
+.pdfhref M "div-id"
 .LP
 Div para.
 .PP

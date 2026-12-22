@@ -17,7 +17,7 @@ MODULE PdOptions;
    Filters (--lua-filter, -F/--filter) are kept in command-line order,
    for the built-in filters that replace them. *)
 
-IMPORT ArgParser, PdIO, A := PdAst, C := PdTemplateContext;
+IMPORT ArgParser, PdIO, A := PdAst, T := PdTemplate, C := PdTemplateContext;
 
 CONST
   (* filter kinds *)
@@ -262,8 +262,10 @@ END Pairs;
 (* Works out the writer and engine for PDF output from writer, -t ("" if
    none or "pdf"), and engine, --pdf-engine ("" if none), as pandoc's
    pdfWriterAndProg: sets w and e and returns TRUE, or sets err to
-   pandoc's message and returns FALSE. Without either, pandoc uses latex
-   and pdflatex, which podoc does not have. *)
+   pandoc's message and returns FALSE. For ms alone the engine is
+   poroff, where pandoc's is groff (decision 137). Without either it is
+   ms and poroff too (decision 138), where pandoc uses latex and
+   pdflatex, which podoc does not have. *)
 PROCEDURE PdfWriterAndEngine*(writer, engine: ARRAY OF CHAR;
   VAR w, e, err: ARRAY OF CHAR): BOOLEAN;
   VAR base: String; ok: BOOLEAN;
@@ -271,10 +273,10 @@ BEGIN
   ok := TRUE; err[0] := 0X;
   BaseName(engine, base);
   IF (writer = "") & (engine = "") THEN
-    COPY("latex", w); COPY("pdflatex", e)
+    COPY("ms", w); COPY("poroff", e)
   ELSIF engine = "" THEN
     COPY(writer, w);
-    IF writer = "ms" THEN COPY("groff", e)
+    IF writer = "ms" THEN COPY("poroff", e) (* pandoc: groff (decision 137) *)
     ELSIF writer = "mom" THEN COPY("pdfmom", e)
     ELSIF writer = "lout" THEN COPY("polout", e)
     ELSIF writer = "context" THEN COPY("context", e)
@@ -1017,6 +1019,11 @@ BEGIN
       FormatFromPath(output, to);
       IF to = "" THEN CouldNotDeduce(fmt, "html"); to := "html" END
     END
+  END;
+  (* ms written as text is for poroff too, unless an engine is named
+     (decision 138) *)
+  IF (to = "ms") & (pdfEngine = "") & ~T.Has(C.variables, "pdf-engine") THEN
+    pdfEngine := "poroff"
   END;
   COPY(to, filterFormat);
   IF to = "html5" THEN to := "html" END;

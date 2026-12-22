@@ -1,6 +1,9 @@
 == doc.md -t ms
 .SH 1
 Pictures
+.br
+.pdfhref O 1 "Pictures"
+.pdfhref M "pictures"
 .LP
 A picture without \f[CR].PS\f[R]:
 .IP
@@ -48,6 +51,9 @@ print(\(dq.PS\(dq)
 .fi
 .SH 2
 Right after a heading
+.br
+.pdfhref O 2 "Right after a heading"
+.pdfhref M "right-after-a-heading"
 .IP
 .nf
 \f[CR]
@@ -57,6 +63,9 @@ box \(dqafter\(dq
 .QS
 .SH 3
 In a quote
+.br
+.pdfhref O 3 "In a quote"
+.pdfhref M "in-a-quote"
 .IP
 .nf
 \f[CR]

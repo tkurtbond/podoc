@@ -1,6 +1,9 @@
 .SH 1
 🏛️ The Grand Senate Chamber of Galactic
 Hunters Reconvenes
+.br
+.pdfhref O 1 "🏛️ The Grand Senate Chamber of Galactic Hunters Reconvenes"
+.pdfhref M "the-grand-senate-chamber-of-galactic-hunters-reconvenes"
 .LP
 👨‍👩‍👧 family 👍🏽 thumbs 1️⃣ keycap ❤️‍🔥 heart
 🇺🇸 flag a🏽 tone x️ selector words to

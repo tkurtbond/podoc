@@ -1,5 +1,8 @@
 .SH 1
 Intro
+.br
+.pdfhref O 1 "Intro"
+.pdfhref M "intro"
 .LP
 Text with a note\**
 .FS
@@ -12,7 +15,13 @@ and another.\**
 Inline \f[I]note\f[R] here.
 .FE
 .SH 2
-Sub link here
+Sub \c
+.pdfhref W -D "http://x.com" -A "\c" \
+ -- "link"
+\& here
+.br
+.pdfhref O 2 "Sub link here"
+.pdfhref M "sub-link-here"
 .IP \(bu 3
 ☐ todo
 .IP \(bu 3
@@ -37,16 +46,24 @@ alpha
 beta
 .SH 3
 Deep
+.br
+.pdfhref O 3 "Deep"
+.pdfhref M "deep"
 .SH 4
 Unlisted
+.br
+.pdfhref O 4 "Unlisted"
+.pdfhref M "unlisted"
 .LP
 left
 .LP
 right
+.pdfhref M "d1"
 .LP
 Inside div.
 \" .IMAGE "fig.png" "225p" "70p"
-.ce 1
+.ce 2
+.pdfhref M "fig1"
 A figure caption
 .sp 1
 .LP
@@ -169,8 +186,20 @@ T}
 .ad
 .SH 1
 Second
+.br
+.pdfhref O 1 "Second"
+.pdfhref M "second"
 .LP
-Back link a\(atb.com and mail and int.
+Back link \c
+.pdfhref W -D "mailto:a%40b.com" -A "\c" \
+ -- "a\(atb.com"
+\& and \c
+.pdfhref W -D "mailto:x%40y.z" -A "\c" \
+ -- "mail"
+\& and \c
+.pdfhref L -D "intro" -A "\c" \
+ -- "int"
+\&.
 .PP
 Cite H\*<2\*>O \m[strikecolor]s\m[] \*{sup\*}
 .PP
@@ -187,5 +216,11 @@ code note
 .FE
 .SH 2
 Empty header
+.br
+.pdfhref O 2 "Empty header"
+.pdfhref M "empty-header"
 .SH 7
 Not header
+.br
+.pdfhref O 7 "Not header"
+.pdfhref M "not-header"

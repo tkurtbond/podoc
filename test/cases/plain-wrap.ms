@@ -1,13 +1,17 @@
 .SH 1
 A heading that is quite long and would wrap if headings were wrapped at
 all
+.br
+.pdfhref O 1 "A heading that is quite long and would wrap if headings were wrapped at all"
+.pdfhref M "a-heading-that-is-quite-long-and-would-wrap-if-headings-were-wrapped-at-all"
 .LP
 Averyveryveryverylongwordthatisdefinitelywiderthanthecolumnwidth and
 more words after it.
 .PP
-See
-https://example.com/a/very/long/path/that/goes/on/and/on/forever/index.html
-here.
+See \c
+.pdfhref W -D "https://example.com/a/very/long/path/that/goes/on/and/on/forever/index.html" -A "\c" \
+ -- "https://example.com/a/very/long/path/that/goes/on/and/on/forever/index.html"
+\& here.
 .PP
 日本語の文章はとても長くて、行の幅を超えてしまうかもしれません。これは試験です。한국어
 문장도 있습니다.

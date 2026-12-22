@@ -1012,6 +1012,22 @@ Made by the user on 2026-11-20, on the questions of §15.
      empty. For poroff the entries are written whenever the template
      would make the page (`PdTemplate.Holds`); groff's ms stays as
      pandoc's. `toc: false` alone makes neither.
+137. **poroff is the engine for ms when none is named** (2026-12-22,
+     the user's). `-t ms -o x.pdf` runs poroff, where pandoc runs
+     groff; `--pdf-engine=groff` asks for groff. If poroff's commands
+     are missing podoc stops with status 47, naming `potbl`; it does
+     not fall back on groff, whose PDF differs.
+138. **ms as text, and PDF with nothing named, are poroff's too**
+     (2026-12-22, the user's #1b #2b). `-t ms` or `-o x.ms` with no
+     `--pdf-engine` writes ms for poroff, its template and pictures as
+     decisions 126, 133 and 135 have them, where pandoc writes it for
+     groff; `--pdf-engine=groff` gives pandoc's. `-o x.pdf` alone uses
+     ms and poroff, where pandoc uses LaTeX. `-V pdf-engine=...` counts
+     as naming one for the text. The ms cases, checked against
+     pandoc's, now run with `--pdf-engine=groff`, so they have its
+     `.pdfhref` lines; `tools/compare` gives both the option. Its
+     only new differences are the `.br` podoc writes after each
+     heading.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -6151,3 +6167,5 @@ Scheduled 2026-12-22 with poroff's Phase 17.15 (decision 135).
   run on the BSDs.
 - 2026-12-22: decision 136 done. On atla, under both models, the same
   tests passed, 29 of them poroff's. Not run on the BSDs.
+- 2026-12-22: decisions 137 and 138 done. On atla, under both models,
+  the same tests passed, 34 of them poroff's. Not run on the BSDs.

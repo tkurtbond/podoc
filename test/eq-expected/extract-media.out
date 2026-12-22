@@ -2,11 +2,20 @@
 .LP
 Before.
 .LP
-.PDFPIC "media/eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf"
+.nr pd*w 55
+.nr pd*h 12
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "media/eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf" \n[pd*h]p
 .PP
 Between.
 .LP
-.PDFPIC "media/eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.pdf"
+.pdfhref M "bad"
+.nr pd*w 55
+.nr pd*h 12
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "media/eq-images/3dbf18f293f88315159b8239e2c93f8e9cc8cb22.pdf" \n[pd*h]p
 .IP
 .nf
 \f[CR]
@@ -26,7 +35,12 @@ not an equation
 \f[]
 .fi
 .LP
-.PDFPIC "media/eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf"
+.pdfhref M "circle"
+.nr pd*w 55
+.nr pd*h 12
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "media/eq-images/8fc3959e8cd9612aef895aad3ea7c73b82b882fa.pdf" \n[pd*h]p
 .PP
 After.
 == warnings

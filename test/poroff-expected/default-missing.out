@@ -1,0 +1,5 @@
+== doc.md -t ms -o doc.pdf
+== warnings
+podoc: 'potbl' not found. Please select a different --pdf-engine or install 'potbl'
+status 47
+== files

@@ -1,5 +1,8 @@
 .SH 1
 Images
+.br
+.pdfhref O 1 "Images"
+.pdfhref M "images"
 \" .IMAGE "img/dot.png" "0p"
 .ce 1
 A dot

@@ -51,6 +51,18 @@
 .ds CH
 .ds CF %
 .hy
+.\" color for links (rgb)
+.ds PDFHREF.COLOUR   0.35 0.00 0.60
+.\" border for links (default none)
+.ds PDFHREF.BORDER   0 0 0
+.\" pdf outline fold level
+.nr PDFOUTLINE.FOLDLEVEL 3
+.\" start out in outline view
+.pdfview /PageMode /UseOutlines
+.\" ***************************************************************
+.\" PDF metadata
+.pdfinfo /Title ""
+.pdfinfo /Author ""
 .\" 1 column (use .2C for two column)
 .1C
 .LP

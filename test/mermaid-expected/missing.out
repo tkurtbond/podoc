@@ -1,6 +1,9 @@
 == doc.md -t ms -F pomermaid
 .SH 1
 Diagrams
+.br
+.pdfhref O 1 "Diagrams"
+.pdfhref M "diagrams"
 .IP
 .nf
 \f[CR]

@@ -59,7 +59,8 @@ podoc reads pandoc markdown with YAML metadata, `rst` or `org` (`-f`).
 It writes `html`, `ms`, `mom`, `context`, `lout`, `markdown`, `plain`
 or `json` (chosen by `-t`, or by `-o`'s extension as pandoc infers
 it), standalone with `-s` and pandoc's templates. It makes PDF with
-`pdfroff`, `groff`, `pdfmom`, `context` or polout, and it runs
+poroff (the default for ms), `groff`, `pdfroff`, `pdfmom`,
+`context` or polout, and it runs
 built-in code for `pandoc-include` and the Lua filters the writing
 builds use.
 `podoc --help` lists the options.

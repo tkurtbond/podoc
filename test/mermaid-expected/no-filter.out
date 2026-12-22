@@ -1,6 +1,9 @@
 == doc.md -t ms
 .SH 1
 Diagrams
+.br
+.pdfhref O 1 "Diagrams"
+.pdfhref M "diagrams"
 .IP
 .nf
 \f[CR]

@@ -20,7 +20,8 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
   globs (`opendir`, `readdir`, `stat`), and needs no other C library.
 - To run: a POSIX `/bin/sh`. For PDF output, it also needs `mkdir`,
   `cp` and `rm`, plus the engine:
-  - for `ms`: groff with `gropdf` and `-k` (`preconv`). groff 1.23.0
+  - for `ms`: poroff, the default (see "PDF through poroff"); or, with
+    `--pdf-engine=groff`, groff with `gropdf` and `-k` (`preconv`). groff 1.23.0
     and 1.22.4 work (1.22.4 numbers the contents page "1", not "i");
     1.19.2, as in NetBSD's base system, does not. groff 1.24.2 and
     1.25.0 work with `--pdf-engine=groff` (with pandoc's ms output,
@@ -114,10 +115,16 @@ The formats are inferred from the file names as pandoc infers them:
 `-o book.html` writes HTML, and `-o book.pdf` makes PDF. For PDF,
 `--pdf-engine` chooses the engine (`pdfroff`, `groff` or `poroff`,
 which take ms, `context`, `pdfmom`, which takes mom, or `polout`, which takes
-Lout), and the engine implies the writer; `-t ms` alone uses `groff`,
-as pandoc does, `-t context` alone uses `context`, `-t mom` alone
+Lout), and the engine implies the writer; `-t ms` alone uses `poroff`,
+where pandoc uses `groff`, `-t context` alone uses `context`, `-t mom` alone
 uses `pdfmom`, and `-t lout` alone uses `polout`.
-PDF needs one of these. pandoc's default, LaTeX, is not available.
+With none of these named, `podoc -o book.pdf book.md` uses ms and
+`poroff`; pandoc's default, LaTeX, is not available.
+
+ms written as text (`-t ms`, `-o book.ms`) is for poroff too, through
+`potroff -mg -mpdf -ms`, unless `--pdf-engine=groff` or `pdfroff` is
+given, for ms as pandoc writes it. Give that option for a document
+or a `--template` with groff's own requests in it.
 
 ### Memory
 
@@ -886,7 +893,8 @@ arguments.
 
 [poroff](https://github.com/tkurtbond/poroff) is the Heirloom
 Documentation Tools in Oberon-2: its `troff` is not groff's, and its
-ms is the classic one. With `--pdf-engine=poroff`, podoc writes ms
+ms is the classic one. With `--pdf-engine=poroff`, or `-t ms` and no
+`--pdf-engine`, podoc writes ms
 for it and runs, in the temporary directory, `tbl`, `pic` if the
 source has a `.PS` picture, `eqn`, `troff -mg -mpdf -ms` (with
 `-mpictures` if there are images, and the options of
@@ -908,7 +916,7 @@ starts, and stops with status 47 if one is missing. A command's
 messages are passed on; one that fails ends podoc with status 43.
 
 - The template is `default.poroff.ms`, podoc's own (`--template`
-  names another; `-t ms` alone still uses `default.ms`). It is
+  names another; `--pdf-engine=groff` uses `default.ms`). It is
   `default.ms` without what heirloom's troff lacks: no `.fam`
   (`fontfamily` is not used) and no colours but the links'. `pointsize` and `lineheight` are points,
   as heirloom's ms takes them (`11`, or `11p`).
@@ -942,8 +950,7 @@ messages are passed on; one that fails ends podoc with status 43.
   image at a URL is replaced by its description, as `dpdf` does not
   fetch it. Through `ps2pdf`, images are converted to EPS (a PDF with
   `pdftops -eps`, its first page; any other image to PDF first) and
-  sized by their bounding boxes. With `--pdf-engine=poroff -t ms -o
-  out.ms`, the converted files go in `out-media/` as the PDFs do for
+  sized by their bounding boxes. With `-t ms -o out.ms`, the converted files go in `out-media/` as the PDFs do for
   groff.
 - Code set in bold italic uses `CX`, heirloom's Courier Bold
   Oblique, which the template mounts as groff's `CBI`.
@@ -989,7 +996,7 @@ an image type (`.svg`, `.png`, `.jpg`, `.gif`, ...), to PDF and writes
 EPS and PostScript images (`.eps` and `.ps`, in lower case, as pandoc
 matches them) are written as `.PSPIC`, which `groff -Tps` and
 `pdfroff` show and `groff -Tpdf` ignores. So for PDF made with
-`--pdf-engine=groff`, the default for ms, podoc converts them to PDF
+`--pdf-engine=groff`, podoc converts them to PDF
 with Ghostscript (`gs`), cropped to their bounding box, and writes
 `.PDFPIC`. Without `gs`, or if the conversion fails, podoc warns and
 the image is left out, as before. `-t ms` output and `pdfroff` keep

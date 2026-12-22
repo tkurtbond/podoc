@@ -1,6 +1,9 @@
 == doc.md -t ms -F pandoc-mermaid-selenium-filter
 .SH 1
 Diagrams
+.br
+.pdfhref O 1 "Diagrams"
+.pdfhref M "diagrams"
 .\" pomermaid stub: --font TR --size 10: flowchart TD
 .PS
 box

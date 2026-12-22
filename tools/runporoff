@@ -94,6 +94,13 @@ run() {
 # the template default.poroff.ms; tbl, eqn, troff with -mg -ms and
 # dpdf, and pic only for a picture
 run doc "$stub:$bin" doc.md --pdf-engine=poroff -o doc.pdf
+# poroff the engine for ms when none is named, and for PDF when
+# nothing is, and ms as text written for it (decisions 137 and 138)
+run default-bare "$stub:$bin" doc.md -o doc.pdf
+run default-text "$stub:$bin" doc.md -t ms -s
+run default-groff "$stub:$bin" doc.md -t ms -s --pdf-engine=groff
+run default "$stub:$bin" doc.md -t ms -o doc.pdf
+run default-missing "$bin" doc.md -t ms -o doc.pdf
 run pic "$stub:$bin" pic.md --pdf-engine=poroff -o pic.pdf
 # dpost and ps2pdf in place of dpdf, from a variable or the metadata;
 # another value warned of
