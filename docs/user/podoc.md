@@ -36,8 +36,9 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
     PATH may then make an empty PDF without reporting an error;
   - for `ms` through poroff (`--pdf-engine=poroff`): poroff's `tbl`,
     `eqn`, `troff` and `dpdf`, and `pic` for pictures, or `dpost` and
-    Ghostscript's `ps2pdf` in place of `dpdf` (see "PDF through
-    poroff");
+    Ghostscript's `ps2pdf` in place of `dpdf`, poroff's under the
+    names it installs them by, `potroff` and so on, or these (see
+    "PDF through poroff");
   - for `context`: ConTeXt LMTX;
   - for `mom`: groff 1.23 or later, with `pdfmom`, and `pdfinfo`
     (poppler) for the sizes of images that give none (see "mom");
@@ -899,8 +900,10 @@ runs `dpost` and `ps2pdf` in place of `dpdf`, as before poroff had
 `dpdf`; `poroff-pdf: dpdf` is the default, and another value is
 warned about. The environment variables `TBL`, `PIC`, `EQN`,
 `TROFF`, `DPDF`, `DPOST` and `PS2PDF` name the commands, with any options, split at
-spaces (`TROFF="/opt/poroff/bin/troff -rS1"`); each is its bare name
-by default, found on the `PATH`. podoc checks for each before it
+spaces (`TROFF="/opt/poroff/bin/potroff -rS1"`). By default each of
+poroff's is looked for on the `PATH` with `po` before its name,
+`potroff`, as poroff installs it, and then by its bare name, `troff`,
+which may be groff's or heirloom's if poroff's is not there. podoc checks for each before it
 starts, and stops with status 47 if one is missing. A command's
 messages are passed on; one that fails ends podoc with status 43.
 

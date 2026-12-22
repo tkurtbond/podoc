@@ -387,9 +387,8 @@ BEGIN
   END
 END PoroffSetting;
 
-(* Runs poroff's commands on the ms source (decisions 125 to 128, and
-   132 for dpdf): each
-   is checked before any runs, as there is no poroff program to look
+(* Runs poroff's commands on the ms source (decisions 125 to 128, 132
+   for dpdf, and 134 for their names): each is checked before any runs, as there is no poroff program to look
    for; each runs in the temporary directory on the last one's output,
    its messages passed on, and the first that fails ends the program
    with them *)
@@ -405,16 +404,29 @@ PROCEDURE Poroff;
     IF ~R.Found(prog) THEN NotFound(prog) END
   END Get;
 
+  (* Get for a command of poroff's own, which its make install names
+     po and name, unless told otherwise: that if it is there, or name,
+     which may be groff's or heirloom's; with neither, the message
+     names the first *)
+  PROCEDURE GetPo(k: INTEGER; var, name: ARRAY OF CHAR);
+    VAR po: ARRAY 32 OF CHAR;
+  BEGIN
+    po := "po"; R.Append(po, name);
+    IF ~R.Found(po) & R.Found(name) THEN Get(k, var, name)
+    ELSE Get(k, var, po)
+    END
+  END GetPo;
+
 BEGIN
   Source(src);
   PdIO.ReadFile(src, t, len);
   pic := HasPic(t, len); bp := Contains(t, len, ".BP ");
-  Get(Tbl, "TBL", "tbl");
-  IF pic THEN Get(Pic, "PIC", "pic") END;
-  Get(Eqn, "EQN", "eqn"); Get(Troff, "TROFF", "troff");
+  GetPo(Tbl, "TBL", "tbl");
+  IF pic THEN GetPo(Pic, "PIC", "pic") END;
+  GetPo(Eqn, "EQN", "eqn"); GetPo(Troff, "TROFF", "troff");
   dpdf := PdImages.Dpdf();
-  IF dpdf THEN Get(Dpdf, "DPDF", "dpdf")
-  ELSE Get(Dpost, "DPOST", "dpost"); Get(Ps2pdf, "PS2PDF", "ps2pdf")
+  IF dpdf THEN GetPo(Dpdf, "DPDF", "dpdf")
+  ELSE GetPo(Dpost, "DPOST", "dpost"); Get(Ps2pdf, "PS2PDF", "ps2pdf")
   END;
   COPY(tmp, log); R.Append(log, "/podoc-poroff.log");
   COPY(src, in);

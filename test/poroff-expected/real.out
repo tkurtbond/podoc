@@ -1,7 +1,34 @@
 align-bad-meta: (1) podoc: [WARNING] code-align must be none, fixed, elastic or hybrid; ignored
+emoji-widths: (1) troff: no glyph available for U+1F1F8
+emoji-widths: (1) troff: no glyph available for U+1F1FA
+emoji-widths: (1) troff: no glyph available for U+1F308
+emoji-widths: (1) troff: no glyph available for U+1F3DB
+emoji-widths: (1) troff: no glyph available for U+1F3F3
+emoji-widths: (1) troff: no glyph available for U+1F3FD
+emoji-widths: (1) troff: no glyph available for U+1F44D
+emoji-widths: (1) troff: no glyph available for U+1F467
+emoji-widths: (1) troff: no glyph available for U+1F468
+emoji-widths: (1) troff: no glyph available for U+1F469
+emoji-widths: (1) troff: no glyph available for U+1F4BB
+emoji-widths: (1) troff: no glyph available for U+1F525
+emoji-widths: (1) troff: no glyph available for U+200D
+emoji-widths: (1) troff: no glyph available for U+20E3
+emoji-widths: (1) troff: no glyph available for U+2764
+emoji-widths: (1) troff: no glyph available for U+FE0F
 filter-general-ms: (1) Format "ms" requires .color in a template.
 filter-general-ms: (1) Has something here in format "ms".
 filter-general-ms: (2) Something is missing here in format "ms".
+grid-tables: (10) 80 
+grid-tables: (1) troff: no glyph available for U+0627
+grid-tables: (1) troff: no glyph available for U+062E
+grid-tables: (1) troff: no glyph available for U+0645
+grid-tables: (1) troff: no glyph available for U+0647
+grid-tables: (1) troff: no glyph available for U+0648
+grid-tables: (1) troff: no glyph available for U+06CC
+grid-tables: (1) troff: no glyph available for U+200C
+grid-tables: (1) troff: no glyph available for U+65E5
+grid-tables: (1) troff: no glyph available for U+672C
+grid-tables: (1) troff: no glyph available for U+9B5A
 highlight-bad-meta: (1) podoc: [WARNING] code-style must be none, mono or proportional; ignored
 highlight-keywords: (1) podoc: [WARNING] code-keywords: unknown language 'cobol'; ignored
 html-features: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
@@ -9,26 +36,121 @@ html-features: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing 
 html-features: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
 html-features: (1) podoc: [WARNING] Could not fetch resource inline.svg: replacing image with description
 html-features: (1) podoc: [WARNING] Could not fetch resource s.mp3: replacing image with description
+html-features: (1) troff: no glyph available for U+21A9
+html-features: (1) troff: no glyph available for U+2610
+html-features: (1) troff: no glyph available for U+2612
 html-features: missing Para c tbl
 html-prefix: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
 html-prefix: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing image with description
 html-prefix: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
 html-prefix: (1) podoc: [WARNING] Could not fetch resource inline.svg: replacing image with description
 html-prefix: (1) podoc: [WARNING] Could not fetch resource s.mp3: replacing image with description
+html-prefix: (1) troff: no glyph available for U+21A9
+html-prefix: (1) troff: no glyph available for U+2610
+html-prefix: (1) troff: no glyph available for U+2612
 html-prefix: missing Para c pre tbl
 html-standalone: (1) podoc: [WARNING] Could not fetch resource a.jpg: replacing image with description
 html-standalone: (1) podoc: [WARNING] Could not fetch resource doc.pdf: replacing image with description
 html-standalone: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
 html-standalone: (1) podoc: [WARNING] Could not fetch resource inline.svg: replacing image with description
 html-standalone: (1) podoc: [WARNING] Could not fetch resource s.mp3: replacing image with description
+html-standalone: (1) troff: no glyph available for U+21A9
+html-standalone: (1) troff: no glyph available for U+2610
+html-standalone: (1) troff: no glyph available for U+2612
 html-standalone: missing Para c tbl
 inc-deep: (1) podoc: [WARNING] Could not fetch resource /abs/y.png: replacing image with description
 inc-deep: (1) podoc: [WARNING] Could not fetch resource include/sub/pic.png: replacing image with description
 links: (1) podoc: [WARNING] Could not fetch resource fig.png: replacing image with description
 links: (1) podoc: [WARNING] Could not fetch resource img.png: replacing image with description
+lists: (1) troff: no glyph available for U+2610
+lists: (1) troff: no glyph available for U+2612
 ms-features: (1) podoc: [WARNING] Could not fetch resource pic.eps: replacing image with description
 ms-features: (1) podoc: [WARNING] Could not fetch resource pic.pdf: replacing image with description
 ms-features: (1) podoc: [WARNING] Could not fetch resource pic.png: replacing image with description
+plain-columns: (1) troff: no glyph available for U+3001
+plain-columns: (1) troff: no glyph available for U+3002
+plain-columns: (1) troff: no glyph available for U+3046
+plain-columns: (1) troff: no glyph available for U+3048
+plain-columns: (1) troff: no glyph available for U+304B
+plain-columns: (1) troff: no glyph available for U+304F
+plain-columns: (1) troff: no glyph available for U+3053
+plain-columns: (1) troff: no glyph available for U+3057
+plain-columns: (1) troff: no glyph available for U+3059
+plain-columns: (1) troff: no glyph available for U+305B
+plain-columns: (1) troff: no glyph available for U+3066
+plain-columns: (1) troff: no glyph available for U+3067
+plain-columns: (1) troff: no glyph available for U+3068
+plain-columns: (1) troff: no glyph available for U+306E
+plain-columns: (1) troff: no glyph available for U+306F
+plain-columns: (1) troff: no glyph available for U+307E
+plain-columns: (1) troff: no glyph available for U+3082
+plain-columns: (1) troff: no glyph available for U+308C
+plain-columns: (1) troff: no glyph available for U+3092
+plain-columns: (1) troff: no glyph available for U+3093
+plain-columns: (1) troff: no glyph available for U+5E45
+plain-columns: (1) troff: no glyph available for U+6587
+plain-columns: (1) troff: no glyph available for U+65E5
+plain-columns: (1) troff: no glyph available for U+672C
+plain-columns: (1) troff: no glyph available for U+7AE0
+plain-columns: (1) troff: no glyph available for U+884C
+plain-columns: (1) troff: no glyph available for U+8A66
+plain-columns: (1) troff: no glyph available for U+8A9E
+plain-columns: (1) troff: no glyph available for U+8D85
+plain-columns: (1) troff: no glyph available for U+9577
+plain-columns: (1) troff: no glyph available for U+9A13
+plain-columns: (1) troff: no glyph available for U+AD6D
+plain-columns: (1) troff: no glyph available for U+B2C8
+plain-columns: (1) troff: no glyph available for U+B2E4
+plain-columns: (1) troff: no glyph available for U+B3C4
+plain-columns: (1) troff: no glyph available for U+BB38
+plain-columns: (1) troff: no glyph available for U+C2B5
+plain-columns: (1) troff: no glyph available for U+C5B4
+plain-columns: (1) troff: no glyph available for U+C788
+plain-columns: (1) troff: no glyph available for U+C7A5
+plain-columns: (1) troff: no glyph available for U+D55C
 plain-columns: missing ok
+plain-wrap: (1) troff: no glyph available for U+3001
+plain-wrap: (1) troff: no glyph available for U+3002
+plain-wrap: (1) troff: no glyph available for U+3046
+plain-wrap: (1) troff: no glyph available for U+3048
+plain-wrap: (1) troff: no glyph available for U+304B
+plain-wrap: (1) troff: no glyph available for U+304F
+plain-wrap: (1) troff: no glyph available for U+3053
+plain-wrap: (1) troff: no glyph available for U+3057
+plain-wrap: (1) troff: no glyph available for U+3059
+plain-wrap: (1) troff: no glyph available for U+305B
+plain-wrap: (1) troff: no glyph available for U+3066
+plain-wrap: (1) troff: no glyph available for U+3067
+plain-wrap: (1) troff: no glyph available for U+3068
+plain-wrap: (1) troff: no glyph available for U+306E
+plain-wrap: (1) troff: no glyph available for U+306F
+plain-wrap: (1) troff: no glyph available for U+307E
+plain-wrap: (1) troff: no glyph available for U+3082
+plain-wrap: (1) troff: no glyph available for U+308C
+plain-wrap: (1) troff: no glyph available for U+3092
+plain-wrap: (1) troff: no glyph available for U+3093
+plain-wrap: (1) troff: no glyph available for U+5E45
+plain-wrap: (1) troff: no glyph available for U+6587
+plain-wrap: (1) troff: no glyph available for U+65E5
+plain-wrap: (1) troff: no glyph available for U+672C
+plain-wrap: (1) troff: no glyph available for U+7AE0
+plain-wrap: (1) troff: no glyph available for U+884C
+plain-wrap: (1) troff: no glyph available for U+8A66
+plain-wrap: (1) troff: no glyph available for U+8A9E
+plain-wrap: (1) troff: no glyph available for U+8D85
+plain-wrap: (1) troff: no glyph available for U+9577
+plain-wrap: (1) troff: no glyph available for U+9A13
+plain-wrap: (1) troff: no glyph available for U+AD6D
+plain-wrap: (1) troff: no glyph available for U+B2C8
+plain-wrap: (1) troff: no glyph available for U+B2E4
+plain-wrap: (1) troff: no glyph available for U+B3C4
+plain-wrap: (1) troff: no glyph available for U+BB38
+plain-wrap: (1) troff: no glyph available for U+C2B5
+plain-wrap: (1) troff: no glyph available for U+C5B4
+plain-wrap: (1) troff: no glyph available for U+C788
+plain-wrap: (1) troff: no glyph available for U+C7A5
+plain-wrap: (1) troff: no glyph available for U+D55C
 plain-wrap: missing ok
 tables: missing tbl
+unicode-case: (1) troff: no glyph available for U+0130
+unicode-case: (1) troff: no glyph available for U+0307; page 1

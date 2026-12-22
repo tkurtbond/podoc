@@ -1,5 +1,5 @@
 == doc.md --pdf-engine=poroff -o doc.pdf
 == warnings
-podoc: 'tbl' not found. Please select a different --pdf-engine or install 'tbl'
+podoc: 'potbl' not found. Please select a different --pdf-engine or install 'potbl'
 status 47
 == files

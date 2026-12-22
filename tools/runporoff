@@ -40,6 +40,13 @@ for c in mkdir rm cp cat head printf grep; do
   ln -s "$p" "$outdir/bin/$c"
 done
 bin=$outdir/bin
+# the stand-ins under the names poroff's make install gives its
+# commands, potroff and so on (decision 134), each naming itself so
+po=$outdir/pobin
+mkdir -p "$po" || exit 2
+for c in tbl pic eqn troff dpdf dpost; do
+  sed "s/== $c /== po$c /" "$stub/$c" > "$po/po$c" && chmod +x "$po/po$c" || exit 2
+done
 
 failed=0
 total=0
@@ -118,6 +125,14 @@ envs="DPOST=/no/such/dpost"
 run missing-env-ps2pdf "$stub:$bin" doc.md --pdf-engine=poroff \
   -V poroff-pdf=ps2pdf -o doc.pdf
 envs=
+# the po names, taken before the bare ones, for dpdf and for dpost; a
+# command from the environment before either
+run po "$stub:$po:$bin" pic.md --pdf-engine=poroff -o pic.pdf
+run po-ps2pdf "$stub:$po:$bin" pic.md --pdf-engine=poroff \
+  -V poroff-pdf=ps2pdf -o pic.pdf
+envs="TROFF=troff%-rZ1"
+run po-environment "$stub:$po:$bin" pic.md --pdf-engine=poroff -o pic.pdf
+envs=
 # the template alone
 run template "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s
 # a paper size ending in l turned to landscape, but not legal
@@ -126,14 +141,18 @@ run legal "$stub:$bin" doc.md -t ms --pdf-engine=poroff -s -V papersize=legal
 
 # Each case's ms through poroff
 have() { command -v "$1" > /dev/null 2>&1; }
-if [ -n "$poroff" ] && [ -x "$poroff/troff" ] && [ -x "$poroff/dpdf" ] && have pdftotext
+# their names there: potroff, as poroff installs them, or troff, as in
+# its build tree
+p=
+[ -n "$poroff" ] && [ -x "$poroff/potroff" ] && p=po
+if [ -n "$poroff" ] && [ -x "$poroff/${p}troff" ] && [ -x "$poroff/${p}dpdf" ] && have pdftotext
 then
   total=$((total + 1))
   w=$outdir/real
   mkdir -p "$w/tmp" || exit 2
   podoc_real() {
-    (cd test/cases && TMPDIR=$w/tmp TBL=$poroff/tbl PIC=$poroff/pic \
-     EQN=$poroff/eqn TROFF=$poroff/troff DPDF=$poroff/dpdf "$podoc" "$@")
+    (cd test/cases && TMPDIR=$w/tmp TBL=$poroff/${p}tbl PIC=$poroff/${p}pic \
+     EQN=$poroff/${p}eqn TROFF=$poroff/${p}troff DPDF=$poroff/${p}dpdf "$podoc" "$@")
   }
   for f in test/cases/*.ms; do
     n=${f#test/cases/}; n=${n%.ms}
@@ -146,7 +165,7 @@ then
     podoc_real "$n.md" --pdf-engine=poroff $a -o "$w/$n.pdf" 2> "$w/$n.err" ||
       echo "$n: status $?"
     # the messages, without their places
-    sed -e 's/; line [0-9]*, file .*//' -e "s|$poroff/||" -e "s|$w/tmp/[^ ]*|TMP|g" \
+    sed -e 's/; line [0-9]*, file .*//' -e "s|$poroff/$p||" -e "s|$w/tmp/[^ ]*|TMP|g" \
       -e 's|[^ ]*/font/devps/|devps/|' \
       "$w/$n.err" | LC_ALL=C sort | uniq -c | sed "s/^ *\([0-9]*\) /$n: (\1) /"
     # the words of the plain text that are not in the PDF's, sorted

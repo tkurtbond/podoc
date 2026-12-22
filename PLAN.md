@@ -982,6 +982,15 @@ Made by the user on 2026-11-20, on the questions of §15.
      `height` (px, no unit, at 96 per inch) or `viewBox`. Through
      ps2pdf, images are EPS, as decision 127 has them. The same
      applies to `-t ms --pdf-engine=poroff`.
+134. **poroff's commands by their `po` names** (2026-12-22, the
+     user's, with poroff's Phase 17.13). poroff's `make install` now
+     names its commands `potroff`, `potbl` and so on, so that they do
+     not contend with groff's and heirloom's. podoc looks for each of
+     them on the `PATH` with `po` first, then by its bare name, as an
+     install without the prefix, or poroff's build tree, has it;
+     `TBL`, `TROFF` and the rest still win over both, and `ps2pdf`,
+     Ghostscript's, keeps its name. With neither there, the message
+     names the `po` one.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -3230,6 +3239,17 @@ and 133).
 - **Tests**: `tools/runporoff`, with a stand-in `dpdf`, its cases
   for dpdf and their `-ps2pdf` twins, `bad-setting` and `images-ms`;
   the real check runs `dpdf`.
+- **Documentation**: docs/user/podoc.md, "PDF through poroff".
+
+## Phase 36: poroff's commands by their `po` names [done]
+
+Scheduled 2026-12-22 with poroff's Phase 17.13 (decision 134).
+
+- **`PdPdf`**: `GetPo` in `Poroff`.
+- **Tests**: `tools/runporoff`'s `po`, `po-ps2pdf` and
+  `po-environment`, the stand-ins given `po` names; the real check
+  takes either kind of name in `POROFF`, where it was skipped for an
+  install with the prefix.
 - **Documentation**: docs/user/podoc.md, "PDF through poroff".
 
 ## Later, not scheduled
@@ -6069,3 +6089,14 @@ and 133).
   `lout-convert.files` in bytewise order), and OpenBSD's `head` has
   no `-c` (fixed: `dd`). With both fixes the image tests passed on
   atla and the six hosts (`-O2`): 14, 13 and, on the OpenBSDs, 11.
+- 2026-12-22: Phase 36 done (decision 134): poroff's commands are
+  looked for as `potroff` and so on, then by their bare names. On
+  atla, under both models, 503 cases, 23 round trips, 14 image, 20
+  mermaid, 28 pic, 18 eq, 6 font, 17 Lout and 23 poroff tests passed,
+  and the unit tests, `poroff real` with the `po` commands installed
+  on 2026-12-18. poroff was then installed again, at f3b548f, whose
+  troff warns of each character no font has (its Phase 17.12), and
+  `real.out` made again: 121 such warnings and a line of their trace
+  more, and nothing else changed; the 23 poroff tests pass with it
+  under both models, so `poroff real` needs a poroff of 110837a or
+  later. Not run on the BSDs.
