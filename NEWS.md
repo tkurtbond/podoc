@@ -3,7 +3,7 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-23)
 
 - **poroff makes the PDF from ms unless you name another engine**, where
   groff did (decision 137), and ms written as text (`-t ms`,
