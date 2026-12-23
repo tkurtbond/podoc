@@ -11,6 +11,14 @@
 # with the real ones in $(POROFF), ~/.local/poroff/bin if it is there,
 # over the cases' ms (tools/runporoff). mm is tested with the same and
 # with groff (tools/runmm).
+#
+# Do not run the tests with `make -j`: a model's unit tests are all built
+# in one directory, build/<model>/test, so two at once write the same
+# modules' .ll and .o files, and clang fails ("redefinition of global").
+# The two models have directories of their own, so `make test-o2` and
+# `make test-oc` may run at the same time, once build/poc-version is made.
+# `make -j` of podoc itself is safe.
+#
 # `make install` installs the podoc built under $(MODEL), -OC by default
 # (32-bit INTEGER, 64-bit LONGINT), with tools/subs2yaml, in $(BINDIR),
 # and the user documentation, the templates' licence and the example
