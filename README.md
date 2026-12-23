@@ -30,7 +30,7 @@ podoc uses these repositories:
 
 | Repository | Version | What it is | Install |
 |---|---|---|---|
-| [peaseblossom](https://github.com/tkurtbond/peaseblossom) | 0.21.0 | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
+| [peaseblossom](https://github.com/tkurtbond/peaseblossom) | 0.22.0 | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
 | [oberon-argparser](https://github.com/tkurtbond/oberon-argparser) | 0.2.0 | ArgParser: the command line | `make -f pocGNUmakefile install` |
 | [pounicode](https://github.com/tkurtbond/pounicode) | 0.1.0 | `Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files` | `make install` |
 | [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | 0.1.0 | Ropes: the text of the AST and the output; RopeTables: its tables; RopesUtf8: case mapping as pandoc's | `make -f pocGNUmakefile install`, after pounicode |
