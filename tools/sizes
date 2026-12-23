@@ -11,14 +11,14 @@
 # (* *) comments.
 #
 # Where to find things, from the environment:
-#   PANDOC_SRC        pandoc 3.10's source
-#                     (/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10)
-#   DOCTEMPLATES_SRC  doctemplates' source
-#                     (/usr/local/sw/src/lang/Haskell/pandoc/doctemplates)
+#   PANDOC_SRC        pandoc 3.10's source; it must be given
+#   DOCTEMPLATES_SRC  doctemplates' source; it must be given
+#   LOST_WORLDS       the Lost-Worlds checkout, a book of the user's, for
+#                     its Lua filters
 #   CABAL_PACKAGES    cabal's package tarballs
 #                     (~/.cabal/packages/hackage.haskell.org)
 #   TMPDIR            where the tarballs are unpacked, in a directory
-#                     removed afterwards (/usr/local/sw/tmp if it exists)
+#                     removed afterwards (/tmp if not given)
 # The packages are the versions pandoc 3.10 builds against (PACKAGES).
 # The user's Lua filters and pandoc-include are read only; where they
 # are missing, that group's pandoc side is left out and said so.
@@ -26,22 +26,23 @@ import json, os, shutil, subprocess, sys, tarfile, tempfile
 
 HOME = os.path.expanduser("~")
 PD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PANDOC = os.environ.get("PANDOC_SRC",
-    "/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10")
+for v in ("PANDOC_SRC", "DOCTEMPLATES_SRC"):
+    if not os.environ.get(v): sys.exit(f"sizes: set {v} (see the top of tools/sizes)")
+PANDOC = os.environ["PANDOC_SRC"]
 HS = PANDOC + "/src/Text/Pandoc"
-DT = os.environ.get("DOCTEMPLATES_SRC",
-    "/usr/local/sw/src/lang/Haskell/pandoc/doctemplates") + "/src"
+DT = os.environ["DOCTEMPLATES_SRC"] + "/src"
 CABAL = os.environ.get("CABAL_PACKAGES",
     HOME + "/.cabal/packages/hackage.haskell.org")
 PACKAGES = {"pandoc-types": "1.23.1", "doclayout": "0.5",
             "yaml": "0.11.11.2", "libyaml": "0.1.4",
             "texmath": "0.13.1.2", "commonmark": "0.3"}
+LW = os.environ.get("LOST_WORLDS", "")
 FILTERS = [HOME + "/.local/lib/python3.14/site-packages/pandoc_include/main.py",
            HOME + "/.pandoc/filters/general.lua",
            HOME + "/.pandoc/filters/strip-comments.lua",
-           HOME + "/Repos/RPG/Lost-Worlds/subs.lua",
-           HOME + "/Repos/RPG/Lost-Worlds/toc-columns.lua",
-           HOME + "/Repos/RPG/Lost-Worlds/combine-docs.lua"]
+           LW + "/subs.lua",
+           LW + "/toc-columns.lua",
+           LW + "/combine-docs.lua"]
 
 def oberon(path):
     """(lines, code) of an Oberon file: comments nest; strings hide them."""
@@ -168,9 +169,7 @@ def main(tmp):
 
 if shutil.which("tokei") is None:
     sys.exit("sizes: tokei not found")
-base = os.environ.get("TMPDIR") or (
-    "/usr/local/sw/tmp" if os.path.isdir("/usr/local/sw/tmp") else None)
-tmp = tempfile.mkdtemp(prefix="podoc-sizes-", dir=base)
+tmp = tempfile.mkdtemp(prefix="podoc-sizes-")
 try:
     main(tmp)
 finally:

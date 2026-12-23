@@ -1,12 +1,14 @@
 # podoc
 
+This software is developed with the aid of AI.
+
 A proof of concept: the parts of [pandoc](https://pandoc.org) that a
 set of writing builds need, as one Oberon-2 program built with the
 Peaseblossom Oberon Compiler (`poc`). It reads pandoc markdown
 with YAML metadata, reStructuredText and Org mode, writes HTML, groff
 `ms`, ConTeXt, markdown and plain text, and the `mm` and `mom` macros and Lout,
-which pandoc does not, and makes PDFs with `pdfroff`, `groff`,
-`context`, `pdfmom` or polout, on systems too small or too unusual
+which pandoc does not, and makes PDFs with poroff, `groff`,
+`pdfroff`, `context`, `pdfmom` or polout, on systems too small or too unusual
 for pandoc.
 
 How to build, install and use it is in
@@ -26,19 +28,23 @@ NetBSD and OpenBSD.
 
 podoc uses these repositories:
 
-| Repository | What it is | Install |
-|---|---|---|
-| [peaseblossom](https://github.com/tkurtbond/peaseblossom) | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
-| [oberon-argparser](https://github.com/tkurtbond/oberon-argparser) | ArgParser: the command line | `make -f pocGNUmakefile install` |
-| [pounicode](https://github.com/tkurtbond/pounicode) | `Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files` | `make install` |
-| [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | Ropes: the text of the AST and the output; RopeTables: its tables; RopesUtf8: case mapping as pandoc's | `make -f pocGNUmakefile install`, after pounicode |
+| Repository | Version | What it is | Install |
+|---|---|---|---|
+| [peaseblossom](https://github.com/tkurtbond/peaseblossom) | 0.21.0 | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
+| [oberon-argparser](https://github.com/tkurtbond/oberon-argparser) | 0.2.0 | ArgParser: the command line | `make -f pocGNUmakefile install` |
+| [pounicode](https://github.com/tkurtbond/pounicode) | 0.1.0 | `Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files` | `make install` |
+| [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | 0.1.0 | Ropes: the text of the AST and the output; RopeTables: its tables; RopesUtf8: case mapping as pandoc's | `make -f pocGNUmakefile install`, after pounicode |
 
 Each library installs itself under both size models in
 `~/.local/lib/poc`. Install pounicode before oberon-ropes, whose
-second library, `ropesutf8`, is built against it; podoc needs a
-pounicode with `Utf8Strings.UpperRunes` (2026-12-10) or later, and a
-Ropes with `RopeTables` (2026-12-11) or later. A library records the `poc` that built it, so
-rebuild and reinstall the libraries after upgrading `poc`.
+second library, `ropesutf8`, is built against it. podoc needs these
+versions of the libraries or later, and is tested with that `poc`. A
+library records the `poc` that built it, so rebuild and reinstall the
+libraries after upgrading `poc`.
+
+PDF through ms and mm (the default) needs
+[poroff](https://github.com/tkurtbond/poroff) 0.1.0 or later, or, with
+`--pdf-engine=groff`, groff.
 
 PDF through Lout (`-t lout`, `--pdf-engine=polout`) and equations
 (`-F polout-eq`) need [polout](https://github.com/tkurtbond/polout)

@@ -3,6 +3,42 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
+## 0.5.0 (unreleased)
+
+- **poroff makes the PDF from ms unless you name another engine**, where
+  groff did (decision 137), and ms written as text (`-t ms`,
+  `-o book.ms`) is for poroff's troff. **If you use groff, give
+  `--pdf-engine=groff`.** `-o book.pdf` alone, which was an error, now
+  makes the PDF with ms and poroff (decision 138). This needs
+  [poroff](https://github.com/tkurtbond/poroff) 0.1.0 or later, whose
+  commands podoc looks for as `potroff`, `potbl` and so on, and then by
+  their bare names (decision 134).
+- **An mm writer**, `-t mm` or `-o book.mm` (Phase 38, decision 139):
+  the memorandum macros, for poroff or for groff 1.23 or later.
+  Captions are numbered, with lists of figures and tables after the
+  contents.
+- **PDF bookmarks and links through poroff**, and, with `--toc`, the
+  contents after the title page, with roman page numbers (Phase 37,
+  decision 135). `toc: true` in the metadata does the same (decision
+  136).
+- **poroff's PDF is made by its `dpdf`**, with the fonts embedded and no
+  Ghostscript but for EPS and PostScript images (Phase 35, decisions 132
+  and 133). `-V poroff-pdf=ps2pdf` gives `dpost` and `ps2pdf`, as before.
+  PDF, PNG, JPEG and SVG images go to `dpdf` as they are.
+- **The page, in mm and in ms through poroff** (Phase 39, decision 140):
+  `papersize` takes a name, `statement` and `executive` among them, or
+  any width and height (`5.5in 8.5in`), and `margin-left`,
+  `margin-right`, `margin-top` and `margin-bottom` set the margins. The
+  line is as long as they leave.
+- **ConTeXt**: `--top-level-division` works, as in pandoc 3.14, and the
+  setting `context-figure-location` says where figures go (Phase 34,
+  decision 130).
+- SVG images made from diagrams and equations are the right size with
+  any version of poppler; with 25 and older they showed a quarter
+  smaller (decision 131).
+- The README and the guide name the version of each library podoc needs;
+  all of them have releases.
+
 ## 0.4.0 (2026-12-17)
 
 - **PDF through poroff**, `--pdf-engine=poroff` (Phase 33, decisions

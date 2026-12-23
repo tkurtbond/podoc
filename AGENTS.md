@@ -76,7 +76,7 @@ lists, `--code-keywords`), and `--code-style` and `--code-align` in
 the HTML, ms, mom and ConTeXt writers. Read
 `docs/research/syntax-highlighting-small.md` first.
 Phase 25, mermaid diagrams (decisions 48 to 54), is done: `PdMermaid`
-runs pomermaid (`~/Repos/Oberon/pomermaid`) for `-F
+runs pomermaid (`../pomermaid`) for `-F
 pandoc-mermaid-selenium-filter` or `-F pomermaid`; its tests are
 `tools/runmermaid`, with a stand-in pomermaid in `test/mermaid/bin`.
 An Org mode reader, `-f org` (decisions 55 to 59), was planned as
@@ -88,7 +88,7 @@ Phases 26 to 28, and is done; 26.1 (blocks of text), 26.2 (lists), 26.3 (blocks)
 `PdOrgMeta`. Phase 28: 28.1 (metadata), 28.2 (`#+INCLUDE`), 28.3
 (reporting, `--unknown`) and 28.4 (the corpus, `tools/bench org`
 and the documentation) are done. `tools/orgcorpus` compares podoc
-with pandoc on every `.org` file under `~/Repos` and `~/current`
+with pandoc on every `.org` file in the user's directories
 (663 files on 2026-11-26), with `tools/orglatex` to tell decision 57's
 differences from others. Read `docs/research/org-mode-reader.md`
 first.
@@ -96,7 +96,7 @@ Phase 29, pic diagrams through mppic (decisions 62 to 66), is done:
 29.1, 29.2 and 29.3 (the documentation, in `docs/user/podoc.md`'s
 pic diagrams, and `make test` on the BSDs). `PdPic`, for `-F mppic`, gives ms and
 mom a raw block, between `.PS` and `.PE` where it has no `.PS` line,
-and ConTeXt what mppic (`~/Repos/Oberon/mppic`) writes; `PdDiagram`
+and ConTeXt what mppic (`../mppic`) writes; `PdDiagram`
 holds what it shares with `PdMermaid` (the settings' lookup, decision
 52). Its tests are `tools/runpic`, from `test/pic` against
 `test/pic-expected`, with a stand-in mppic in `test/pic/bin`, and PDFs
@@ -152,10 +152,7 @@ Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 
 | What | Where |
 |---|---|
-| pandoc 3.14 source (the installed binary since 2026-11-22) | `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.14` |
-| pandoc 3.10 source | `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10` |
-| pandoc 3.1.11.1 source | `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.1.11.1` |
-| doctemplates source | `/usr/local/sw/src/lang/Haskell/pandoc/doctemplates` |
+| pandoc's source, 3.14 (the installed binary since 2026-11-22), 3.10 and 3.1.11.1, and doctemplates' | `AGENTS.local.md`, untracked, says where they and the user's documents below are |
 | The markdown reader | `src/Text/Pandoc/Readers/Markdown.hs`, `Parsing/` |
 | The writers | `src/Text/Pandoc/Writers/{HTML,Ms,Roff,ConTeXt,Shared}.hs` |
 | PDF engines | `src/Text/Pandoc/PDF.hs` |
@@ -163,12 +160,12 @@ Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 | Test fixtures | `test/testsuite.txt`, `test/writer.*`, `test/tables.*`, `test/command/*.md` |
 | Installed pandoc (the oracle) | `~/.cabal/bin/pandoc`, 3.14 (was 3.10 until 2026-11-22), with Lua 5.4 |
 | `pandoc-include` | `~/.local/lib/python3.14/site-packages/pandoc_include/main.py` |
-| mppic, pic for MetaPost (`-F mppic`) | `~/Repos/Oberon/mppic`: `mppic(1)`, `docs/user/mppic.md`, `docs/dialect-notes.md`; installed in `~/.local/bin` |
-| polout, Lout in Oberon-2 (`-t lout`, `--pdf-engine=polout`) | `~/Repos/Oberon/polout` (reference only): `README.md`, `docs/user/`, Lout's manuals in `manuals/`; 0.4.0 or later (decision 124), installed in `~/.local/bin` |
+| mppic, pic for MetaPost (`-F mppic`) | `../mppic`: `mppic(1)`, `docs/user/mppic.md`, `docs/dialect-notes.md`; installed in `~/.local/bin` |
+| polout, Lout in Oberon-2 (`-t lout`, `--pdf-engine=polout`) | `../polout` (reference only): `README.md`, `docs/user/`, Lout's manuals in `manuals/`; 0.4.0 or later (decision 124), installed in `~/.local/bin` |
 | The user's filters and templates | `~/.pandoc/filters`, `~/.pandoc/templates` |
-| Markdown projects using pandoc | `~/Repos/RPG/Lost-Worlds`, `~/Repos/RPG/Galactic-Bounty-Hunters` |
-| reStructuredText projects (templates, variables) | `~/Repos/RPG/Red-Planet-Blue-Helmets/2ER`, `~/current/RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version` |
-| The largest reStructuredText files, for tests and benchmarks | `~/current/RPG/Mini-Six/SRD/minimal-opend6-srd.rst` (179 KB: grid and simple tables, `table` with `:widths:`, `raw:: ms` and `raw:: context`, line blocks, comments, `container`, hyperlink references), `~/current/RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version/return-005-merchant.rst` (47 KB) |
+| Markdown projects using pandoc | `Lost-Worlds`, `Galactic-Bounty-Hunters` |
+| reStructuredText projects (templates, variables) | `Red-Planet-Blue-Helmets/2ER`, `RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version` |
+| The largest reStructuredText files, for tests and benchmarks | `RPG/Mini-Six/SRD/minimal-opend6-srd.rst` (179 KB: grid and simple tables, `table` with `:widths:`, `raw:: ms` and `raw:: context`, line blocks, comments, `container`, hyperlink references), `RPG/Campaigns/Alusia/Return/Scenarios/005-merchant/rst-version/return-005-merchant.rst` (47 KB) |
 
 The user's projects and `~/.pandoc` are read only: never change them.
 Read the specific files you need; do not list `~/.pandoc` or other
@@ -180,7 +177,7 @@ private directories wholesale.
   as of 2026-11-20. Its libraries are in `/usr/lib/poc`, and libraries
   installed by the user in `~/.local/lib/poc/<triple>/{O2,OC}`. Check
   what the compiler accepts by running it, not by reading its source.
-- **`~/Repos/Oberon/Peaseblossom` is reference only.** Read its
+- **`../Peaseblossom` is reference only.** Read its
   `doc/users-guide.md`, `doc/developer/language-extensions.md`, its
   runtime (`rtl/`) and its `AGENTS.md` for conventions, but never
   modify, build or commit anything there. A poc bug found here is
@@ -222,7 +219,7 @@ private directories wholesale.
 
 ArgParser, Ropes and pounicode must be installed under both models in
 `~/.local/lib/poc` (`POCLIBDIR`), with Ropes' `ropesutf8`. A missing
-one is installed from its checkout under `~/Repos/Oberon`: `make
+one is installed from its checkout beside this one: `make
 install` in `pounicode` first, then `make -f pocGNUmakefile install`
 in `ArgParser` and `Ropes` (Ropes builds `ropesutf8` against the
 installed pounicode). A library
@@ -265,10 +262,9 @@ real poroff and groff, where they are installed), under both models.
   `docs/developer/memory-use-problem.md`.
 - `make install` installs the `-OC` podoc and `subs2yaml` (`PREFIX`,
   `~/.local` by default; `MODEL`, `DESTDIR`); `make uninstall`.
-- Tested on Fedora (atla) and, in VMs on atla, FreeBSD 15.1 (alerik,
-  amd64; rackhir, arm64), NetBSD 11.0 (artos, amd64; yishana, i386)
-  and OpenBSD 7.9 (jherek, amd64; cymoril, i386). Earlier runs, in
-  PLAN.md, also used terhali (NetBSD) and erekose (OpenBSD). On the
+- Tested on Fedora and, in VMs on Fedora, FreeBSD 15.1 (amd64 and arm64), NetBSD 11.0 (amd64 and i386)
+  and OpenBSD 7.9 (amd64 and i386). Earlier runs, in
+  PLAN.md, also used two others. On the
   VMs, copy clean checkouts (`git archive`) of podoc and its libraries
   to a scratch directory, `gmake`, and remove it afterwards.
 - The reader is checked against `pandoc -f markdown -t json`, byte for
@@ -287,8 +283,9 @@ and `COMMIT`), `SHA256SUMS` (its SHA-256 sum) and `SHA256SUMS.asc`
 release:
 
 1. Write the version's section in `NEWS.md` (`git log v<last>..`),
-   with the date it is released, and `make set-version NEW=x.y.z`.
-2. `make test` on atla and the BSD VMs.
+   headed `## x.y.z (unreleased)`; the user reviews it. Then `make
+   set-version NEW=x.y.z`, which dates it.
+2. `make test` on Fedora and the BSD VMs.
 3. Commit ("podoc x.y.z") on `devel`, push, and bring `main` up to
    `devel` (a fast-forward) and push it. Ask the user first.
 4. `make distcheck` on `main`: it makes the tarball, then builds,
@@ -303,7 +300,8 @@ release:
 6. Publish, when the user agrees: `gh release create vx.y.z
    build/dist/{podoc-x.y.z.tar.gz,SHA256SUMS,SHA256SUMS.asc}
    --title "podoc x.y.z" --notes-file <notes>`, the notes being
-   `NEWS.md`'s section and how to verify (README.md's "Releases").
+   `NEWS.md`'s section, without its decision, phase and bug numbers and
+   test names, and how to verify (README.md's "Releases").
 
 `GPG_KEY` names a key other than the default for `make dist-sign`.
 v0.1.0 and v0.2.0 are tags only, with no GitHub release.
@@ -333,9 +331,13 @@ each new code there.
   the user asks.
 - **Commit on `devel`**, not `main`. Before committing, check the
   branch and bring `devel` up to date with `main`.
-- **Temporary files** go under `/usr/local/sw/tmp`, in a directory per
-  session, never `/tmp` (a RAM disk on this machine). Delete it when
-  done. Large runs (whole-corpus comparisons, ConTeXt) are capped with
+- **Temporary files** go in a directory for the session, outside the
+  repository, deleted when done.
+- **Nothing tracked names a person's machine**: no home directories or
+  other local paths, no host names. `git grep` for them before a commit.
+  A machine is called by its system; what is particular is in
+  `AGENTS.local.md`, untracked (read it, if it is there), and a tool
+  takes other trees from its arguments or the environment. Large runs (whole-corpus comparisons, ConTeXt) are capped with
   `systemd-run --user --scope -q -p MemoryMax=... -p MemorySwapMax=0`.
 - **Portable:** Linux and the BSDs. GNU make is the build tool; shell
   scripts are POSIX `sh`.
@@ -349,5 +351,5 @@ each new code there.
   system ignores case, so two such files cannot both be checked out
   there. This holds for module names too, since a module's file is
   named after it. `git ls-files | sort -f | uniq -di` lists any.
-- **Style:** as the other Oberon projects under `~/Repos/Oberon`: one
+- **Style:** as the other Oberon projects: one
   module per file, `src/<Module>.Mod`, exported procedures commented.

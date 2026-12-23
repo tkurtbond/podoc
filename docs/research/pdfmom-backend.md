@@ -8,7 +8,7 @@ PDF from ms with `groff -Tpdf` or `pdfroff`.
 
 Sources:
 
-- groff 1.23.0, 1.24.2 and 1.25.0 from `/usr/local/sw/versions/groff`.
+- groff 1.23.0, 1.24.2 and 1.25.0, each in a directory of its own.
   These include their `pdfmom` script and its manual page, mom's HTML
   manual (`share/doc/groff-1.25.0/html/mom`), `om.tmac`, `pdfpic.tmac`
   and the examples.
@@ -21,11 +21,11 @@ Sources:
   source.
 - podoc at 56b6952.
 - The user's ms templates, `~/.pandoc/templates/{statement,tkb,digest}.ms`,
-  and the user's mom files under `~/current/computer/doctools/groff`.
+  and the user's mom files under `computer/doctools/groff`.
   These were only read.
 
 Section 4 lists the experiments. They were run in
-`/usr/local/sw/tmp/claude-podoc-mom`, which has since been removed.
+a scratch directory, which has since been removed.
 
 ## 1. Summary
 
@@ -54,7 +54,7 @@ Section 4 lists the experiments. They were run in
   These templates are ms register settings and redefinitions of ms
   macros (`.nr LL`, `.nr PS`, a redefined `.TL`, `GROWPS`). None of it
   carries over to mom. The user has experimented with mom, though:
-  `~/current/computer/doctools/groff` holds nine `.mom` files from
+  `computer/doctools/groff` holds nine `.mom` files from
   2023-12. They try columns, PDF links, heading styles and numbering,
   covers, and moving the table of contents (§7).
 - **What mom would add over podoc's ms** (§3):
@@ -394,7 +394,7 @@ needs no new code for PDF parsing, and it works with groff 1.23.
 
 ## 7. The user's mom experiments
 
-The nine files in `~/current/computer/doctools/groff` (2023-12) use
+The nine files in `computer/doctools/groff` (2023-12) use
 these macros:
 
 - `PP` 64 times and `HEADING` 40;

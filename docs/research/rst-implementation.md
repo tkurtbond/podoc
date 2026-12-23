@@ -10,7 +10,7 @@ change.
 
 The measurements below were run on 2026-11-20 with pandoc 3.10
 (`~/.cabal/bin/pandoc`), podoc at 53c1d65 (`build/OC/podoc`), and the
-pandoc 3.10 source in `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10`.
+pandoc 3.10 source in `pandoc-3.10`.
 The user's projects were only read, never changed.
 
 ## 1. Summary
@@ -74,8 +74,8 @@ The user's projects were only read, never changed.
 
 ### 2.1 Where
 
-The rST files were found under `~/Repos/RPG`, `~/current/RPG`,
-`~/Repos/tkb-notes` and `~/Repos/tkurtbond.github.io`. There are
+The rST files were found under the user's RPG projects,
+`tkb-notes` and `tkurtbond.github.io`. There are
 3,349 `.rst` files in all, but many are generated into build
 directories:
 
@@ -533,9 +533,9 @@ PLAN.md as decisions 18 to 22.
 - `pandoc --list-extensions=rst`, and probes of `pandoc -f rst -t
   native`, with and without `-s`.
 - The 50 GNUmakefiles that run pandoc on rST, and the 526 rST source
-  files in their directories, under `~/Repos/RPG`, `~/current/RPG` and
-  `~/Repos/tkb-notes`. All were read only.
-- `~/Repos/tkurtbond.github.io` (`conf.py`, `themes/`), and the
+  files in their directories, under the user's RPG projects and
+  `tkb-notes`. All were read only.
+- `tkurtbond.github.io` (`conf.py`, `themes/`), and the
   docutils makefiles in `current/RPG/Campaigns/Possible` and
   `current/RPG/WVHTCF`.
 - podoc's sources, PLAN.md, docs/user/podoc.md and

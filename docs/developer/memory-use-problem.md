@@ -9,7 +9,7 @@ What is left is at the end.
 ## What was measured
 
 pandoc 3.10's `MANUAL.txt` repeated 10 times (3 MB), `-OC` build, on
-atla (i9-13900HX), with `/usr/bin/time`, `--wrap=none`:
+Fedora (i9-13900HX), with `/usr/bin/time`, `--wrap=none`:
 
 | Output | Before: time | Before: peak RSS | After: time | After: peak RSS |
 |---|---:|---:|---:|---:|

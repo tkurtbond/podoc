@@ -44,41 +44,34 @@
 #
 # From the environment:
 #   PANDOC       the pandoc to compare with (pandoc on PATH)
-#   PANDOC_SRC   pandoc 3.10's source, for MANUAL.txt and testsuite.txt
-#                (/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10)
-#   LOST_WORLDS  the Lost-Worlds checkout (~/Repos/RPG/Lost-Worlds), read
+#   PANDOC_SRC   pandoc 3.10's source, for MANUAL.txt and testsuite.txt;
+#                it must be given
+#   LOST_WORLDS  the Lost-Worlds checkout, a book of the user's, read
 #                only: outputs go to the scratch directory. Where it is
-#                missing, breakout, build and pdf are left out.
-#   RST_SRD      the Mini Six SRD
-#                (~/current/RPG/Mini-Six/SRD/minimal-opend6-srd.rst)
-#   RST_MERCHANT the merchant scenario (~/current/RPG/Campaigns/Alusia/
-#                Return/Scenarios/005-merchant/rst-version/
-#                return-005-merchant.rst), read only
+#                missing or not given, breakout, build and pdf are left out.
+#   RST_SRD      the Mini Six SRD, minimal-opend6-srd.rst
+#   RST_MERCHANT the merchant scenario, return-005-merchant.rst, read only
 #                Where either is missing, it is left out.
-#   ORG_LARGE    the largest Org file (~/Repos/tkb-notes/Books/read.org),
+#   ORG_LARGE    the largest Org file of the user's,
 #                left out where it is missing
 #   BENCH_TIME   GNU time, which measures the peak RSS (/usr/bin/time)
 #   RUNS         if set, the number of timed runs for every case (by
 #                default 20 for small inputs, down to 3 for MANUAL x10)
 #   BENCH_JSON   if set, a file to write every result to, as JSON
 #   TMPDIR       where the scratch directory is made, and removed
-#                afterwards (/usr/local/sw/tmp if it exists)
+#                afterwards (/tmp if not given)
 import json, os, shutil, statistics, subprocess, sys, tempfile, time
 
 HOME = os.path.expanduser("~")
 PD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PODOC = {"podoc-OC": PD + "/build/OC/podoc", "podoc-O2": PD + "/build/O2/podoc"}
 PANDOC = shutil.which(os.environ.get("PANDOC", "pandoc"))
-PANDOC_SRC = os.environ.get("PANDOC_SRC",
-    "/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10")
-LW = os.environ.get("LOST_WORLDS", HOME + "/Repos/RPG/Lost-Worlds")
-HAVE_LW = os.path.isfile(LW + "/001-breakout.md")
-SRD = os.environ.get("RST_SRD",
-    HOME + "/current/RPG/Mini-Six/SRD/minimal-opend6-srd.rst")
-MERCHANT = os.environ.get("RST_MERCHANT", HOME + "/current/RPG/Campaigns/"
-    "Alusia/Return/Scenarios/005-merchant/rst-version/return-005-merchant.rst")
-ORG_LARGE = os.environ.get("ORG_LARGE",
-    HOME + "/Repos/tkb-notes/Books/read.org")
+PANDOC_SRC = os.environ.get("PANDOC_SRC", "")
+LW = os.environ.get("LOST_WORLDS", "")
+HAVE_LW = LW != "" and os.path.isfile(LW + "/001-breakout.md")
+SRD = os.environ.get("RST_SRD", "")
+MERCHANT = os.environ.get("RST_MERCHANT", "")
+ORG_LARGE = os.environ.get("ORG_LARGE", "")
 RUNS = int(os.environ["RUNS"]) if os.environ.get("RUNS") else None
 TIME = os.environ.get("BENCH_TIME", "/usr/bin/time")
 RSSFILE = None                          # set in main
@@ -218,7 +211,7 @@ def rst(inp):
             for _ in range(10): f.write(srd + b"\n")
         files.update({"srd.rst": 10, "srd10.rst": 3})
     else:
-        print(f"bench: {SRD} not found: left out", file=sys.stderr)
+        print(f"bench: RST_SRD ({SRD}) not found: left out", file=sys.stderr)
     for f in files:
         for fmt in ["json", "html", "ms", "context"]:
             args = ["--wrap=none", "-f", "rst", "-t", fmt, f"{inp}/{f}"]
@@ -229,7 +222,7 @@ def rst(inp):
             args = ["--wrap=none", "-f", "rst", "-t", fmt, f]
             case("rst", fmt, "merchant", 10, args, args, cwd=d)
     else:
-        print(f"bench: {MERCHANT} not found: left out", file=sys.stderr)
+        print(f"bench: RST_MERCHANT ({MERCHANT}) not found: left out", file=sys.stderr)
     for name in stress(inp):
         args = ["-f", "rst", "-t", "json", f"{inp}/{name}.rst"]
         case("rst", "json", f"{name} {STRESS}", 3, args, args)
@@ -259,7 +252,7 @@ def org(inp):
             for _ in range(10): f.write(large + b"\n")
         files.update({"large.org": 10, "large10.org": 3})
     else:
-        print(f"bench: {ORG_LARGE} not found: left out", file=sys.stderr)
+        print(f"bench: ORG_LARGE ({ORG_LARGE}) not found: left out", file=sys.stderr)
     for f in files:
         for fmt in ["json", "html", "ms", "context"]:
             args = ["--wrap=none", "-f", "org", "-t", fmt, f"{inp}/{f}"]
@@ -286,7 +279,7 @@ def main(tmp, which):
             subprocess.run([PD + "/tools/subs2yaml", LW + "/substitutions.lua"],
                            stdout=f, check=True)
     elif set(which) & {"build", "pdf"}:
-        print(f"bench: {LW} not found: build and pdf left out", file=sys.stderr)
+        print(f"bench: LOST_WORLDS ({LW}) not found: build and pdf left out", file=sys.stderr)
         which = [w for w in which if w in ("convert", "rst", "org")]
     print(f"# pandoc {PANDOC}; podoc {PD} at " + subprocess.run(
         ["git", "-C", PD, "describe", "--always", "--dirty"],
@@ -304,15 +297,15 @@ which = sys.argv[1:] or ["convert", "build"]
 for w in which:
     if w not in ("convert", "build", "pdf", "rst", "org"):
         sys.exit("usage: bench [convert] [build] [pdf] [rst] [org]")
+if not os.path.isdir(PANDOC_SRC):
+    sys.exit("bench: set PANDOC_SRC to pandoc 3.10's source")
 if PANDOC is None:
     sys.exit("bench: pandoc not found")
 if subprocess.run([TIME, "-f", "%M", "true"], capture_output=True).returncode:
     sys.exit(f"bench: {TIME} is not GNU time (set BENCH_TIME)")
 for p in PODOC.values():
     if not os.access(p, os.X_OK): sys.exit(f"bench: {p} not built: run make")
-base = os.environ.get("TMPDIR") or (
-    "/usr/local/sw/tmp" if os.path.isdir("/usr/local/sw/tmp") else None)
-tmp = tempfile.mkdtemp(prefix="podoc-bench-", dir=base)
+tmp = tempfile.mkdtemp(prefix="podoc-bench-")
 try:
     main(tmp, which)
 finally:

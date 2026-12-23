@@ -27,7 +27,7 @@ source is still the one at hand; there is no 3.14 source here.
 
 Sources:
 
-- pandoc 3.10's source (`/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10`):
+- pandoc 3.10's source (`pandoc-3.10`):
   - `src/Text/Pandoc/Highlighting.hs`;
   - `src/Text/Pandoc/Writers/Ms.hs`, `ConTeXt.hs` and `Roff.hs`;
   - `src/Text/Pandoc/Options.hs` and `App/OutputSettings.hs`;
@@ -45,7 +45,7 @@ Sources:
 - The user's markdown and rST projects, their GNUmakefiles and
   `~/.pandoc/templates`. These were only read.
 
-Experiments ran in `/usr/local/sw/tmp/claude-podoc-hl`, with a small
+Experiments ran in a scratch directory, with a small
 test file that has a Python code block, inline code marked `{.c}`
 and a code block with no language.
 
@@ -311,9 +311,9 @@ that pandoc's default output is broken.
 
 ## 4. The user's code
 
-Sources: `.md` files under `~/Repos/RPG/Lost-Worlds` and
-`~/Repos/RPG/Galactic-Bounty-Hunters`; the 73 rST files (memory note
-`rst-corpus`); other `~/Repos/RPG` and `~/current/RPG` files.
+Sources: `.md` files under `Lost-Worlds` and
+`Galactic-Bounty-Hunters`; the 73 rST files (memory note
+`rst-corpus`); other files of the user's RPG projects.
 
 - **Fenced blocks:**
   - mostly raw `{=context}` blocks, which are not code;
@@ -329,16 +329,16 @@ Sources: `.md` files under `~/Repos/RPG/Lost-Worlds` and
 - **rST:** the 73 files have no `code`, `code-block`, `sourcecode`
   or `highlight` directive and no `:code:` role. Literal blocks
   (`::`) are not highlighted in pandoc either. The only `.. code::`
-  blocks under `~/Repos/RPG` are two in the Centauri Knights campaign
+  blocks under the user's RPG projects are two in the Centauri Knights campaign
   notes, with no language. They are dice-roller scripts.
-- **Builds:** no GNUmakefile under `~/Repos/RPG`, `~/current/RPG` or
-  `~/Repos` passes `--highlight-style`, `--syntax-highlighting`,
+- **Builds:** no GNUmakefile under the user's RPG projects or
+  repositories passes `--highlight-style`, `--syntax-highlighting`,
   `--no-highlight` or `--listings`.
 - **Templates:** `~/.pandoc/templates/statement.ms`, `tkb.ms` and
   `digest.ms` have pandoc's `highlighting-macros` block, copied from
   `default.ms`. The ConTeXt templates have no `highlighting-commands`.
 - **Software projects:** the user's documents with real code
-  (`~/Repos/RPG/Tools/ova_cg_*` READMEs and AGENTS.md files, Oberon
+  (`RPG/Tools/ova_cg_*` READMEs and AGENTS.md files, Oberon
   projects) are not built to PDF with pandoc. skylighting has no
   Oberon syntax; Modula-2 and Modula-3 are the nearest.
 

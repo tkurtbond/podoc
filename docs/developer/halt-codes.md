@@ -14,8 +14,7 @@ In poc the two report differently:
 
 ## Codes in use
 
-Checked 2026-11-21 against poc 0.15.0 and the libraries' sources
-under `~/Repos/Oberon`.
+Checked 2026-11-21 against poc 0.15.0 and the libraries' sources.
 
 | Who | Codes | Kind |
 |---|---|---|
@@ -53,7 +52,7 @@ List each code here when it is assigned: the code, `HALT` or
 After upgrading poc or a library:
 
 ```sh
-cd ~/Repos/Oberon
+cd ..    # where podoc and the libraries are checked out side by side
 grep -rnE --include='*.Mod' 'HALT\( *[0-9]+ *\)|ASSERT\(.*, *[A-Za-z0-9.]+ *\)' \
     pounicode/src poDateTime/src polibfyaml/src pofltk/src polibtls/src Ropes ArgParser
 ```

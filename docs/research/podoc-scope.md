@@ -43,7 +43,7 @@ the two reStructuredText projects show the templates, variables and
 filters the user also relies on, but reStructuredText input is out of
 scope.
 
-### 2.1. `~/Repos/RPG/Lost-Worlds`
+### 2.1. `Lost-Worlds`
 
 The GNUmakefile builds each document three ways:
 
@@ -105,7 +105,7 @@ fonts, a "Page X of Y" footer) and `header-includes.context`
 (`\setupitemize`, `\setupenumerate`, `\setuplines`, list margins,
 `\setupcombinedlist[content][alternative=c]`).
 
-### 2.2. `~/Repos/RPG/Galactic-Bounty-Hunters`
+### 2.2. `Galactic-Bounty-Hunters`
 
 The same pattern: `pandoc -s -F pandoc-include`, with
 `--filter pandoc-mermaid-selenium-filter`, to make `-gen.html`,
@@ -118,7 +118,7 @@ and images, among them SVG maps. Two ```` ```mermaid ```` blocks are
 rendered by `pandoc-mermaid-selenium-filter`, a Python program that
 drives a browser through Selenium.
 
-### 2.3. `~/Repos/RPG/Red-Planet-Blue-Helmets/2ER` and `005-merchant`
+### 2.3. `Red-Planet-Blue-Helmets/2ER` and `005-merchant`
 
 reStructuredText only, so their input is out of scope, but they show
 the rest of the user's setup:
@@ -413,7 +413,7 @@ Variables come from the metadata (rendered by the writer), from `-V`,
 and from the writer itself (`body`, `toc`, `header-includes`,
 `include-before`, `include-after`, `title-prefix`, `pagetitle`,
 `date`, `lang`, `numbersections`, `css`). The doctemplates sources
-cloned under `/usr/local/sw/src/lang/Haskell/pandoc/doctemplates` are
+cloned under `doctemplates` are
 the reference.
 
 ## 7. PDF output
@@ -436,8 +436,8 @@ From pandoc 3.10's `Text/Pandoc/PDF.hs`:
   them through and let ConTeXt fail or cope.
 
 On this machine (2026-11-19): `context` is ConTeXt LMTX in
-`/usr/local/sw/versions/context/lmtx`, `pdfroff` and `groff` are groff
-1.23.0 in `/usr/local/sw/versions/groff/1.23.0`, and `rsvg-convert` is
+a ConTeXt LMTX built apart, `pdfroff` and `groff` are groff
+1.23.0 in a directory of its own, and `rsvg-convert` is
 `/usr/bin/rsvg-convert`.
 
 podoc needs: making a temporary directory (in `TMPDIR`, which on this
@@ -525,7 +525,7 @@ strings, block scalars (`|`, `>`), lists of scalars, small maps, and
 comments. pandoc parses each string value as markdown (so `title:
 "*Lost* Worlds"` is emphasised) unless it is a boolean or number.
 
-- **polibfyaml** (`~/Repos/Oberon/polibfyaml`) wraps the C library
+- **polibfyaml** (`../polibfyaml`) wraps the C library
   libfyaml through pkg-config. It is complete and tested, but it is
   installed here for `-OC` only, it has not been tried on the BSDs, and
   libfyaml is one more C library to find on a small system, which is
@@ -604,7 +604,7 @@ Oracles, all from the installed pandoc 3.10:
 
 ### 12.1. Ropes
 
-Checked 2026-11-20 at the user's request. `~/Repos/Oberon/Ropes`
+Checked 2026-11-20 at the user's request. `../Ropes`
 (`Ropes.Mod`, 1,930 lines) is an immutable rope after Boehm, Atkinson
 and Plass: a balanced tree of flat leaves, NIL as the empty rope,
 short leaves merged on concatenation, Fibonacci rebalancing. It
@@ -736,11 +736,11 @@ are kept below as they were asked.
 ## 16. Sources consulted
 
 - pandoc 3.10 source, cloned at tag 3.10 (commit 9376458) under
-  `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10`, and
+  `pandoc-3.10`, and
   `doctemplates` beside it. pandoc 3.1.11.1 was already there.
 - The installed pandoc 3.10, run on small test documents.
 - `pandoc-include`'s Python source, as installed.
 - The GNUmakefiles, filters, templates and markdown of the four
   projects in §2, and `~/.pandoc/filters` and `~/.pandoc/templates`.
-- The Oberon libraries under `~/Repos/Oberon` and Peaseblossom's
+- The Oberon libraries and Peaseblossom's
   documentation.

@@ -16,7 +16,7 @@ in §10, numbered L1.
 
 Sources:
 
-- pandoc 3.10's source (`/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10`):
+- pandoc 3.10's source (`pandoc-3.10`):
   - `src/Text/Pandoc/Writers/LaTeX.hs` and `Writers/LaTeX/*.hs`;
   - `src/Text/Pandoc/PDF.hs`;
   - `data/templates/default.latex` and its partials;
@@ -28,12 +28,12 @@ Sources:
   656 MB in `/usr/share/texlive`): pdfTeX 1.40.29, XeTeX, LuaTeX and
   latexmk. tectonic is not installed.
 - podoc at 9df4fd7.
-- The user's GNUmakefiles under `~/Repos/RPG` and `~/current/RPG`,
+- The user's GNUmakefiles under the user's RPG projects,
   `~/.pandoc/filters/general.lua` and
   `~/.pandoc/templates/eisvogel.latex`. These were only read.
 
 Section 4 lists the experiments. They were run in
-`/usr/local/sw/tmp/claude-podoc-latex`, which has since been removed.
+a scratch directory, which has since been removed.
 
 ## 1. Summary
 
@@ -226,12 +226,11 @@ makes PDF only with -t ms (groff, pdfroff), -t context (context) or
 
 ## 3. The user's use of LaTeX
 
-A search of every `GNUmakefile` and `Makefile` under `~/Repos/RPG`
-and `~/current/RPG` for `latex`, `xelatex`, `lualatex`, `eisvogel`
+A search of every `GNUmakefile` and `Makefile` under the user's RPG projects for `latex`, `xelatex`, `lualatex`, `eisvogel`
 and `.tex` found:
 
 - **pandoc to LaTeX:** only `Breachworld/.../Adventures/003-Arena`
-  (two copies, under `~/Repos/RPG` and `~/current/RPG`). Its
+  (two copies, under the user's RPG projects). Its
   `%.ltx.pdf` and `%.ltx` rules use rST, `general.lua`, xelatex and
   the eisvogel template. `003-Arena.rst` is a 1.7 KB stub.
 - **docutils to LaTeX:** `Campaigns/Possible` (`rst2latex.py`, then
@@ -269,7 +268,7 @@ scenario's YAML (`lang: en-US`), and eight files may hold math (`$$`, `\(`, `:ma
 
 ## 4. Experiments
 
-Run on atla, 2026-11-22, under a 4 GB `systemd-run` cap, with pandoc
+Run on Fedora, 2026-11-22, under a 4 GB `systemd-run` cap, with pandoc
 3.10 and TeX Live 2026:
 
 1. **The Arena build as written** (`--pdf-engine=xelatex
@@ -328,8 +327,7 @@ Run on atla, 2026-11-22, under a 4 GB `systemd-run` cap, with pandoc
 5. **podoc today:** `--syntax-highlighting`, `--listings`,
    `--top-level-division` and `--lof` are unknown options (status 2).
    `-o x.pdf` with no `-t` stops with status 4.
-6. **The BSD VMs:** none of alerik, rackhir, artos, yishana, jherek or
-   cymoril has pdflatex, xelatex, lualatex, latexmk or tectonic.
+6. **The BSD VMs:** none of the six has pdflatex, xelatex, lualatex, latexmk or tectonic.
 
 ## 5. The writer
 
@@ -471,7 +469,7 @@ Perl for gropdf, is the PDF route.
    size. podoc's reason to exist is to build documents where pandoc is
    too big; LaTeX PDF needs something bigger than pandoc. `-t latex`
    to a file is unaffected. The PDF tests would skip almost
-   everywhere except atla.
+   everywhere except Fedora.
 2. **TeX installations differ.** The user's own LaTeX build fails
    here for a missing package (§4). A LaTeX template or document
    works only where its packages are installed, which podoc cannot
@@ -519,7 +517,7 @@ Perl for gropdf, is the PDF route.
 
 - **Q1. Schedule it?** The oracle is strong, but the user's builds
   use LaTeX in one non-default rule, and TeX is absent from every
-  system but atla. Options:
+  system but Fedora. Options:
   - schedule it all (the plan in §10);
   - schedule `-t latex` only (L1.1 to L1.5) and leave PDF through TeX
     in "Later";

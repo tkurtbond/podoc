@@ -22,12 +22,12 @@ Sources:
   phpBB and xenForo). These were not fetched; the mappings below are
   read from the writer.
 - podoc at 8c04ef8.
-- The user's GNUmakefiles under `~/current` that mention BBCode, the
+- The user's GNUmakefiles in the user's documents that mention BBCode, the
   Perl script one of their rules runs, and the reStructuredText files
   beside them. These were only read.
 
 Section 4 lists the experiments. They were run in
-`/usr/local/sw/tmp/claude-podoc-bb`, which has since been removed.
+a scratch directory, which has since been removed.
 
 ## 1. Summary
 
@@ -149,7 +149,7 @@ flavour; xenForo keeps only percentages.
 
 ## 3. The user's use of BBCode
 
-Under `~/current`, six GNUmakefiles define a `BBCODE_OUTPUT_FILES`
+In the user's documents, six GNUmakefiles define a `BBCODE_OUTPUT_FILES`
 variable: in projects on health, in four game projects, and in a
 reStructuredText tooling directory. Only two of them have a rule that
 makes `.bbcode` files, and the rule is the same in both: `%.bbcode`
@@ -176,7 +176,7 @@ in the makefiles.
 ## 4. Experiments
 
 All with the installed pandoc 3.14, in
-`/usr/local/sw/tmp/claude-podoc-bb`.
+a scratch directory.
 
 1. **The fixtures.** `pandoc -s -f native -t bbcode
    test/testsuite.native` reproduces `test/writer.bbcode` (729

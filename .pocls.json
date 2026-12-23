@@ -1,4 +1,4 @@
 {
-  "importPath": ["src", "test", "~/Repos/Oberon/ArgParser", "~/Repos/Oberon/Ropes", "~/Repos/Oberon/pounicode/src", "~/Repos/Oberon/Peaseblossom/rtl/llvm"],
+  "importPath": ["src", "test", "../ArgParser", "../Ropes", "../pounicode/src", "../Peaseblossom/rtl/llvm"],
   "arguments": ["-OC"]
 }

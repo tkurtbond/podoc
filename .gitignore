@@ -1,1 +1,5 @@
 build/
+# what is particular to one machine: the user's documents to compare,
+# the hosts and paths
+/test/compare.local.txt
+/AGENTS.local.md

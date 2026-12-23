@@ -10,7 +10,7 @@ wrong.
 Sources:
 
 - polout at 0e766eb (version 0.1.0, Basser Lout 3.41), in
-  `~/Repos/Oberon/polout`: its README.md, AGENTS.md,
+  `../polout`: its README.md, AGENTS.md,
   `docs/user/utf8.md`, `docs/user/differences.md`,
   `docs/user/programs.md`, `polout -u`, and lout's User's Guide in
   `manuals/user` (`typ_repo`, `typ_ordi`, `str_list`, `str_cros`,
@@ -33,17 +33,16 @@ Sources:
   its MANUAL.txt on `--top-level-division`.
 - podoc at 3fdb5a6: `PdPdf`, `PdMs`, `PdMom`, `PdImages`, PLAN.md and
   `docs/research/pdfmom-backend.md`, whose shape this note follows.
-- The user's three Lout files, found by name under `~/Repos` and
-  `~/current`: `~/current/RPG/Tools/OVA/Fukiko-experiment.lout` and,
-  under `~/current/RPG/Elric/old`, `Players/Summary/summary.lout` and
+- The user's three Lout files, found by name in the user's directories: `RPG/Tools/OVA/Fukiko-experiment.lout` and,
+  under `RPG/Elric/old`, `Players/Summary/summary.lout` and
   `Scenarios/Akim/Lout/Akim.lout`. These were only read.
 
 Section 4 lists the experiments. They were run in
-`/usr/local/sw/tmp/claude-podoc-polout`, and E15 in
-`/usr/local/sw/tmp/claude-podoc-loutfmt`; both have since been
+a scratch directory, and E15 in
+a scratch directory; both have since been
 removed. Section 5.7, on Lout's report and book formats, was added
 the same day, and later E16, in
-`/usr/local/sw/tmp/claude-podoc-polout2`, also removed, with what
+a scratch directory, also removed, with what
 polout's two changes of that afternoon settle (R3, R12).
 
 **Decided** the same day: the user answered §9's questions with
@@ -181,7 +180,7 @@ lout's but for bugs it fixes, and it adds, after the port:
 - Ada and Oberon-2 for the program packages.
 
 It needs only poc's runtime, libc and zlib, and builds and passes its
-tests on atla and the six BSD VMs, as podoc does. The options a podoc
+tests on Fedora and the six BSD VMs, as podoc does. The options a podoc
 engine would use (`polout -u`): `-8`, `-PDF`, `-a` (messages as
 `file:line:col: text`), `-r<n>` (n runs in one process, printing on
 the last), `-S` (no `system()`), `-I`, `-D`, `-F`, `-C` (search

@@ -14,13 +14,13 @@ output is pandoc's, or equivalent to it. Where it knowingly differs,
 
 ## What it needs
 
-- To build: `poc` and the poc libraries ArgParser, Ropes and
-  pounicode, installed under both size models (`-O2` and `-OC`) in
+- To build: `poc` and the poc libraries ArgParser 0.2.0, Ropes 0.1.0
+  and pounicode 0.1.0, or later versions, installed under both size models (`-O2` and `-OC`) in
   `~/.local/lib/poc`, and GNU make. podoc has one small C part, for
   globs (`opendir`, `readdir`, `stat`), and needs no other C library.
 - To run: a POSIX `/bin/sh`. For PDF output, it also needs `mkdir`,
   `cp` and `rm`, plus the engine:
-  - for `ms`: poroff, the default (see "PDF through poroff"); or, with
+  - for `ms`: poroff 0.1.0 or later, the default (see "PDF through poroff"); or, with
     `--pdf-engine=groff`, groff with `gropdf` and `-k` (`preconv`). groff 1.23.0
     and 1.22.4 work (1.22.4 numbers the contents page "1", not "i");
     1.19.2, as in NetBSD's base system, does not. groff 1.24.2 and
@@ -1011,9 +1011,7 @@ messages are passed on; one that fails ends podoc with status 43.
 - Options for dpdf, dpost or ps2pdf go in `DPDF`, `DPOST` or
   `PS2PDF` (`DPDF="dpdf -d"`); `--pdf-engine-opt` goes to troff.
 - Headings are PDF bookmarks, links are links, and the title and
-  authors are in the PDF's information, through poroff's `-mpdf`,
-  which it has had since 2026-12-22; an older poroff stops with
-  `Cannot find library -mpdf`. A link to a span or another place that
+  authors are in the PDF's information, through poroff's `-mpdf`. A link to a span or another place that
   is not a heading, a `Div` or an equation is left out, with dpdf's
   warning.
 - With `--toc`, or `toc: true` in the metadata or `-V toc` (which for

@@ -7,15 +7,15 @@ design in docs/research/syntax-highlighting-small.md.
 Sources:
 
 - vgrind 5.7, the user's stored copy of Debian's package:
-  `/usr/local/sw/src/doctools/vgrind/vgrind_5.7.orig.tar.gz` and
+  `vgrind_5.7.orig.tar.gz` and
   `vgrind_5.7-17.diff.gz`. These are the 4.4BSD sources.
-- NetBSD 11.0's vgrind, on artos.
-- FreeBSD 15.1 (alerik) and OpenBSD 7.9 (jherek), checked for it.
+- NetBSD 11.0's vgrind, on NetBSD amd64.
+- FreeBSD 15.1 and OpenBSD 7.9, checked for it.
 
 **How it was tested.**
 
 - I built `vfontedpr` from the patched sources in
-  `/usr/local/sw/tmp`, with `gcc -std=gnu89 -fcommon`, and removed it
+  a scratch directory, with `gcc -std=gnu89 -fcommon`, and removed it
   afterwards. The code is K&R C, and it does not link without
   `-fcommon`.
 - I ran it on a small Oberon module (with the `m2` definition) and a
@@ -235,8 +235,8 @@ Modula-2, yacc and C++. Against the small design's languages:
   `/usr/libexec/vfontedpr`, `/usr/share/misc/vgrindefs` and
   `/usr/share/tmac/vgrind.tmac`, with groff (*seen*).
 - **FreeBSD 15.1 and OpenBSD 7.9** do not have it (*seen*: no
-  `vgrind` on alerik or jherek).
-- **Fedora** has no package installed on atla, and podoc cannot count
+  `vgrind` on FreeBSD amd64 or OpenBSD amd64).
+- **Fedora** has no package installed on Fedora, and podoc cannot count
   on one.
 
 ## 6. What it means for podoc

@@ -4,9 +4,9 @@
 # Runs pandoc and podoc side by side, where pandoc is installed, and
 # reports each input whose outputs differ. The inputs are the case
 # tests' markdown files, test/cases/*.md, with their <name>.args, and
-# the files listed in test/compare.txt, one per line ("~/" is the home
-# directory; blank lines and lines starting with "#" are skipped),
-# each run in its own directory. For each format (json, html, ...),
+# the files listed in test/compare.local.txt, if it is there (it is not
+# in git), one per line ("~/" is the home directory; blank lines and
+# lines starting with "#" are skipped), each run in its own directory. For each format (json, html, ...),
 #
 #     pandoc --wrap=none --syntax-highlighting=none -f markdown -t FORMAT
 #     PODOC --wrap=none -t FORMAT
@@ -100,7 +100,7 @@ for md in "$top"/test/cases/*.md; do
   # shellcheck disable=SC2086
   input "$top/test/cases" "$name.md" "case-$name" $args
 done
-if [ -f "$top/test/compare.txt" ]; then
+if [ -f "$top/test/compare.local.txt" ]; then
   while IFS= read -r line; do
     case $line in ''|'#'*) continue ;; esac
     case $line in '~/'*) line=$HOME/${line#\~/} ;; esac
@@ -109,7 +109,7 @@ if [ -f "$top/test/compare.txt" ]; then
       tag=$(echo "$path" | sed 's|^/||; s|/|_|g; s|\.md$||')
       input "$(dirname "$path")" "$(basename "$path")" "$tag"
     done
-  done < "$top/test/compare.txt"
+  done < "$top/test/compare.local.txt"
 fi
 echo "$((total - differ)) of $total comparisons the same"
 [ $differ -eq 0 ]

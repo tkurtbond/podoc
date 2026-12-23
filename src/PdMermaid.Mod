@@ -4,7 +4,7 @@ MODULE PdMermaid;
    pandoc-mermaid-selenium-filter. It runs as that filter would, given
    with --filter by that name or as pomermaid.
 
-   pomermaid is a program of its own (~/Repos/Oberon/pomermaid), found
+   pomermaid is a program of its own (../pomermaid), found
    in PATH and run once on each CodeBlock with the class mermaid:
 
    ms, mom   -t pic, as a raw block of the writer's format, measured in

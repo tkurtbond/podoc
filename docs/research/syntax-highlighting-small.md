@@ -7,7 +7,7 @@ does one thing: it sets the reserved words of a language in bold.
 docs/research/syntax-highlighting-big.md studied a port of skylighting,
 which the user decided against (PLAN.md's decision 29).
 
-Everything below marked *verified* was run on atla, with these
+Everything below marked *verified* was run on Fedora, with these
 versions:
 
 - groff 1.25.0;
@@ -33,7 +33,7 @@ versions:
   Oberon-2, Modula-2, Ada, Pascal (every FreePascal mode, Object
   Pascal among them), C and C++.
   - Each needs a list of reserved words. The lists were checked
-    against the compilers on atla (§5).
+    against the compilers on Fedora (§5).
   - Each also needs a scanner that knows the language's comments,
     strings and character literals, so that a reserved word inside a
     comment or a string stays plain.

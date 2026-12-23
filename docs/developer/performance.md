@@ -29,7 +29,7 @@ in about half pandoc's memory (see "Very large inputs").
 
 ## How it was measured
 
-- **Machine:** atla, an i9-13900HX running Fedora 44 (Linux 7.2). Each
+- **Machine:** Fedora, an i9-13900HX running Fedora 44 (Linux 7.2). Each
   run used one thread, with the machine otherwise lightly loaded.
 - **pandoc:** pandoc 3.10, `~/.cabal/bin/pandoc`, run as
   `pandoc --wrap=none --syntax-highlighting=none -f markdown -t FORMAT`.

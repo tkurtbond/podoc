@@ -110,7 +110,7 @@ Made by the user on 2026-11-20, on the questions of §15.
     podoc must read the standard rST in the `.rst` files the user
     builds with docutils (`current/RPG/Campaigns/Possible`,
     `current/RPG/WVHTCF`, ...) and with Nikola
-    (`~/Repos/tkurtbond.github.io`), as pandoc reads them. podoc does
+    (`tkurtbond.github.io`), as pandoc reads them. podoc does
     not take over those tools' output: not docutils' LaTeX writer,
     not Nikola's templates, blog pages or its own directives and
     roles. Those come out as pandoc gives them: an unknown directive
@@ -411,7 +411,7 @@ Made by the user on 2026-11-20, on the questions of §15.
     beside `code-style` and `code-align`. Decision 40's forms are
     otherwise unchanged.
 48. **mermaid diagrams through pomermaid** (2026-11-23). pomermaid,
-    the user's Oberon mermaid renderer (`~/Repos/Oberon/pomermaid`),
+    the user's Oberon mermaid renderer (`../pomermaid`),
     draws mermaid code blocks. `--filter pandoc-mermaid-selenium-filter`
     (`-F`), the name the user's makefiles give, runs it instead of
     being ignored, and `--filter pomermaid` does the same; without
@@ -468,7 +468,7 @@ Made by the user on 2026-11-20, on the questions of §15.
     pandoc's byte for byte, except as decision 57 says. pandoc 3.14
     is the oracle and its source, unpacked from the tarball cabal
     built the installed pandoc from, is in
-    `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.14`; the Org
+    `pandoc-3.14`; the Org
     reader's expected files are made with 3.14, not 3.10.
 56. **All of pandoc's Org reader** (2026-11-26), not only what the
     user's 663 `.org` files use: everything `Readers/Org/` handles,
@@ -528,7 +528,7 @@ Made by the user on 2026-11-20, on the questions of §15.
     listed in `docs/user/differences.md`. MathML goes to "Later".
 
 62. **pic diagrams through mppic** (2026-11-28). mppic, the user's
-    GNU pic for MetaPost (`~/Repos/Oberon/mppic`, version 0.1.0),
+    GNU pic for MetaPost (`../mppic`, version 0.1.0),
     draws code blocks with the class `pic`, as pomermaid draws
     mermaid blocks (decision 48). `--filter mppic` (`-F`) switches it
     on for every format; without it pic blocks stay code blocks, as
@@ -599,7 +599,7 @@ Made by the user on 2026-11-20, on the questions of §15.
     picture, and `gs -sDEVICE=pdfwrite` with `-dFIXEDMEDIA` and a
     `PageOffset` crops the page to it, with 4 points of margin;
     `pdftocairo -svg` or `-png -transp` makes the image. Tried on
-    atla, 2026-12-02 (groff 1.25.0): both crop cleanly.
+    Fedora, 2026-12-02 (groff 1.25.0): both crop cleanly.
     `pdftocairo`'s own `-x -y -W -H` crop PNG but not SVG or PDF, so
     the crop is Ghostscript's. mppic's `--mpost` and MetaPost's SVG
     stay in "Later": its text would be TeX's or troff's translated,
@@ -1047,6 +1047,17 @@ Made by the user on 2026-11-20, on the questions of §15.
      Default side margins shrink with the page below 7 inches. ms keeps
      pandoc's 5.5-inch line on letter and legal, so those documents do
      not change. ms for groff stays as pandoc's.
+141. **Nothing tracked names a person's machine** (2026-12-22, the
+     user's choice, as for poroff before its first release). The tracked
+     files, this plan and AGENTS.md included, have no local paths or
+     host names: each machine is called by its system. What is
+     particular is in `AGENTS.local.md`, untracked. The documents `make
+     compare` reads besides the cases are listed in
+     `test/compare.local.txt`, untracked, in place of
+     `test/compare.txt`; `tools/bench`, `tools/sizes` and
+     `tools/orgcorpus` take their directories from the environment or
+     their arguments, with no defaults. Commits before this one still
+     have the names.
 
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
@@ -1064,7 +1075,7 @@ JSON AST compared byte for byte.
   inline constructors, `Attr` as identifier, classes and key-value
   pairs, and `Meta` as a map of `MetaValue`s. Mirroring it is what
   makes the JSON oracle possible and the filters easy to port.
-- **Text is held in Ropes** (`~/Repos/Oberon/Ropes`, §12.1) in the
+- **Text is held in Ropes** (§12.1) in the
   AST: every string field is a `Ropes.Rope`, NIL being the empty
   string. The reader works on the input as one flat `ARRAY OF CHAR`,
   for speed, and makes Ropes only for the text it keeps. **Writers
@@ -1584,8 +1595,8 @@ names, no `--verbose` log) are in docs/user/differences.md.
 - Record what a minimal system needs: poc, the libraries, groff
   and/or ConTeXt.
 
-As done: built and tested on the VMs alerik (FreeBSD 15.1, amd64) and
-artos (NetBSD 11.0, amd64), with poc 0.15.0, after installing
+As done: built and tested on the VMs FreeBSD 15.1, amd64 and
+NetBSD 11.0, amd64, with poc 0.15.0, after installing
 ArgParser, Ropes and pounicode there in `~/.local/lib/poc`. What a
 minimal system needs is in docs/user/podoc.md: poc, those libraries,
 GNU make and `/bin/sh` to build and run; for PDF, `mkdir`, `cp`, `rm`
@@ -2094,7 +2105,7 @@ ConTeXt.
     runs in, not the `.ms` file's (checked 2026-11-20);
   - to standard output, the images keep pandoc's output, and podoc
     warns, suggesting `--extract-media`.
-- **The converters compared** (2026-11-20, on atla; a JPEG photo, a
+- **The converters compared** (2026-11-20, on Fedora; a JPEG photo, a
   PNG with transparency, a plain PNG):
   - `img2pdf` 0.6.3: embeds the JPEG unchanged (lossless); keeps the
     PNG's transparency as a soft mask; sizes the page from the
@@ -2499,7 +2510,7 @@ Each subphase passes `make test` under `-O2` and `-OC`.
     does) and checked with the installed fpc 3.2.3: in each mode it
     rejects every word of the mode's list as a variable name and
     accepts the other words of the six lists. Two corrections to the
-    study's §5.4: the source under `/usr/local/sw/src/lang/Pascal/fpc`
+    study's §5.4: the source of Free Pascal
     is trunk (3.3.1), not 3.2.3; and its grouping left out `xor`
     (every mode) and `initialization` and `finalization` (fpc, objfpc,
     delphi). fpc 3.2.3 accepts `inline` as a name in tp, though its
@@ -2624,8 +2635,7 @@ Each subphase passes `make test` under `-O2` and `-OC`.
   options not taken (`--syntax-highlighting`, `--highlight-style`),
   the templates' additions, and `pdfmom` among the engines; AGENTS.md
   the status with `PdCode`, `PdCodeAlign` and `PdKeywords`. `-t`'s
-  help now names `mom` and `plain`. `make test` passes on alerik,
-  rackhir, artos, yishana, jherek and cymoril under `-O2` and `-OC`
+  help now names `mom` and `plain`. `make test` passes on the six BSD hosts under `-O2` and `-OC`
   (352 case tests, 23 round trips, the unit tests; the image tests
   that need converters skipped, as none are installed there).
 
@@ -2703,8 +2713,7 @@ byte for byte, with and without `-s`:
   expected JSON made by running pandoc 3.14; the 36 command tests
   that read Org; `test/org-select-tags.org`; and `test/tables.org` and
   `test/writer.org` read as input.
-- **the user's corpus:** the 663 `.org` files under `~/Repos` and
-  `~/current`, by a local script (`tools/orgcorpus`) that reads the
+- **the user's corpus:** the 663 `.org` files in the user's directories, by a local script (`tools/orgcorpus`) that reads the
   list of files from its arguments and keeps nothing; not part of
   `make test` (decision 56).
 
@@ -2930,7 +2939,7 @@ All of this runs under `-O2` and `-OC`. Org text is indexed with
 Scheduled 2026-11-28 at the user's request (decisions 62 to 66):
 podoc draws `pic` code blocks, as Phase 25 draws mermaid blocks, in a
 module of its own, `PdPic`, beside `PdMermaid`. mppic is a program
-of its own (`~/Repos/Oberon/mppic`; its guide is
+of its own (`../mppic`; its guide is
 `docs/user/mppic.md` there, its manual page `mppic(1)`), found in
 the PATH.
 
@@ -3802,15 +3811,14 @@ Scheduled 2026-12-22 (decision 140).
   Phase 15 next.
 - 2026-11-20: Phase 15 done; the proof of concept is finished. podoc
   built, and `make test` passed under `-O2` and `-OC` (the unit
-  tests, 168 of 168 case tests, 23 of 23 round trips), on FreeBSD 15.1
-  (alerik) and NetBSD 11.0 (artos), amd64, with poc 0.15.0, as on
-  Fedora (atla). On NetBSD, `--pdf-engine=groff` failed with the base
+  tests, 168 of 168 case tests, 23 of 23 round trips), on FreeBSD 15.1 and NetBSD 11.0, amd64, with poc 0.15.0, as on
+  Fedora. On NetBSD, `--pdf-engine=groff` failed with the base
   groff 1.19.2 (`invalid option -- k`, status 43) and `pdfroff` was not
   found (47). `make install` and `make uninstall` checked with a
   `DESTDIR` and `PREFIX=/usr/local`. docs/user/podoc.md written; README
   and AGENTS.md updated.
-- 2026-11-20: podoc on yishana (NetBSD 11.0, i386, the first 32-bit
-  machine), with poc 0.15.0 and pkgsrc's groff 1.24.1 in
+- 2026-11-20: podoc on NetBSD 11.0, i386, the first 32-bit
+  machine, with poc 0.15.0 and pkgsrc's groff 1.24.1 in
   `/usr/pkg/bin` (the base groff 1.19.2 in `/usr/bin` comes first on
   its PATH, so `/usr/pkg/bin` was put first). ArgParser, Ropes and
   pounicode installed there; podoc built, and `make test` passed under
@@ -3819,7 +3827,7 @@ Scheduled 2026-12-22 (decision 140).
   ms-standalone, inlines, lists and tables with `-s -N --toc`, and
   ms-features with `-V papersize=a4l`, under each model), all with
   status 0; `-O2` and `-OC` gave the same `pdftotext`, and its words
-  were the same as those of podoc's PDFs made on atla with groff
+  were the same as those of podoc's PDFs made on Fedora with groff
   1.23.0. Only the layout differed: pkgsrc's groff defaults to A4,
   and 1.24 spaces table-of-contents leaders differently; it also warns
   that font `C` is deprecated and of an unbalanced `.RE`. pkgsrc's
@@ -3830,36 +3838,36 @@ Scheduled 2026-12-22 (decision 140).
   math, always writes this fallback, byte for byte pandoc's, so the
   text after display math is lost in ms PDF as in pandoc's. Left as
   pandoc does it; the user's documents use no display math.
-- 2026-11-20: podoc on terhali (NetBSD 11.0, amd64) and erekose
+- 2026-11-20: podoc on another NetBSD 11.0 host, amd64, and the first OpenBSD host
   (OpenBSD 7.9, i386, the first OpenBSD), after upgrading both to poc
-  0.15.0 and rebuilding their installed libraries with it (on erekose,
-  pofltk needs `FLTK_CONFIG=/usr/local/sw/versions/fltk/1.4.5/bin/fltk-config`,
+  0.15.0 and rebuilding their installed libraries with it (on the first OpenBSD host,
+  pofltk needs `FLTK_CONFIG=<FLTK 1.4.5's fltk-config>`,
   since the `fltk-config` on its PATH is OpenBSD's FLTK 1.3.9).
   pounicode installed on both; podoc built from a clean `git archive`,
   and `make test` passed under `-O2` and `-OC` on each (382 `ok`
   lines, no `FAIL`, 23 of 23 round trips). PDF output was not tried there.
-- 2026-11-20: PDF output on erekose and terhali. podoc built from a
+- 2026-11-20: PDF output on the first OpenBSD host and the first NetBSD host. podoc built from a
   clean `git archive` under both models; each document of the ms test
   cases made with `--pdf-engine=pdfroff` and `--pdf-engine=groff`; the
   `-O2` and `-OC` PDFs were the same, and no temporary directories were
   left.
-  - erekose, groff 1.22.4 (OpenBSD package): 26 of 26 runs ended with
-    status 0. Against podoc's PDFs on atla (groff 1.23.0), 12 of 24
+  - the first OpenBSD host, groff 1.22.4 (OpenBSD package): 26 of 26 runs ended with
+    status 0. Against podoc's PDFs on Fedora (groff 1.23.0), 12 of 24
     have the same words; the other 12 (`-s -N --toc`) differ only in
     the contents page's number, "1" for 1.22.4, "i" for 1.23.0.
     Warnings: an unbalanced `RE` (the display-math fallback) and
     missing glyphs U+2610, U+2612 and U+2082. `-t context` ends with
     47: no ConTeXt there.
-  - terhali, base groff 1.19.2: `groff` ends with 43 (`invalid option
+  - the first NetBSD host, base groff 1.19.2: `groff` ends with 43 (`invalid option
     -- k`), `pdfroff` and `context` with 47 (pkgsrc's tex-context has
     `mtxrun` but no `context`). Its groff 1.23.0 under
-    `/usr/local/sw/versions` is broken: `preconv` cannot find
+    that directory is broken: `preconv` cannot find
     `libiconv.so.2`; `groff` ends with 43 and `pdfroff` makes empty
     PDFs.
   - groff 1.25.0 on both (configure found Ghostscript, 10.08.0 on
-    terhali, 10.07.1 on erekose): `--pdf-engine=groff`, 14 of 14 runs
+    the first NetBSD host, 10.07.1 on the first OpenBSD host): `--pdf-engine=groff`, 14 of 14 runs
     ended with status 0 on each host, and `-V papersize=a4l` gives A4.
-    inlines, lists and tables have atla's words. But in ms-features,
+    inlines, lists and tables have Fedora's words. But in ms-features,
     ms-pdf and ms-standalone each heading is followed by a stray line,
     `.pdfbookmark "1" "Plain heading" Plain heading Plain heading`:
     1.25's `s.tmac` diverts the heading (`box @NHpdf`) and makes the
@@ -3869,31 +3877,31 @@ Scheduled 2026-12-22 (decision 140).
     below.
   - groff 1.25.0 does not ship `pdfroff` or `pdfmark.tmac` (its NEWS:
     the pdfmark package is now maintained separately, as
-    groff-pdfmark; 1.24.2, below, does not ship them either). terhali: `pdfroff` ends with 47. erekose: 1.22.4's
+    groff-pdfmark; 1.24.2, below, does not ship them either). The first NetBSD host: `pdfroff` ends with 47. The first OpenBSD host: 1.22.4's
     `/usr/local/bin/pdfroff` is found instead, cannot load `pdfmark`
     with 1.25's troff, exits 0 and leaves an empty PDF, which podoc
     cannot tell from a good one.
   - `groff -ms -Tutf8` on podoc's standalone ms-features ran over two
-    minutes on terhali without finishing; podoc does not use `-Tutf8`.
-- 2026-11-20: groff 1.24.2 (`/usr/local/sw/versions/groff/1.24.2/bin`
-  first in the PATH) on atla, terhali and erekose, with the same runs
+    minutes on the first NetBSD host without finishing; podoc does not use `-Tutf8`.
+- 2026-11-20: groff 1.24.2 (its own `bin`
+  first in the PATH) on Fedora, the first NetBSD host and the first OpenBSD host, with the same runs
   as for 1.25.0 (podoc from a clean `git archive`, both models).
   - `--pdf-engine=groff`: 14 of 14 runs ended with status 0 on each
-    host. All 12 PDFs on each have the same words as podoc's on atla
+    host. All 12 PDFs on each have the same words as podoc's on Fedora
     with groff 1.23.0, the contents page numbered "i"; no stray
     `.pdfbookmark` line, so that problem is new in 1.25. The bookmarks
-    are made (checked with `mutool show ... outline` on atla's ms-pdf),
+    are made (checked with `mutool show ... outline` on Fedora's ms-pdf),
     and better than 1.23.0's: "H₂O" and the curly quotes are kept.
     `-O2` and `-OC` gave the same PDFs; `-V papersize=a4l` gives A4; no
     temporary directories left. Warnings as with 1.23.0: an unbalanced
     `.RE`, U+2610 and U+2612 undefined, font name `C` deprecated.
   - 1.24.2 has no `pdfroff` either: the pdfmark package left groff
-    in 1.24, not 1.25. terhali: `--pdf-engine=pdfroff` ends with 47.
-    atla and erekose: an older `pdfroff` later in the PATH (1.23.0's,
+    in 1.24, not 1.25. The first NetBSD host: `--pdf-engine=pdfroff` ends with 47.
+    Fedora and the first OpenBSD host: an older `pdfroff` later in the PATH (1.23.0's,
     1.22.4's) cannot load `pdfmark` with 1.24.2's troff, exits 0 and
     leaves an empty 2.4 KB PDF (12 of 24 runs on each).
   - So the stray heading line is new in groff 1.25.
-- 2026-11-20: the `.br` of decision 9. On atla, groff 1.25.0 by hand
+- 2026-11-20: the `.br` of decision 9. On Fedora, groff 1.25.0 by hand
   on ms-pdf's ms: without `-r PDFFEAT=1` (which podoc does not pass;
   1.25's NEWS calls ms's own PDF features opt-in for now), podoc's
   ms as it was gave no bookmarks at all and the stray lines; with the
@@ -3904,11 +3912,11 @@ Scheduled 2026-12-22 (decision 140).
   `make test` passed under both models (382 `ok`, no `FAIL`, 23 of 23
   round trips; ms-pdf.ms and ms-standalone.ms gained their `.br`).
   Then the PDF runs (6 documents, `pdfroff` and `groff`, `-O2` and
-  `-OC`) from the working tree on atla, terhali and erekose, each with
+  `-OC`) from the working tree on Fedora, the first NetBSD host and the first OpenBSD host, each with
   groff 1.23.0, 1.24.2 and 1.25.0 first in the PATH:
   - 1.23.0, both engines, all hosts: every run ended with status 0;
-    all 12 `-OC` PDFs on terhali and erekose have the same words as
-    atla's, with bookmarks. (terhali's 1.23.0 works now; it did not
+    all 12 `-OC` PDFs on the first NetBSD host and the first OpenBSD host have the same words as
+    Fedora's, with bookmarks. (the first NetBSD host's 1.23.0 works now; it did not
     earlier today.)
   - `--pdf-engine=groff` with 1.24.2 and 1.25.0, all hosts: every run
     ended with status 0; no stray lines; ms-pdf and ms-standalone have
@@ -3916,13 +3924,13 @@ Scheduled 2026-12-22 (decision 140).
     words; 1.25.0 differs only in ms-features, ms-pdf and ms-standalone,
     where a footnote mark in an `.IP` label is 3, where 1.23.0 and
     1.24.2 say 4 (1.25.0's is the right number).
-  - `--pdf-engine=pdfroff` with 1.24.2 and 1.25.0: 47 on terhali; on
-    atla and erekose the older `pdfroff` exits 0 and leaves 6 empty
+  - `--pdf-engine=pdfroff` with 1.24.2 and 1.25.0: 47 on the first NetBSD host; on
+    Fedora and the first OpenBSD host the older `pdfroff` exits 0 and leaves 6 empty
     PDFs of 12, as before.
   - `-O2` and `-OC` gave the same words everywhere; no temporary
     directories left.
 - 2026-11-20: a reStructuredText document through markdown. The
-  Minimal OpenD6 SRD (`~/current/RPG/Mini-Six/SRD`, 5,090 lines of
+  Minimal OpenD6 SRD (`RPG/Mini-Six/SRD`, 5,090 lines of
   reST, raw ms and ConTeXt blocks, grid and simple tables, line
   blocks) translated with `pandoc -s -r rst -w markdown-grid_tables
   --columns=110` (grid tables become multiline tables; the wider
@@ -3930,7 +3938,7 @@ Scheduled 2026-12-22 (decision 140).
   from it is byte for byte pandoc 3.10's. Its makefile's
   `.stmt.ms.pdf` options with `-r markdown` (template `statement`,
   `-L general.lua`, `--pdf-engine-opt=-P-p8.5i,5.5i`), with groff
-  1.23.0 on atla, made 83 pages, as the existing PDF (pandoc from the
+  1.23.0 on Fedora, made 83 pages, as the existing PDF (pandoc from the
   reST, groff 1.23.0) has; `pdftotext` gives the same text but one
   quote (the source's `”Contributors”`, which the translation makes
   `“Contributors”`). At 50 dpi 75 pages are pixel-identical; 6 differ
@@ -3941,12 +3949,12 @@ Scheduled 2026-12-22 (decision 140).
   wrapping ends a line after `Speck!”`, where groff adds sentence
   space, which is page 66's difference. The SRD's files were not
   changed.
-- 2026-11-20: the SRD's markdown on erekose and terhali, with groff
-  1.25.0 first in the PATH, and on atla the same way: a clean archive
+- 2026-11-20: the SRD's markdown on the first OpenBSD host and the first NetBSD host, with groff
+  1.25.0 first in the PATH, and on Fedora the same way: a clean archive
   of HEAD, `gmake build/OC/podoc`, then the `.stmt.ms.pdf` options.
   Every build and podoc run ended with status 0; each PDF has 83
   pages and 301 bookmarks and no stray lines, and the three give the
-  same `pdftotext` text. Against atla's groff 1.23.0 PDF, 1.25.0
+  same `pdftotext` text. Against Fedora's groff 1.23.0 PDF, 1.25.0
   repeats a word in each of three headings that wrap to a second
   line ("Minimal OpenD6 OpenD6 &", "Ideas? Ideas?", "from from").
   That is groff 1.25.0's ms: `.nr LL 3i`, an `.SH 1` (or `.NH 1`)
@@ -3958,11 +3966,11 @@ Scheduled 2026-12-22 (decision 140).
   (`dt 1v @NH-end`), which springs while the second line is being
   filled. pandoc's ms is hit the same way; podoc does nothing about
   it. The template's `.special S Symbola` fails under 1.25.0 on all
-  three hosts (Symbola is installed only for atla's 1.23.0); it does
+  three hosts (Symbola is installed only for Fedora's 1.23.0); it does
   no harm, as the 1.23.0 PDF uses only Palatino and Symbol. 1.25.0's
   tables are also a little narrower in places. Temporary directories
   removed on all three hosts.
-- 2026-11-20: the same heading on atla under groff 1.25.0's terminal
+- 2026-11-20: the same heading on Fedora under groff 1.25.0's terminal
   devices. `-Tascii`, `-Tutf8` and `-Tlatin1` all give "Converting
   Between Minimal", then a spaced-out "OpenD6 OpenD6 & Traditional",
   then "OpenD6" on a third line; 1.24.2 gives "Converting Between
@@ -3970,10 +3978,10 @@ Scheduled 2026-12-22 (decision 140).
   break the first line sooner than under `-Tpdf`, so the repeated
   word is a different one, but it is again the word at the start of
   the second line. So the bug is in ms, not in a device.
-- 2026-11-20: the SRD's markdown on atla, erekose and terhali with
+- 2026-11-20: the SRD's markdown on Fedora, the first OpenBSD host and the first NetBSD host with
   groff 1.24.2 first in the PATH, built as for 1.25.0. Every build
   and podoc run ended with status 0; each PDF has 83 pages and 301
-  bookmarks, and the three PDFs are the same. Against atla's groff
+  bookmarks, and the three PDFs are the same. Against Fedora's groff
   1.23.0 PDF the words are the same (no repeated heading words), and
   every word but the page number is within 0.02 pt of its place
   (`pdftotext -bbox`), so lines and pages break the same. The page
@@ -4261,7 +4269,7 @@ Scheduled 2026-12-22 (decision 140).
   247 case tests and 23 round trips.
 - 2026-11-20: performance fixes found by comparing podoc with pandoc
   on pandoc 3.10's `MANUAL.txt` repeated 1 to 40 times (300 KB to
-  12 MB), on atla.
+  12 MB), on Fedora.
   - `PdLayout.Chomp` recursed once per part down a document's right
     spine and overflowed the 8 MB stack: `-t ms`, `context` and
     `markdown` crashed (SIGSEGV) from ×4 on. `Chomp` and
@@ -4593,10 +4601,10 @@ Scheduled 2026-12-22 (decision 140).
     text but for the names of the temporary image directories, which
     groff prints for EPS images it cannot place. The HTML is the
     same with `--wrap=none` (podoc does not wrap HTML).
-  - `make test` passed under `-O2` and `-OC` on atla (275 case
-    tests, 23 round trips, 6 image tests) and on alerik (FreeBSD
-    15.1) and artos (NetBSD 11.0), amd64, where the conversion image
-    test is skipped for want of converters. terhali and erekose
+  - `make test` passed under `-O2` and `-OC` on Fedora (275 case
+    tests, 23 round trips, 6 image tests) and on FreeBSD
+    15.1 and NetBSD 11.0, amd64, where the conversion image
+    test is skipped for want of converters. The first NetBSD host and the first OpenBSD host
     were not reachable.
   - Differences listed in docs/user/differences.md: `--unknown`,
     `--verbose` reporting what pandoc loses in list items,
@@ -4625,7 +4633,7 @@ Scheduled 2026-12-22 (decision 140).
     `title-block-off`, `title-block-standalone` (`-s` with the html,
     ms, context, markdown and plain writers) and `html-date-abbrev`,
     pandoc's output.
-  - `make test` passed under `-O2` and `-OC` on atla (285 case tests,
+  - `make test` passed under `-O2` and `-OC` on Fedora (285 case tests,
     23 round trips, 6 image tests). `make compare`: 1462 of 1672 the
     same; the 210 that differ are those of 2026-11-21's earlier
     entry. Not run on the BSDs: the change is portable Oberon only.
@@ -4641,7 +4649,7 @@ Scheduled 2026-12-22 (decision 140).
     pandoc's only in the three resolved references);
     `rst-references2.json` now has the note's link resolved.
   - The user's 73 rST files still give pandoc's JSON byte for byte
-    (`-OC`). `make test` passed under `-O2` and `-OC` on atla (286
+    (`-OC`). `make test` passed under `-O2` and `-OC` on Fedora (286
     case tests, 23 round trips, 6 image tests). Recorded in
     docs/user/differences.md.
 - 2026-11-21: Three approximations in the rST reader replaced by
@@ -4662,18 +4670,18 @@ Scheduled 2026-12-22 (decision 140).
     widths and heights. New cases `rst-unicode` and `rst-subst-show`
     (pandoc's output and warning). The user's 73 rST files still give
     pandoc's JSON byte for byte (`-OC`). `make test` passed under
-    `-O2` and `-OC` on atla (288 case tests, 23 round trips, 6 image
+    `-O2` and `-OC` on Fedora (288 case tests, 23 round trips, 6 image
     tests).
 - 2026-11-21: The user confirmed decision 23's change: `gm` stays out
   of the image converter chain (`img2pdf`, then `magick` or
   `convert`), since gropdf cannot read GraphicsMagick 1.3.45's PDFs.
   The code already did without it; only PLAN.md changed.
-- 2026-11-21: All six BSD VMs on atla (FreeBSD 15.1 amd64 and arm64,
+- 2026-11-21: All six BSD VMs on Fedora (FreeBSD 15.1 amd64 and arm64,
   NetBSD 11.0 amd64 and i386, OpenBSD 7.9 amd64 and i386) built
   5e2f6e4 and passed `make test` under `-O2` and `-OC`: 288 case
   tests, 23 round trips, the image tests (conversions skipped where
-  no converter is installed). First runs on arm64 (rackhir) and
-  OpenBSD amd64 (jherek).
+  no converter is installed). First runs on arm64 and
+  OpenBSD amd64.
 - 2026-11-21: reStructuredText in the performance tests (the user's
   request). `tools/bench rst` times pandoc's `rst-reader.rst` and
   `tables.rst`, the Mini Six SRD, the SRD ×10, the merchant scenario
@@ -4697,14 +4705,14 @@ Scheduled 2026-12-22 (decision 140).
     JSON under `-O2` and `-OC`; the user's 73 rST files give pandoc's
     JSON and messages byte for byte, with and without `-s`, under both
     models (292 runs); `make test` passed under `-O2` and `-OC` on
-    atla (288 case tests, 23 round trips, 6 image tests).
+    Fedora (288 case tests, 23 round trips, 6 image tests).
   - The six BSD VMs then built 3a97233 and passed `make test` under
     `-O2` and `-OC`, as at 5e2f6e4 (288 case tests, 23 round trips,
     5 image tests; the conversion test skipped, with no converters
     installed).
 - 2026-11-21: Phase 22 done (decision 26): EPS and PostScript images
   converted to PDF with Ghostscript for PDF made with `groff`.
-  - Checked on atla: the 005-merchant scenario's statement PDF, built
+  - Checked on Fedora: the 005-merchant scenario's statement PDF, built
     from its directory with its Makefile's arguments and
     `--pdf-engine=groff`, under groff 1.25.0 and 1.23.0 and podoc
     `-O2` and `-OC`: 26 pages of 5.5×8.5 in, both figures in it, on
@@ -4723,7 +4731,7 @@ Scheduled 2026-12-22 (decision 140).
     `pdftotext` on any of them).
 - 2026-11-21: Research on a mom writer and PDF through `pdfmom`,
   recorded in `docs/research/pdfmom-backend.md`; Phase 23 proposed,
-  waiting on the user's answers to its §9. Checked on atla: a small
+  waiting on the user's answers to its §9. Checked on Fedora: a small
   mom document (title, `NAMED` heading, footnote, `PDF_LINK`, list,
   tbl table, `.TOC`) builds with `pdfmom -t` under groff 1.23.0 and
   1.25.0, with an outline and links in both; `.AUTO_RELOCATE_TOC TOP`
@@ -4852,18 +4860,17 @@ Scheduled 2026-12-22 (decision 140).
   how to write a mom template, `statement.mom`), and mom in its
   needs, options, templates, filters and PDF output; README.md and
   AGENTS.md name the mom writer and pdfmom. `make test` passed under
-  `-O2` and `-OC` on alerik and rackhir (FreeBSD 15.1, amd64 and
-  arm64), artos and yishana (NetBSD 11.0, amd64 and i386), jherek and
-  cymoril (OpenBSD 7.9, amd64 and i386): 303 case tests, 23 round
+  `-O2` and `-OC` on FreeBSD 15.1, amd64 and
+  arm64, NetBSD 11.0, amd64 and i386, OpenBSD 7.9, amd64 and i386: 303 case tests, 23 round
   trips, 5 image tests; `mom-eps` and `mom-pdf` skipped on all (only
-  yishana has groff 1.23 or later, 1.24.1 with pdfmom and gs, but no
+  NetBSD i386 has groff 1.23 or later, 1.24.1 with pdfmom and gs, but no
   pdfinfo or pdftotext).
 - 2026-11-22: Research on a LaTeX writer and PDF through TeX, in
   docs/research/latex-backend.md. Its findings:
   - pandoc 3.10's LaTeX writer is the oracle; it is 2,594 lines of
     Haskell.
   - The user's only pandoc LaTeX build, Breachworld `003-Arena`
-    (xelatex, eisvogel), fails on atla for a missing
+    (xelatex, eisvogel), fails on Fedora for a missing
     `footnotebackref.sty`, in pandoc too.
   - Timings for the merchant scenario with `--toc`:
     - xelatex 3.2 s, lualatex 5.4 s, four runs each;
@@ -5017,7 +5024,7 @@ Scheduled 2026-12-22 (decision 140).
   cases).
 - 2026-11-22: Phase 24.9 done, and with it Phase 24: the user
   documentation for code highlighting, AGENTS.md's status. `make
-  test` passes under `-O2` and `-OC` on atla and the six BSD VMs
+  test` passes under `-O2` and `-OC` on Fedora and the six BSD VMs
   (352 case tests, the round trips, the unit tests; on the VMs the
   image tests that need converters skipped).
 - 2026-11-23: Three reader differences from pandoc fixed, found by
@@ -5042,7 +5049,7 @@ Scheduled 2026-12-22 (decision 140).
     `rst-option-desc` (pandoc's JSON). The user's 674 markdown and
     rST files: 10 more give pandoc's JSON (637 of 665 that pandoc
     reads), none fewer. `make test` passed under `-O2` and `-OC` on
-    atla (355 case tests, 23 round trips, 10 image tests).
+    Fedora (355 case tests, 23 round trips, 10 image tests).
 - 2026-11-23: The rest of the rST reader differences from pandoc
   fixed by porting pandoc 3.14's changes to `Readers/RST.hs` (podoc
   had followed 3.10's source; 3.14 is the installed pandoc).
@@ -5080,7 +5087,7 @@ Scheduled 2026-12-22 (decision 140).
     round trips, 10 image tests).
 - 2026-11-23: Phase 25 done: mermaid diagrams through pomermaid
   (decisions 48 to 51). `make test` passed under `-O2` and `-OC` on
-  atla (358 case tests, 23 round trips, 10 image tests, 16 mermaid
+  Fedora (358 case tests, 23 round trips, 10 image tests, 16 mermaid
   tests). The case `opt-mermaid` no longer expects the "ignores the
   filter" warning. With the real pomermaid (installed in
   `~/.local/bin`) on a copy of Galactic-Bounty-Hunters' one-shot,
@@ -5095,7 +5102,7 @@ Scheduled 2026-12-22 (decision 140).
   `--pdf-engine=pdfroff` (1.23.0's, with groff 1.25.0 first in the
   PATH) could not load `pdfmark` and left a 2.4 KB PDF with status 0,
   the problem recorded on 2026-11-20. `make test` passed under `-O2`
-  and `-OC` on alerik, rackhir, artos, yishana, jherek and cymoril,
+  and `-OC` on the six BSD hosts,
   16 of 16 mermaid tests on each, after `tools/runmermaid` linked
   `printf`, which OpenBSD's `sh` does not build in.
 - 2026-11-23, decisions 52 to 54: each diagram's settings. PdMermaid
@@ -5119,7 +5126,7 @@ Scheduled 2026-12-22 (decision 140).
   59); Phases 26 to 28 planned, their details checked against
   pandoc 3.14's `Readers/Org/`. The pandoc 3.14 source unpacked from
   the cabal cache's tarball into
-  `/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.14`. No code yet;
+  `pandoc-3.14`. No code yet;
   Phase 26.1 next.
 - 2026-11-26, Phase 26.1: `-f org`. `PdOrg` (blocks and the
   headline tree), `PdOrgInline` (block starts, and text: Str, Space,
@@ -5364,9 +5371,8 @@ Scheduled 2026-12-22 (decision 140).
   57's `\dots` and `\textit{Emphasised}`. Not yet run on the BSDs.
 - 2026-11-26, Phases 26 and 27 on the BSDs: commit 19c15b0, from a
   `git archive`, built with `gmake` and tested with `gmake test`
-  under `-O2` and `-OC` on FreeBSD 15.1 (alerik, amd64; rackhir,
-  arm64), NetBSD 11.0 (artos, amd64; yishana, i386) and OpenBSD 7.9
-  (jherek, amd64; cymoril, i386). Every host passed under both
+  under `-O2` and `-OC` on FreeBSD 15.1 (amd64 and arm64), NetBSD 11.0 (amd64 and i386) and OpenBSD 7.9
+  (amd64 and i386). Every host passed under both
   models: 434 case tests, 23 round trips, 20 mermaid tests, and the
   image tests its converters allow (9 on FreeBSD and NetBSD, 7 on
   OpenBSD; the rest skipped).
@@ -5479,7 +5485,7 @@ Scheduled 2026-12-22 (decision 140).
   had reached in the enclosing one. Two case tests,
   `org-unknown-warn` (with `test/cases/org-unknown/inc.org`) and
   `org-unknown-error` (status 64). `--unknown=warn` over the 759
-  `.org` files under `~/Repos` and `~/current` (the 663 and podoc's
+  `.org` files in the user's directories (the 663 and podoc's
   own tests) ended only the two include loop tests (64), with the
   same 301 lines under both models: 135 unknown keywords (`#+STARTUP`
   29, `#+TAGS` 14, `#+PROPERTY` 13, `#+COLUMNS` 7, `#+TITLE` with no
@@ -5488,7 +5494,7 @@ Scheduled 2026-12-22 (decision 140).
   passed under `-O2` and `-OC`: 449 case tests, 23 round trips, 10
   image tests, 20 mermaid tests. Not yet run on the BSDs.
 - 2026-11-26, Phase 28.4: the corpus. `tools/orgcorpus` reads every
-  `.org` file under `~/Repos` and `~/current` but podoc's own (663),
+  `.org` file in the user's directories but podoc's own (663),
   each in its own directory, with pandoc 3.14 and podoc, `-f org -t
   json`, and compares output, warnings and status; `tools/orglatex`
   tells a file that differs only by decision 57 (podoc's raw LaTeX
@@ -5546,9 +5552,8 @@ Scheduled 2026-12-22 (decision 140).
   `testsuite.txt` and `writer.markdown` and non-ASCII headings, for
   ms (`-s --toc`, `-V pdf-engine=pdfroff` and `=groff`,
   `--number-sections`), mom and ConTeXt, under both models. 2026-11-26:
-  `make test` passed under `-O2` and `-OC` on Fedora (atla) and on
-  the six BSDs, FreeBSD 15.1 (alerik, rackhir), NetBSD 11.0 (artos,
-  yishana) and OpenBSD 7.9 (jherek, cymoril), from the working tree
+  `make test` passed under `-O2` and `-OC` on Fedora and on
+  the six BSDs, FreeBSD 15.1, NetBSD 11.0 and OpenBSD 7.9, from the working tree
   with all of the above: 453 case tests, 23 round trips, 20 mermaid
   tests, and 9 image tests (7 on OpenBSD, which lacks pdfmom 1.23;
   the conversions skip without rsvg-convert, img2pdf or magick). This
@@ -5617,9 +5622,7 @@ Scheduled 2026-12-22 (decision 140).
   reference table lists mppic. Checked: pandoc renders the new section
   as intended; groff's pic(1) says pic is in safer mode by default.
   `make test` (from a `git archive` of 7d593a3, whose code and tests
-  are this phase's) passes under `-O2` and `-OC` on FreeBSD amd64
-  (alerik) and arm64 (rackhir), NetBSD amd64 (artos) and i386
-  (yishana), and OpenBSD amd64 (jherek) and i386 (cymoril): 453 case
+  are this phase's) passes under `-O2` and `-OC` on FreeBSD amd64 and arm64, NetBSD amd64 and i386, and OpenBSD amd64 and i386: 453 case
   tests, 23 round trips, 20 mermaid tests and 14 pic tests on each
   (pic pdf-context skipped: no mppic or context there; pdf-ms ran),
   with 9 image tests (7 on the OpenBSDs, as before).
@@ -5647,9 +5650,9 @@ Scheduled 2026-12-22 (decision 140).
   453 case tests, 23 round trips, 10 image tests, 20 mermaid tests
   and 15 pic tests.
   `make test` (from a `git archive` of e66d8f2) passes under `-O2`
-  and `-OC` on FreeBSD amd64 (alerik) and arm64 (rackhir), NetBSD
-  amd64 (artos) and i386 (yishana), and OpenBSD amd64 (jherek) and
-  i386 (cymoril): the unit tests, 453 case tests, 23 round trips, 20
+  and `-OC` on FreeBSD amd64 and arm64, NetBSD
+  amd64 and i386, and OpenBSD amd64 and
+  i386: the unit tests, 453 case tests, 23 round trips, 20
   mermaid tests and 14 pic tests on each, with 9 image tests (7 on
   the OpenBSDs).
 - 2026-12-02: Phase 30, pic diagrams as SVG and PNG in HTML, planned
@@ -5658,7 +5661,7 @@ Scheduled 2026-12-22 (decision 140).
   cropped with Ghostscript and made SVG (the default) or PNG by
   pdftocairo, chosen with the setting `format`; markdown and the
   other formats keep the code block. The pipeline was tried by hand
-  on atla (groff 1.25.0): both formats crop cleanly. Nothing built
+  on Fedora (groff 1.25.0): both formats crop cleanly. Nothing built
   yet.
 - 2026-12-02: Phase 30.1 done. For `-t html`, `PdPic` draws each pic
   block as `pic-images/<sha1>.svg`: `groff -p -Tpdf -P-p100i,100i`,
@@ -5685,7 +5688,7 @@ Scheduled 2026-12-22 (decision 140).
   (±2). Tried by hand with the real programs on `test/pic/doc.md`:
   every picture drawn and cropped, `.PS 2` and `.PS <fig.pic`
   included; a 20-inch picture whole; errors as warnings. `make test`
-  passes under `-O2` and `-OC` on atla: the unit tests, 453 case
+  passes under `-O2` and `-OC` on Fedora: the unit tests, 453 case
   tests, 23 round trips, 10 image tests, 20 mermaid tests and 22 pic
   tests. The user documentation is Phase 30.3's.
 - 2026-12-02: Phase 30.2 done. `PdPic` looks up `format` (`svg`, the
@@ -5723,7 +5726,7 @@ Scheduled 2026-12-22 (decision 140).
   by hand with the real programs under both models: each setting's
   place, the warnings, PNGs at 96 and 192 dpi with the right sizes
   and widths, the temporary directory left empty. `make test` passes
-  under `-O2` and `-OC` on atla: the unit tests, 453 case tests, 23
+  under `-O2` and `-OC` on Fedora: the unit tests, 453 case tests, 23
   round trips, 10 image tests, 20 mermaid tests and 28 pic tests.
 - 2026-12-02: Phase 30.3 done, and with it Phase 30. docs/user/podoc.md:
   the requirements list names groff with `gropdf`, Ghostscript and
@@ -5736,9 +5739,8 @@ Scheduled 2026-12-22 (decision 140).
   images. AGENTS.md's Status says Phase 30 is done. `tools/runpic`
   now squeezes `od`'s blanks, since FreeBSD's and OpenBSD's `od` pad
   its columns differently from GNU's. `make test` passes under `-O2`
-  and `-OC` on alerik and rackhir (FreeBSD 15.1, amd64 and arm64),
-  artos and yishana (NetBSD 11.0, amd64 and i386) and jherek and
-  cymoril (OpenBSD 7.9, amd64 and i386): the unit tests, 453 case
+  and `-OC` on FreeBSD 15.1, amd64 and arm64,
+  NetBSD 11.0, amd64 and i386 and OpenBSD 7.9, amd64 and i386: the unit tests, 453 case
   tests, 23 round trips, 9 image tests (7 on the OpenBSDs, with no
   pdfmom of groff 1.23 or later), 20 mermaid tests and 27 pic tests
   (`pdf-context` skipped: no ConTeXt). `svg-real` and `png-real`
@@ -5747,7 +5749,7 @@ Scheduled 2026-12-22 (decision 140).
   `/usr/bin` in the PATH: base groff 1.19.2 has no `-k`, and a first
   run with it failed the image test `pdf-eps` with status 43.
 - 2026-12-02: version 0.2.0, after Phase 30. `--version` says `podoc
-  0.2.0`. `make test` passes under `-O2` and `-OC` on atla: 453 case
+  0.2.0`. `make test` passes under `-O2` and `-OC` on Fedora: 453 case
   tests, 23 round trips, 10 image tests, 20 mermaid tests and 28 pic
   tests.
 - 2026-12-05: A Lout writer researched (`docs/research/polout-writer.md`)
@@ -5780,7 +5782,7 @@ Scheduled 2026-12-22 (decision 140).
   space in a line block), as Times Base has no U+00A0; ids and links
   are quoted tags, `@PageMark` and `@CrossLink`. Tables (warned
   about) and images (their description) wait for 31.2. `make test`
-  passes under `-O2` and `-OC` on atla: 463 case tests (new: the
+  passes under `-O2` and `-OC` on Fedora: 463 case tests (new: the
   `.lout` of inlines, blocks, lists, links and edges, and
   lout-words, lout-headings, lout-blocks, lout-wrap and
   filter-general-lout), the round trips, 10 image tests, 20 mermaid
@@ -5803,7 +5805,7 @@ Scheduled 2026-12-22 (decision 140).
   one image are written as ms writes them, or as `@Figure` with
   `lout-figure-location` (decision 84); an `eq` code block is `@Eq`
   in a centred display. `make test` passes under `-O2` and `-OC` on
-  atla: 470 case tests (new: lout-tables, lout-wide-table,
+  Fedora: 470 case tests (new: lout-tables, lout-wide-table,
   lout-images, lout-eq, and lout-figures-pagetop, -display and -bad;
   links and filter-general-lout now with their image and table), the
   round trips, 13 image tests (new: lout-stdout, lout-file and
@@ -5838,7 +5840,7 @@ Scheduled 2026-12-22 (decision 140).
   inline code, `none`, and text holding `@End` keep podoc's own.
   Fixed on the way: `Words` now splits at line ends as at spaces, so
   that a quoted word no longer runs across a code block's line end.
-  `make test` passes under `-O2` and `-OC` on atla: 482 case tests
+  `make test` passes under `-O2` and `-OC` on Fedora: 482 case tests
   (new: the `.lout` of align-fixed, -elastic, -hybrid and -none and
   of highlight-languages, -mono, -proportional, -cmd and -meta;
   lout-code-packages, lout-code-measures and lout-code-bad), the
@@ -5869,7 +5871,7 @@ Scheduled 2026-12-22 (decision 140).
   (`@PrefacePlace` takes one galley; another is lost without a
   message), so a second is warned about and written as a chapter
   (decision 115). `make test` passes under `-O2`
-  and `-OC` on atla: 495 case tests (new: lout-doc-standalone,
+  and `-OC` on Fedora: 495 case tests (new: lout-doc-standalone,
   lout-doc-numbered, lout-report, lout-report-leading,
   lout-report-bare, lout-book, lout-book-preface, lout-parts,
   lout-division-bad, -book and -invalid, lout-setup-bad and
@@ -5900,7 +5902,7 @@ Scheduled 2026-12-22 (decision 140).
   undoing `@B`, so strong inside emphasis and emphasis inside strong
   are now written `@BI` (eight case tests' expected `.lout` changed,
   with `default.lout`'s comment). `make test` passes under `-O2` and
-  `-OC` on atla: 495 case tests, the round trips, 13 image tests, 20
+  `-OC` on Fedora: 495 case tests, the round trips, 13 image tests, 20
   mermaid tests, 28 pic tests and 6 new font tests
   (`tools/runfonts`: from the metadata, run in the fonts'
   directory, from variables with standard output, and missing,
@@ -5952,7 +5954,7 @@ Scheduled 2026-12-22 (decision 140).
   `lout-eq`'s equations' source, `lout-tables`' `{#tbl:aligned}`,
   `lout-template`'s template text and the wide table's deleted
   columns. `opt-engine-bad`'s list of engines now has polout. `make
-  test` passes under `-O2` and `-OC` on atla: 495 case tests, the
+  test` passes under `-O2` and `-OC` on Fedora: 495 case tests, the
   round trips, 13 image tests, 20 mermaid tests, 28 pic tests, 6
   font tests and 17 Lout tests.
 - 2026-12-05: Phase 31.7 done, and with it Phase 31.
@@ -5968,16 +5970,16 @@ Scheduled 2026-12-22 (decision 140).
   `tools/runlout` now sorts and compares its words in the C locale:
   FreeBSD's collation ordered `doc` and `Doc` differently from
   Fedora's, the only difference it found; `test/lout-expected/real.out`
-  is updated to match. `make test` passed on atla under `-O2` and
+  is updated to match. `make test` passed on Fedora under `-O2` and
   `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic, 6
   font and 17 Lout tests, the real check with polout 0.3.0 among
   them), and on the six BSD VMs, from a tar of the working tree:
-  alerik, rackhir, artos, yishana, jherek and cymoril, each 495 cases,
+  the six BSD hosts, each 495 cases,
   23 round trips, 20 mermaid, 27 pic, 6 font and 16 Lout tests (the
   real check skipped: no polout), with 11 image tests (9 on the
-  OpenBSDs). On alerik, polout 0.3.0 (`git archive v0.3.0`) built into
+  OpenBSDs). On FreeBSD amd64, polout 0.3.0 (`git archive v0.3.0`) built into
   a scratch prefix, and with it the real check passed, 17 of 17 Lout
-  tests. rackhir took about an hour to build podoc under the two
+  tests. FreeBSD arm64 took about an hour to build podoc under the two
   models (about 13 minutes for everything on 2026-11-26); its tests
   then took about 8 minutes. Phase 32 next.
 - 2026-12-05: Phase 32.1 done. `PdEq` (`-F polout-eq`, run in the
@@ -6008,7 +6010,7 @@ Scheduled 2026-12-22 (decision 140).
   warning), `--extract-media`, markdown, plain, HTML and Lout keeping
   the blocks, no filter and polout missing; and, where polout and
   pdfinfo are installed, that x² + y² = r² is a page between 50 and
-  60 by 9 and 15 points. `make test` passed on atla under `-O2` and
+  60 by 9 and 15 points. `make test` passed on Fedora under `-O2` and
   `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic, 12
   eq, 6 font and 17 Lout tests; the real eq check among them). Phase
   32.2 next.
@@ -6034,7 +6036,7 @@ Scheduled 2026-12-22 (decision 140).
   pdftocairo failing), html-missing (no pdftocairo) and
   html-no-polout; and, where polout and pdftocairo are installed,
   real-svg: x² + y² = r² is an SVG between 50 and 60 by 9 and 15
-  points (55 by 12). `make test` passed on atla under `-O2` and
+  points (55 by 12). `make test` passed on Fedora under `-O2` and
   `-OC` (495 cases, 23 round trips, 13 image, 20 mermaid, 28 pic,
   17 eq, 6 font and 17 Lout tests; the real checks among them;
   real-svg added and run after, 18 of 18 under both). Phase 32.3
@@ -6050,13 +6052,13 @@ Scheduled 2026-12-22 (decision 140).
   docs/user/differences.md names `polout-eq` among podoc's own
   filters. polout 0.4.0 was released on 2026-12-06 and installed in
   `~/.local/bin`; with it `make test`'s eq tests (18 of 18) and Lout
-  tests (17 of 17, the real check among them) passed on atla under
+  tests (17 of 17, the real check among them) passed on Fedora under
   `-O2` and `-OC`. On the six BSD VMs, from a tar of the working
   tree, `make test` passed under `-O2` and `-OC`, first with no
-  polout: alerik, artos, yishana, jherek and cymoril, each 495
+  polout: the five x86 BSD hosts, each 495
   cases, 23 round trips, 20 mermaid, 27 pic, 16 eq, 6 font and 16
   Lout tests (the real checks skipped), with 11 image tests (9 on the
-  OpenBSDs); rackhir (arm64) the same, with 11
+  OpenBSDs); FreeBSD arm64 the same, with 11
   image tests, in 81 minutes. Then polout 0.4.0 (`git archive v0.4.0`)
   was installed in `~/.local/bin` on those five, and with it
   `make test` passed again on each, now 18 eq tests (real and
@@ -6082,7 +6084,7 @@ Scheduled 2026-12-22 (decision 140).
   `PdEq` and `PdPic` (one `Fetch` each); `PdEq.OneLine`, which, unlike
   `CollapseBlanks`, keeps a form feed; `PdRst.Trim` and `TrimR`, whose
   white space differs from Ropes'; the UTF-8 `LowerRope`s of `PdRst`
-  and `PdOrg`. `make test` passed on atla under `-O2` and `-OC`, as
+  and `PdOrg`. `make test` passed on Fedora under `-O2` and `-OC`, as
   before the change: 1240 `ok` lines, 495 of 495 cases, 23 round
   trips, 13 image, 20 mermaid, 28 pic, 18 eq, 6 font and 17 Lout
   tests. Not run on the BSD VMs.
@@ -6103,7 +6105,7 @@ Scheduled 2026-12-22 (decision 140).
   (`.html` and `.ms`, from pandoc 3.14) covers all three, and fails
   on each with the previous commit's podoc. The note in
   `differences.md` that small caps use the simple mapping is gone.
-  `make test` passed on atla under `-O2` and `-OC`: 497 of 497
+  `make test` passed on Fedora under `-O2` and `-OC`: 497 of 497
   cases, 23 round trips.
 - 2026-12-11: The hash tables keyed by ropes are now the Ropes
   library's `RopeTables` (its PLAN.md's E3), which grow from 13
@@ -6117,11 +6119,11 @@ Scheduled 2026-12-22 (decision 140).
   or `[*]` reference takes the first. The new case `rst-note-auto`
   (`.json`, the same as pandoc 3.14's) covers that queue, which no
   case reached: it fails with the queue's head left in place. `make
-  test` passed on atla under `-O2` and `-OC`, as before the change,
+  test` passed on Fedora under `-O2` and `-OC`, as before the change,
   with 498 of 498 cases.
 - 2026-12-11: version 0.3.2, after the move to `RopeTables`: a patch
   release, since building needs a newer Ropes and output is unchanged.
-  `make test` and `make distcheck` passed on atla under `-O2` and
+  `make test` and `make distcheck` passed on Fedora under `-O2` and
   `-OC`. On the six BSD VMs, from `git archive`s of pounicode, Ropes
   and podoc, pounicode and Ropes (with `ropesutf8` and `RopeTables`)
   were installed, which the VMs had lacked since 0.3.1, and Ropes'
@@ -6130,11 +6132,11 @@ Scheduled 2026-12-22 (decision 140).
   tests, with 11 image tests (9 on the OpenBSDs). Over ssh,
   `~/.local/bin` is not on the PATH, so polout was not found and the
   eq and Lout tests ran 16 and 16. Run again with it on the PATH, they
-  ran 18 and 17 on alerik, artos, yishana, jherek and cymoril. rackhir
+  ran 18 and 17 on the five x86 BSD hosts. FreeBSD arm64
   has no polout, so 16 and 16 are its full set; it took 141 minutes.
   Released as a signed tag, `v0.3.2`, with a GitHub release.
 - 2026-12-15: Phase 33, PDF through poroff (decisions 125 to 128).
-  `make test POROFF=~/Repos/Oberon/poroff/build/bin` passed on atla
+  `make test POROFF=../poroff/build/bin` passed on Fedora
   under `-O2` and `-OC`, with 498 cases, 23 round trips and 13 of 13
   poroff tests under each; without poroff, 12 of 12, the real check
   skipped. A document with a table,
@@ -6150,22 +6152,21 @@ Scheduled 2026-12-22 (decision 140).
   document does, and `-t lout` warns of a local image it does not
   find. Only warnings changed, so only expected `.err` and `.errors`
   files did; `tools/runimages` has a new test, `lout-elsewhere`. The
-  version is 0.4.0. `make test` passed on atla under `-O2` and
+  version is 0.4.0. `make test` passed on Fedora under `-O2` and
   `-OC`, with the real poroff and polout: 498 of 498 cases, 23 round
   trips, 14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 17 Lout and 13
   poroff tests. On the BSD VMs, the first runs of Phase 33 there, poc
   0.21.0 refused the libraries poc 0.20.0 had built, so pounicode,
   ArgParser and Ropes were rebuilt and installed on all six. Then
-  `make test` passed under both models on alerik, artos, yishana,
-  jherek and cymoril: 498 cases, 23 round trips, 20 mermaid, 27 pic,
+  `make test` passed under both models on the five x86 BSD hosts: 498 cases, 23 round trips, 20 mermaid, 27 pic,
   18 eq, 6 font, 17 Lout and 12 poroff tests (the real poroff is not
-  on the VMs), with 12 image tests (10 on the OpenBSDs). On rackhir
+  on the VMs), with 12 image tests (10 on the OpenBSDs). On FreeBSD arm64
   (arm64, no polout) it passed too, with 16 eq and 16 Lout tests: 40
   minutes for `-O2` and 93 for `-OC`, side by side. Then polout
   (its HEAD, 43477ba, version 0.4.0: v0.4.0 itself no longer builds
-  against the installed pofonts) was installed on rackhir, after
+  against the installed pofonts) was installed on FreeBSD arm64, after
   rebuilding polibz (built by poc 0.19.0) there, and `make test`
-  passed again under both models with the same counts as alerik's,
+  passed again under both models with the same counts as FreeBSD amd64's,
   18 eq and 17 Lout tests: 41 minutes for `-O2` and 103 for `-OC`.
 - 2026-12-17: Phase 34 done (decision 130): ConTeXt's
   `--top-level-division` and `context-figure-location`. The output
@@ -6174,13 +6175,13 @@ Scheduled 2026-12-22 (decision 140).
   byte for byte pandoc 3.14's under both models. PDFs made through
   `--pdf-engine=context` put figures at the top, at the bottom, on a
   page of their own, here and forced, all unnumbered, and `-N --toc`
-  works with each division. `make test` passed on atla under both
+  works with each division. `make test` passed on Fedora under both
   models: 503 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
   eq, 6 font, 17 Lout and 13 poroff tests, and the unit tests. The
   same day, at 0be7653, it passed under both models on the six BSD
   VMs, all with polout now: 503 cases, 23 round trips, 20 mermaid, 27
   pic, 18 eq, 6 font, 17 Lout and 12 poroff tests, with 12 image tests
-  (10 on the OpenBSDs). On sadric (Raspberry Pi, Debian, aarch64; its
+  (10 on the OpenBSDs). On Debian arm64 (a Raspberry Pi; its
   ArgParser and Ropes rebuilt for poc 0.21.0 first) the cases, round
   trips, mermaid, font, poroff and unit tests passed, and 16 eq and
   16 Lout tests (no polout). Four failed, images `pdf-eps` and pic
@@ -6188,8 +6189,8 @@ Scheduled 2026-12-22 (decision 140).
   `-Tpdf` device. A first run of the unit tests with `make -j2`
   failed, two test programs compiling `PdCode` in `build/O2/test` at
   once; without `-j` they passed.
-- 2026-12-17: sadric again, with groff 1.25.0 built from its release
-  tarball in `/usr/local/sw/versions/groff/1.25.0` (as on atla) first
+- 2026-12-17: Debian arm64 again, with groff 1.25.0 built from its release
+  tarball in a directory of its own (as on Fedora) first
   in the PATH, and polout (HEAD, 01fad3c): under both models the unit
   tests, 503 cases, 23 round trips, 12 image, 20 mermaid, 6 font, 17
   Lout and 12 poroff tests passed, 26 of 27 pic and 17 of 18 eq tests;
@@ -6197,25 +6198,24 @@ Scheduled 2026-12-22 (decision 140).
   `pdftocairo` writing the SVG's size with no unit. Fixed by decision
   131: `PdDiagram.SvgPoints`; the stand-in `pdftocairo`s in
   `test/pic/bin` and `test/eq/bin` now write a size with no unit.
-- 2026-12-18: decision 131 tested. `make test` passed on atla under
+- 2026-12-18: decision 131 tested. `make test` passed on Fedora under
   both models: 503 cases, 23 round trips, 14 image, 20 mermaid, 28
   pic, 18 eq, 6 font, 17 Lout and 13 poroff tests (with `POROFF`), and
-  the unit tests. On sadric, with its poppler 25.03, the pic and eq
+  the unit tests. On Debian arm64, with its poppler 25.03, the pic and eq
   tests passed under both models, `pic svg-real` and `eq real-svg`
   with them: 27 pic (no mppic or context: `pdf-context` skipped) and
   18 eq tests.
 - 2026-12-18: Phase 35 done (decisions 132 and 133, poroff's #10a):
   `--pdf-engine=poroff` makes the PDF with poroff's `dpdf`, or with
   `-V poroff-pdf=ps2pdf` with `dpost` and `ps2pdf` as before. `make
-  test` passed on atla under both models: 503 cases, 23 round trips,
+  test` passed on Fedora under both models: 503 cases, 23 round trips,
   14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 17 Lout and 20 poroff
   tests (`poroff real` with `POROFF` at poroff's build tree, 1cf2c7a,
   through `dpdf`: the same messages and words as through `dpost` and
   `ps2pdf`), and the unit tests. By hand, the real `dpdf` drew a PNG
   at 200 dpi, a JPEG, an SVG and a PDF given to `.BP` as they are,
   and a GIF converted to PDF, each at the size `PictureSize` gave.
-  The same day, at f36559a, `make test` on alerik, artos, yishana,
-  jherek, cymoril and rackhir, under both models: 503 cases, 23 round trips,
+  The same day, at f36559a, `make test` on the six BSD hosts, under both models: 503 cases, 23 round trips,
   20 mermaid, 27 pic, 18 eq, 6 font, 17 Lout and 19 poroff tests
   (`poroff real` skipped: no poroff) and the unit tests passed, and 12
   of 13 image tests (10 of 11 on the OpenBSDs). `images lout-convert`,
@@ -6224,10 +6224,10 @@ Scheduled 2026-12-22 (decision 140).
   order (fixed: `LC_ALL=C sort` in every tools/run* script, and
   `lout-convert.files` in bytewise order), and OpenBSD's `head` has
   no `-c` (fixed: `dd`). With both fixes the image tests passed on
-  atla and the six hosts (`-O2`): 14, 13 and, on the OpenBSDs, 11.
+  Fedora and the six hosts (`-O2`): 14, 13 and, on the OpenBSDs, 11.
 - 2026-12-22: Phase 36 done (decision 134): poroff's commands are
   looked for as `potroff` and so on, then by their bare names. On
-  atla, under both models, 503 cases, 23 round trips, 14 image, 20
+  Fedora, under both models, 503 cases, 23 round trips, 14 image, 20
   mermaid, 28 pic, 18 eq, 6 font, 17 Lout and 23 poroff tests passed,
   and the unit tests, `poroff real` with the `po` commands installed
   on 2026-12-18. poroff was then installed again, at f3b548f, whose
@@ -6237,23 +6237,23 @@ Scheduled 2026-12-22 (decision 140).
   under both models, so `poroff real` needs a poroff of 110837a or
   later. Not run on the BSDs.
 - 2026-12-22: Phase 36 on the BSDs, at ff62056 with poroff f3b548f:
-  `make test` passes on alerik, jherek, artos, yishana and cymoril
-  (rackhir not finished). `poroff real` with poroff installed there
-  passes on all but alerik, which failed it over Arabic and CJK words:
+  `make test` passes on the five x86 BSD hosts
+  (FreeBSD arm64 not finished). `poroff real` with poroff installed there
+  passes on all but FreeBSD amd64, which failed it over Arabic and CJK words:
   FreeBSD's `tr` keeps letters outside ASCII where GNU's splits at
   them. With `LC_ALL=C` it splits as GNU's does (tried there); the
   test with that change (Phase 37) is not yet run there.
-- 2026-12-22: Phase 37 done (decision 135). On atla, under both
+- 2026-12-22: Phase 37 done (decision 135). On Fedora, under both
   models, 503 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
   eq, 6 font, 17 Lout and 26 poroff tests passed, and the unit tests,
   `poroff real` with poroff's build tree at its Phase 17.15,
   committed as 8c27526; an older poroff has no `-mpdf`, and its troff stops. Not
   run on the BSDs.
-- 2026-12-22: decision 136 done. On atla, under both models, the same
+- 2026-12-22: decision 136 done. On Fedora, under both models, the same
   tests passed, 29 of them poroff's. Not run on the BSDs.
-- 2026-12-22: decisions 137 and 138 done. On atla, under both models,
+- 2026-12-22: decisions 137 and 138 done. On Fedora, under both models,
   the same tests passed, 34 of them poroff's. Not run on the BSDs.
-- 2026-12-22: Phase 38 done (decision 139). On atla, under both
+- 2026-12-22: Phase 38 done (decision 139). On Fedora, under both
   models, 507 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
   eq, 6 font, 17 Lout, 39 poroff and 20 mm tests passed, and the unit
   tests, with poroff's build tree at its Phase 17.16 and groff 1.25.0.
@@ -6262,10 +6262,12 @@ Scheduled 2026-12-22 (decision 140).
   with no error and no word lost but those ms loses too and words
   hyphenated in a table's cell. With `.DS` put back in the template and
   its `.FE` left as groff's, 9 of the 20 mm tests fail. Not run on the BSDs.
-- 2026-12-22: Phase 39 done (decision 140). On atla, under both
+- 2026-12-22: Phase 39 done (decision 140). On Fedora, under both
   models, 507 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
   eq, 6 font, 17 Lout, 43 poroff and 20 mm tests passed, and the unit
   tests, with poroff's build tree at 28f96e2 and groff 1.25.0. The ten
   documents of `test/mm` on statement paper with margins of 0.5 to 0.75
   inches, through both engines, and through ms, had every word on the
   page. Not run on the BSDs, but for `pdftotext -bbox` on one PDF.
+- 2026-12-22: Phase 39 at 28f0309, with poroff 68cd99b, passes on the
+  five x86 BSD hosts. Not run on FreeBSD arm64.

@@ -16,7 +16,7 @@ reader takes it.
 The measurements below were run on 2026-11-26 with pandoc 3.14
 (`~/.cabal/bin/pandoc`, the oracle), podoc at 21cc5ee
 (`build/OC/podoc`), and the pandoc 3.10 source in
-`/usr/local/sw/src/lang/Haskell/pandoc/pandoc-3.10`. The 3.14 source
+`pandoc-3.10`. The 3.14 source
 was unpacked afterwards, into `pandoc-3.14` beside it, and the plan
 (PLAN.md, Phases 26 to 28) was checked against it. The user's files were only read, never changed. The
 counts over them are aggregate: no file's contents are quoted here.
@@ -24,7 +24,7 @@ counts over them are aggregate: no file's contents are quoted here.
 ## 1. Summary
 
 - **The user has many Org files, but no build runs pandoc on them.**
-  - 663 `.org` files, 2.6 MB, under `~/Repos` and `~/current`.
+  - 663 `.org` files, 2.6 MB, in the user's directories.
   - About 470 of them are in one notes repository, last committed
     2026-11-25; 167 files changed in 2026. They are in active use.
   - No GNUmakefile, script or Nikola configuration runs pandoc with
@@ -74,9 +74,9 @@ counts over them are aggregate: no file's contents are quoted here.
 
 | Area | Files |
 |---|---|
-| A notes repository in `~/Repos` | 471 |
-| `~/current` (RPG campaigns, computing notes, older org notes) | 119 |
-| Other repositories in `~/Repos` (RPG, Ada, Oberon, scratch, ...) | 73 |
+| A notes repository | 471 |
+| The user's documents (RPG campaigns, computing notes, older org notes) | 119 |
+| Other repositories (RPG, Ada, Oberon, scratch, ...) | 73 |
 
 14 are `README.org` files. Sizes: median 357 bytes, 90th percentile
 5.2 KB, largest 490 KB. Six paths ending in `.org` are directories
@@ -86,9 +86,9 @@ counts over them are aggregate: no file's contents are quoted here.
 
 It is not:
 
-- No makefile or shell script under `~/Repos` or `~/current` passes
+- No makefile or shell script in the user's directories passes
   an Org file to pandoc. The only hit for pandoc near `.org` was
-  `~/Repos/tkurtbond.github.io/conf.py`, where the pandoc compiler
+  `tkurtbond.github.io/conf.py`, where the pandoc compiler
   line is commented out and `.org` occurs only in URLs.
 - `~/.emacs` mentions no `ox-` exporter, `org-export`, `org-publish`
   or pandoc.
@@ -428,6 +428,6 @@ taken from texmath); 4, yes; 5, Later.
 - podoc at 21cc5ee: `src/PdOptions.Mod`, `src/podoc.Mod`,
   `src/PdRst.Mod`, `src/PdMdInline.Mod`, docs/user/differences.md,
   docs/research/rst-implementation.md, PLAN.md's decisions.
-- The user's `.org` files under `~/Repos` and `~/current`, makefiles
-  and scripts, `~/Repos/tkurtbond.github.io/conf.py` and `~/.emacs`,
+- The user's `.org` files in the user's directories, makefiles
+  and scripts, `tkurtbond.github.io/conf.py` and `~/.emacs`,
   searched with `grep`, never changed.

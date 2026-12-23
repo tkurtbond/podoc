@@ -1,8 +1,7 @@
 #!/bin/sh
-# orgcorpus PODOC OUTDIR [DIR...]
+# orgcorpus PODOC OUTDIR DIR...
 #
-# Reads every *.org file under each DIR (by default ~/Repos and
-# ~/current), except those in podoc's own tree, with
+# Reads every *.org file under each DIR, except those in podoc's own tree, with
 #
 #     pandoc -f org -t json FILE
 #     PODOC -f org -t json FILE
@@ -32,16 +31,15 @@
 # Memory: run it capped, for example
 #
 #   systemd-run --user --scope -q -p MemoryMax=8G -p MemorySwapMax=0 \
-#     tools/orgcorpus build/OC/podoc /usr/local/sw/tmp/x/org
+#     tools/orgcorpus build/OC/podoc OUTDIR DIR...
 
-if [ $# -lt 2 ]; then
-  echo "usage: orgcorpus PODOC OUTDIR [DIR...]" >&2
+if [ $# -lt 3 ]; then
+  echo "usage: orgcorpus PODOC OUTDIR DIR..." >&2
   exit 2
 fi
 podoc=$1
 outdir=$2
 shift 2
-[ $# -eq 0 ] && set -- "$HOME/Repos" "$HOME/current"
 pandoc=${PANDOC:-pandoc}
 command -v "$pandoc" > /dev/null 2>&1 || { echo "orgcorpus: no $pandoc" >&2; exit 2; }
 limit=

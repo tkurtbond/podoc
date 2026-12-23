@@ -19,7 +19,8 @@
 # package; `make uninstall` removes them. `make clean` removes build/.
 #
 # A release (AGENTS.md, "Making a release"): `make set-version NEW=x.y.z`
-# writes the version into src/PdOptions.Mod; `make dist` writes
+# writes the version into src/PdOptions.Mod and dates NEWS.md's
+# "(unreleased)" section; `make dist` writes
 # $(BUILD)/dist/podoc-<version>.tar.gz, HEAD's tracked files with
 # COMMIT, and SHA256SUMS, its sum; `make distcheck` makes it, then
 # builds, tests, installs and uninstalls it unpacked; `make dist-sign`
@@ -199,14 +200,16 @@ DIST_TARBALL := $(DIST_DIR)/$(DIST_NAME).tar.gz
 DISTCHECK_DIR := $(BUILD)/distcheck
 # GNU coreutils' format, which FreeBSD's sha256sum and NetBSD's cksum -a
 # sha256 also check; a release is made on a machine that has sha256sum
-# (atla)
 SHA256 ?= sha256sum
 
-# make set-version NEW=x.y.z: the version podoc --version says
+# make set-version NEW=x.y.z: the version podoc --version says, and
+# NEWS.md's section headed "(unreleased)", with today's date, or DATE's
+DATE ?= $(shell date +%Y-%m-%d)
 set-version:
 	@case '$(NEW)' in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "set-version: give NEW=x.y.z"; exit 1 ;; esac
 	sed -i.bak 's/^\( *Version *= *\)"[^"]*";/\1"$(NEW)";/' src/PdOptions.Mod
-	rm -f src/PdOptions.Mod.bak
+	sed -i.bak 's/^## .*(unreleased)$$/## $(NEW) ($(DATE))/' NEWS.md
+	rm -f src/PdOptions.Mod.bak NEWS.md.bak
 	@grep -n 'Version = "$(NEW)";' src/PdOptions.Mod
 
 dist:
