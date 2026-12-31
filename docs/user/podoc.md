@@ -742,7 +742,10 @@ with `-V`:
   paper if no side margin is given.
 - mm has its own space at the top and bottom, 7 and about 5 lines,
   unless `margin-top` or `margin-bottom` is given. The header (`.PH`)
-  or the page number is then set in the middle of the margin.
+  or the page number is then set in the middle of the margin. The text
+  ends above `margin-bottom`, through poroff as through groff; where a
+  small margin or large type leaves the page number too little room,
+  it ends a little higher.
 
 mm's registers `W`, `L` and `O`, which mm reads as it is loaded, are set
 by podoc's template, so `-rW4i` in `--pdf-engine-opt` has no effect. Use

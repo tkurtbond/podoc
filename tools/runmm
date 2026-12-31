@@ -9,7 +9,8 @@
 # is made a PDF through poroff, whose commands are in the directory
 # POROFF, and through groff, and must give one with no error, every
 # word of the document in it, and none below the page's foot, where
-# groff's mm can put text it has lost its place with. An engine that is
+# groff's mm can put text it has lost its place with. Then the foot of
+# the page is looked at, with margins and type sizes given. An engine that is
 # not there, or no pdftotext, is skipped with a message. Prints an
 # "ok   - " or "FAIL - " line for each document and engine, and exits 1
 # if any failed.
@@ -66,10 +67,54 @@ one() {
   fi
 }
 
+# foot NAME ENGINE MARGIN OPTION...: a long document on small pages, of
+# three heights, so that their last lines fall differently. Every page
+# must have its number at its foot, and no text may be more than a
+# line's depth, 4 points, into the bottom margin, MARGIN points (or 0,
+# not looked at). A last line that passed both of poroff's traps lost
+# the number, and one that passed the first ran into the margin.
+foot() {
+  name=$1 e=$2 margin=$3
+  shift 3
+  why=
+  for h in 8.5 8.56 8.62; do
+    o=$outdir/foot-$name-$h.$e
+    "$podoc" "$outdir/foot.md" -t mm --pdf-engine="$e" \
+      -V papersize="5.5in,${h}in" "$@" -o "$o.pdf" 2> "$o.err" ||
+      why="$why; status $? at $h"
+    pdftotext -bbox "$o.pdf" "$o.bbox" 2> /dev/null || : > "$o.bbox"
+    x=$(awk -v margin="$margin" '
+      function done_page() {
+        if (page > 0 && last != page "") printf "no number on %d ", page
+        if (page > 0 && margin > 0 && height - low < margin - 4)
+          printf "text in the margin on %d ", page
+      }
+      /<page / { done_page(); page++; last = ""; low = 0; foot = 0
+                 split($0, a, "\""); height = a[4] + 0 }
+      /<word / { split($0, a, "\""); y = a[8] + 0
+                 t = $0; sub(/^[^>]*>/, "", t); sub(/<.*/, "", t)
+                 if (y > foot) { foot = y; last = t }
+                 if (t ~ /^w[0-9]*z$/ && y > low) low = y }
+      END { done_page(); if (page < 5) printf "only %d pages ", page }
+      ' "$o.bbox")
+    [ -n "$x" ] && why="$why; at $h: $x"
+  done
+  if [ -z "$why" ]; then echo "ok   - mm foot $name $e"
+  else echo "FAIL - mm foot $name $e: ${why#; }"
+  fi
+}
+awk 'BEGIN { for (i = 0; i < 400; i++) {
+  for (j = 0; j < 1 + i % 4 * 9; j++) printf "w%dz ", i
+  printf "\n\n" } }' > "$outdir/foot.md"
+
 for e in $engines; do
   for f in test/mm/nest*.md; do
     n=${f#test/mm/}; one "${n%.md}" "$e"
   done
+  foot half "$e" 36 -V margin-bottom=.5in
+  foot half-small "$e" 36 -V margin-bottom=.5in -V pointsize=9
+  foot more "$e" 43 -V margin-bottom=.6in
+  foot large "$e" 0 -V pointsize=14 -V lineheight=19
 done > "$outdir/results"
 cat "$outdir/results"
 total=$(grep -c . "$outdir/results")

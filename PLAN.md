@@ -6271,3 +6271,18 @@ Scheduled 2026-12-22 (decision 140).
   page. Not run on the BSDs, but for `pdftotext -bbox` on one PDF.
 - 2026-12-22: Phase 39 at 28f0309, with poroff 68cd99b, passes on the
   five x86 BSD hosts. Not run on FreeBSD arm64.
+- 2026-12-31: a bug fixed in `default.mm`, for poroff only (found in
+  Lost-Worlds' digest PDFs). mm ends a page's text at one trap, `)n`,
+  `:m` above the paper's end, and sets its foot at another, `)b`, at
+  `:r`. A last line may stop as much as a line past the first. With
+  `margin-bottom`, the template put them as little as one unit apart, so
+  a line could pass both, and the page lost its number; and the text ran
+  into the margin. Now `:m` is a line above the margin and always more
+  than a line from `:r`, with or without `margin-bottom` (type of 14
+  points lost numbers without it), and both are set after `.S`, at the
+  body's line height. groff's mm had neither fault. `tools/runmm` has
+  new tests, `foot`, of page numbers and the margin, on pages of three
+  heights: the four through poroff fail with podoc 0.5.0. On Fedora,
+  under both models, 507 cases, 23 round trips, 14 image, 20 mermaid,
+  28 pic, 18 eq, 6 font, 17 Lout, 43 poroff and 28 mm tests passed, and
+  the unit tests. Not run on the BSDs.

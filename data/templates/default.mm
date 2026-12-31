@@ -241,20 +241,6 @@ $endif$
 .pdPG 0
 .pdPG 1
 .pdPG 2
-$if(margin-bottom)$
-.\" the bottom margin, with .OF's or .EF's line, and .PF's, in the middle
-.nr pdMB $margin-bottom$
-.\" :m, :M and :o are the height of the foot of mm's page, and :r where
-.\" its lines begin
-.nr :m \n[pdMB]
-.nr :M \n(:m
-.nr :o \n(:m
-.nr :r \n(:mu/2u+1.6v
-.if \n(:r>=\n(:m .nr :r \n(:mu-1u
-.ch )n -\n(:mu
-.ch )f -\n(:mu
-.ch )b -\n(:ru
-$endif$
 $else$
 $if(margin-bottom)$
 .\" the bottom margin, with .OF's or .EF's line, and .PF's, in the middle
@@ -284,6 +270,26 @@ $if(pointsize)$
 .nr pdvs $if(lineheight)$$lineheight$$else$\n[pdps]*12/10$endif$
 .if \n[pdvs]>99 .nr pdvs \n[pdvs]/1p
 .S \n[pdps] \n[pdvs]
+$endif$
+$if(poroff)$
+$if(margin-bottom)$
+.\" the bottom margin, with .OF's or .EF's line, and .PF's, in the middle:
+.\" after .S, for its line height. :m, :M and :o are the height of the foot
+.\" of mm's page, and :r where its lines begin. A page's last line may end
+.\" as much as a line below :m, so :m is a line above the margin
+.nr pdMB $margin-bottom$
+.nr :m \n[pdMB]u+1v
+.nr :r \n[pdMB]u/2u+1.6v
+$endif$
+.\" a last line that passed :r too would lose the foot's lines, the page
+.\" number among them: :m and :r are always more than a line apart
+.nr pdMR \n(:ru+1v+1u
+.if \n(:m<\n[pdMR] .nr :m \n[pdMR]
+.nr :M \n(:m
+.nr :o \n(:m
+.ch )n -\n(:mu
+.ch )f -\n(:mu
+.ch )b -\n(:ru
 $endif$
 $if(code-column)$
 .nr PdCodeCol $code-column$m

@@ -204,6 +204,15 @@ status 0
 .pdPG 0
 .pdPG 1
 .pdPG 2
+.\" a last line that passed :r too would lose the foot's lines, the page
+.\" number among them: :m and :r are always more than a line apart
+.nr pdMR \n(:ru+1v+1u
+.if \n(:m<\n[pdMR] .nr :m \n[pdMR]
+.nr :M \n(:m
+.nr :o \n(:m
+.ch )n -\n(:mu
+.ch )f -\n(:mu
+.ch )b -\n(:ru
 .\" every heading on a line of its own, with space after it, in bold
 .nr Hb 7
 .nr Hs 7

@@ -3,6 +3,14 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
+## Unreleased
+
+- **mm through poroff: every page has its number**, and the text ends
+  above `margin-bottom`. With a `margin-bottom` below about an inch, or
+  with large type, some pages lost theirs, and the text could run most
+  of a line into the margin. Pages set with `margin-bottom` hold up to a
+  line less.
+
 ## 0.5.0 (2026-12-23)
 
 - **poroff makes the PDF from ms unless you name another engine**, where
