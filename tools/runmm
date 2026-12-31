@@ -73,13 +73,14 @@ one() {
 # line's depth, 4 points, into the bottom margin, MARGIN points (or 0,
 # not looked at). A last line that passed both of poroff's traps lost
 # the number, and one that passed the first ran into the margin.
+# The PDF's title is for OpenBSD's pdftotext -bbox, which stops at an empty one.
 foot() {
   name=$1 e=$2 margin=$3
   shift 3
   why=
   for h in 8.5 8.56 8.62; do
     o=$outdir/foot-$name-$h.$e
-    "$podoc" "$outdir/foot.md" -t mm --pdf-engine="$e" \
+    "$podoc" "$outdir/foot.md" -V title-meta=T -t mm --pdf-engine="$e" \
       -V papersize="5.5in,${h}in" "$@" -o "$o.pdf" 2> "$o.err" ||
       why="$why; status $? at $h"
     pdftotext -bbox "$o.pdf" "$o.bbox" 2> /dev/null || : > "$o.bbox"
