@@ -37,10 +37,14 @@ MODULE PdXref;
    headings, from the same MakeSections. There are no pages, so a part
    with {page} is left out.
 
+   For Lout, PdLout says which headings and figures will have a number
+   (MakePlan), and a part whose number is not there is left out. The
+   number and the page are raw @NumberOf and @PageOf.
+
    For the other writers a reference is a link with the title as its
    text, or the reference's own text. *)
 
-IMPORT Ropes, PdIO, R := PdRun, A := PdAst, Sh := PdShared, C := PdConTeXt;
+IMPORT Ropes, PdIO, R := PdRun, A := PdAst, Sh := PdShared, C := PdConTeXt, Lo := PdLout;
 
 CONST
   MaxParts = 32; (* a style's parts; those after are left out *)
@@ -51,7 +55,7 @@ TYPE
   Target = POINTER TO TargetDesc;
   TargetDesc = RECORD
     id: Rope; (* its identifier *)
-    number, page: Rope; (* the ConTeXt references its number and page are from; NIL for no number *)
+    number, page: Rope; (* the ConTeXt references, or Lout tags, its number and page are from; NIL for no number *)
     kind: Rope; (* "section", "figure", ...; NIL if it is in no section *)
     title: A.Inline; (* a copy; NIL if it has none *)
     unnumbered: BOOLEAN; (* whether podoc takes it to have no number *)
@@ -78,6 +82,8 @@ VAR
   styles: Style;
   context: BOOLEAN; (* whether the writer is ConTeXt *)
   html: BOOLEAN; (* whether it is HTML *)
+  lout: BOOLEAN; (* whether it is Lout *)
+  plans: Lo.Plan; (* for Lout, what it makes of the headings still to collect *)
   numbered: BOOLEAN; (* -N *)
   topLevel: ARRAY 32 OF CHAR; (* --top-level-division *)
   early: BOOLEAN; (* whether \PdXref may not be defined yet *)
@@ -182,11 +188,18 @@ END Parse;
 
 (* Targets *)
 
+(* The writer's label for the identifier id *)
+PROCEDURE Label(id: Rope): Rope;
+BEGIN
+  IF lout THEN RETURN id END;
+  RETURN C.ToLabel(id)
+END Label;
+
 (* A new target of the identifier id, its number and page its own *)
 PROCEDURE NewTarget(id: Rope; block: A.Block): Target;
   VAR t: Target;
 BEGIN
-  NEW(t); t.id := id; t.number := C.ToLabel(id); t.page := t.number;
+  NEW(t); t.id := id; t.number := Label(id); t.page := t.number;
   t.kind := NIL; t.title := NIL; t.unnumbered := FALSE; t.block := block; t.next := NIL;
   t.shown := NIL; t.top := FALSE;
   IF targets = NIL THEN targets := t ELSE lastTarget.next := t END;
@@ -324,7 +337,8 @@ PROCEDURE Captioned(b: A.Block; attr: A.Attr; VAR c: A.Caption; kind: ARRAY OF C
 BEGIN
   IF attr = NIL THEN t := NewTarget(NIL, b) ELSE t := NewTarget(attr.id, b) END;
   t.kind := A.S(kind);
-  t.unnumbered := TRUE; (* as podoc's template has them *)
+  (* as podoc's ConTeXt template has them, and Lout tables *)
+  t.unnumbered := ~(lout & (b.kind = A.Figure) & Lo.NumbersFigure(b(A.FigureBlk)));
   A.InitInlines(l);
   Sh.BlocksToInlines(l, A.DeepCopyBlocks(c.blocks));
   t.title := l.first;
@@ -348,8 +362,8 @@ BEGIN
     (* rST's label on a figure: made its own, since a float may move
        away from a \reference before it, and has a number only if it
        has a reference *)
-    o.id := d.attr.id; o.number := C.ToLabel(o.id); o.page := o.number;
-    IF context THEN
+    o.id := d.attr.id; o.number := Label(o.id); o.page := o.number;
+    IF context OR lout THEN
       IF b.kind = A.Figure THEN
         IF b(A.FigureBlk).attr = NIL THEN b(A.FigureBlk).attr := A.NewAttr(NIL) END;
         b(A.FigureBlk).attr.id := o.id
@@ -377,7 +391,11 @@ BEGIN
         IF b.attr = NIL THEN t := NewTarget(NIL, b) ELSE t := NewTarget(b.attr.id, b) END;
         IF Ropes.IsEmpty(t.id) THEN t.number := NIL END;
         t.kind := HeadingKind(b.level);
-        t.unnumbered := ~numbered OR A.HasClass(b.attr, "unnumbered");
+        t.unnumbered := lout OR ~numbered OR A.HasClass(b.attr, "unnumbered");
+        IF (plans # NIL) & (plans.heading = b) THEN
+          t.kind := A.S(plans.kind); t.unnumbered := ~plans.numbered;
+          plans := plans.next
+        END;
         t.title := A.DeepCopyInlines(b.inlines);
         IF top THEN section := t; t.top := TRUE; t.shown := NextNumber() END;
         CollectInlines(b.inlines)
@@ -434,7 +452,7 @@ BEGIN
       A.AddInline(l, Clean(own))
     ELSIF i.kind = A.Link THEN A.AddInline(l, Clean(i(A.ContInl).content))
     ELSE
-      IF (i.kind = A.Span) & (i(A.SpanInl).attr # NIL) THEN i(A.SpanInl).attr.id := NIL END;
+      IF i.kind = A.Span THEN i(A.SpanInl).attr := A.WithoutId(i(A.SpanInl).attr) END;
       IF i IS A.ContInl THEN i(A.ContInl).content := Clean(i(A.ContInl).content) END;
       A.AddInline(l, i)
     END;
@@ -520,9 +538,19 @@ BEGIN
   RETURN A.NewRawInline(A.S("context"), Ropes.AppendString(Ropes.Cat(A.S(a), r), b))
 END Raw;
 
-(* t's page, for ConTeXt *)
+(* Lout's symbol applied to the tag id, in braces, so that it may
+   follow or come before text *)
+PROCEDURE Of(symbol: ARRAY OF CHAR; id: Rope): A.Inline;
+  VAR r: Rope;
+BEGIN
+  r := Ropes.AppendString(Ropes.AppendString(A.S("{"), symbol), " {");
+  RETURN A.NewRawInline(A.S("lout"), Ropes.AppendString(Ropes.Cat(r, Lo.TagText(id)), "}}"))
+END Of;
+
+(* t's page, for ConTeXt or Lout *)
 PROCEDURE Page(t: Target): A.Inline;
 BEGIN
+  IF lout THEN RETURN Of("@PageOf", t.page) END;
   RETURN Raw("\ref[page][", t.page, "]")
 END Page;
 
@@ -552,6 +580,7 @@ PROCEDURE Fill(i: A.Inline; t: Target): A.Inline;
           IF t.kind = NIL THEN Field("{kind}", 6, NIL) ELSE Field("{kind}", 6, A.NewStr(t.kind)) END
         ELSIF Ropes.MatchAt(r, k, "{number}") THEN
           IF html THEN Field("{number}", 8, A.NewStr(t.shown))
+          ELSIF lout THEN Field("{number}", 8, Of("@NumberOf", t.number))
           ELSE Field("{number}", 8, Raw("\ref[default][", t.number, "]"))
           END
         ELSIF Ropes.MatchAt(r, k, "{title}") THEN Field("{title}", 7, Title(t))
@@ -577,7 +606,7 @@ BEGIN
   RETURN l.first
 END Fill;
 
-(* What the style text says of t, for ConTeXt or HTML *)
+(* What the style text says of t, for ConTeXt, HTML or Lout *)
 PROCEDURE Worded(text: A.Inline; t: Target): A.Inline;
   VAR part: ARRAY MaxParts OF A.Inlines; num: ARRAY MaxParts OF BOOLEAN;
     n, k: INTEGER; i, next: A.Inline; out: A.Inlines; r: Rope; len: LONGINT;
@@ -593,7 +622,7 @@ PROCEDURE Worded(text: A.Inline; t: Target): A.Inline;
       keep := (part[n].first # NIL) & ~((t.title = NIL) & (Ropes.Find(s, "{title}", 0) >= 0));
       IF html THEN
         keep := keep & ~(num[n] & (t.shown = NIL)) & (Ropes.Find(s, "{page}", 0) < 0)
-      ELSE keep := keep & ~(num[n] & ((t.number = NIL) OR early & t.unnumbered))
+      ELSE keep := keep & ~(num[n] & ((t.number = NIL) OR (early OR lout) & t.unnumbered))
       END;
       IF keep THEN INC(n) END;
       IF n < MaxParts THEN A.InitInlines(part[n]) END
@@ -674,7 +703,7 @@ BEGIN
   IF own # NIL THEN text := own
   ELSE
     text := StyleText(style);
-    IF context OR html THEN text := Worded(text, t)
+    IF context OR html OR lout THEN text := Worded(text, t)
     ELSIF t.title # NIL THEN text := Title(t)
     ELSE text := Words(t.id)
     END
@@ -699,12 +728,15 @@ END Macro;
 PROCEDURE Refer*(d: A.Doc; to: ARRAY OF CHAR; number: BOOLEAN; division: ARRAY OF CHAR);
   VAR w: Walker; t: Target; b: A.Block;
 BEGIN
-  context := to = "context"; html := to = "html"; numbered := number; COPY(division, topLevel);
+  context := to = "context"; html := to = "html"; lout := to = "lout"; numbered := number; COPY(division, topLevel);
   targets := NIL; lastTarget := NIL; section := NIL; macro := FALSE;
   ReadStyles(d);
   numbers := NIL; lastNumber := NIL;
   IF html & number THEN Number(Sh.MakeSections(TRUE, -1, A.DeepCopyBlocks(d.blocks))) END;
+  plans := NIL;
+  IF lout THEN plans := Lo.MakePlan(d, number, division) END;
   Collect(d.blocks, TRUE);
+  plans := NIL;
   NEW(w);
   early := TRUE;
   A.WalkMetaValue(w, d.meta);

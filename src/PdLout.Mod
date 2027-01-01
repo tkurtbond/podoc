@@ -94,6 +94,15 @@ TYPE
     after: ARRAY MaxCols OF BOOLEAN
   END;
 
+  (* What the writer will make of a heading, for PdXref *)
+  Plan* = POINTER TO PlanDesc;
+  PlanDesc* = RECORD
+    heading-: A.HeaderBlk;
+    kind-: ARRAY 16 OF CHAR; (* "part", "chapter", "section", ... *)
+    numbered-: BOOLEAN; (* whether Lout gives it a number, for @NumberOf *)
+    next-: Plan
+  END;
+
 VAR
   bold, italic: INTEGER; (* the strong and emphasized text the inlines are in *)
   (* options *)
@@ -105,6 +114,7 @@ VAR
 
   (* the writer's state *)
   afterWord: BOOLEAN; (* whether what was written last ends in a word *)
+  afterSpace: BOOLEAN; (* whether the last inline was a space *)
   first: BOOLEAN; (* whether the next block is a container's first *)
   inTitle: BOOLEAN; (* whether a section's title is being written *)
   inLines: BOOLEAN; (* whether a line block's lines are being written *)
@@ -128,11 +138,13 @@ VAR
   leadPreface: BOOLEAN; (* lout-leading: preface *)
   partPending: BOOLEAN; (* whether a part waits for its chapter *)
   partTitle, partText: L.Doc; (* the pending part's *)
+  partMark: L.Doc; (* its target, until its text starts, or NIL *)
   partName: ARRAY 128 OF CHAR; (* its title, as text, for warnings *)
   partUnnumbered: BOOLEAN; (* whether it is of the class unnumbered *)
   partNum, partCount: LONGINT; (* its number, 0 for none; parts numbered *)
   hasPreface, hasIntro: BOOLEAN; (* whether a book's one preface, or its
     one introduction, has come *)
+  quiet: BOOLEAN; (* whether warnings are left out, for a plan *)
 
 (* Ropes *)
 
@@ -267,8 +279,14 @@ BEGIN
   RETURN d
 END Sym;
 
+(* Warns, but not for a plan: writing the document warns again *)
+PROCEDURE Warn(m: ARRAY OF CHAR);
+BEGIN
+  IF ~quiet THEN PdIO.Warn(m) END
+END Warn;
+
 (* An identifier as a Lout tag: a quoted word *)
-PROCEDURE Tag(id: Rope): L.Doc;
+PROCEDURE TagText*(id: Rope): Rope;
   VAR r: Rope; k, start, n: LONGINT; ch: CHAR;
 BEGIN
   r := Ropes.FromChar(22X); start := 0; n := Len(id);
@@ -280,7 +298,12 @@ BEGIN
     END
   END;
   r := Ropes.Cat(r, Ropes.Substring(id, start, n - start));
-  RETURN L.Literal(Ropes.AppendChar(r, 22X))
+  RETURN Ropes.AppendChar(r, 22X)
+END TagText;
+
+PROCEDURE Tag(id: Rope): L.Doc;
+BEGIN
+  RETURN L.Literal(TagText(id))
 END Tag;
 
 (* The tag as a target, @PageMark *)
@@ -451,21 +474,134 @@ BEGIN
   RETURN L.Cat3(s, Lit(" { "), L.Cat(L.Literal(Highlight(text, lang)), Lit(" }")))
 END Code;
 
-(* A link: to a target in the document, @CrossLink; to a URL,
-   @ExternalLink; in braces, so that the words around it join it *)
-PROCEDURE Link(l: A.LinkInl): L.Doc;
+(* Whether the list i has a space in it, not in code, a link or an
+   image *)
+PROCEDURE HasSpace(i: A.Inline): BOOLEAN;
+BEGIN
+  WHILE i # NIL DO
+    IF (i.kind = A.Space) OR (i.kind = A.SoftBreak) OR (i.kind = A.LineBreak) THEN RETURN TRUE END;
+    IF (i IS A.ContInl) & (i.kind # A.Link) & (i.kind # A.Image)
+        & HasSpace(i(A.ContInl).content) THEN
+      RETURN TRUE
+    END;
+    i := i.next
+  END;
+  RETURN FALSE
+END HasSpace;
+
+(* Adds to l the list i with its spaces outermost: emphasis, or the
+   like, of several words is emphasis of each, and quotation marks are
+   text *)
+PROCEDURE Flatten(VAR l: A.Inlines; i: A.Inline);
+  VAR next, x, y, content: A.Inline; in, word: A.Inlines; open, close: Rope;
+
+  (* Adds i, a copy of it, of the inlines word *)
+  PROCEDURE Of(i: A.Inline);
+    VAR c: A.Inline;
+  BEGIN
+    IF word.first # NIL THEN
+      c := A.DeepCopyInlines(i);
+      c(A.ContInl).content := word.first;
+      (* an identifier is the first word's *)
+      IF i.kind = A.Span THEN i(A.SpanInl).attr := A.WithoutId(i(A.SpanInl).attr) END;
+      A.AddInline(l, c); A.InitInlines(word)
+    END
+  END Of;
+
+BEGIN
+  WHILE i # NIL DO
+    next := i.next; i.next := NIL;
+    IF ~(i IS A.ContInl) OR ~HasSpace(i) THEN A.AddInline(l, i)
+    ELSIF i.kind = A.Quoted THEN
+      IF i(A.QuotedInl).quote = A.SingleQuote THEN open := A.S("‘"); close := A.S("’")
+      ELSE open := A.S("“"); close := A.S("”")
+      END;
+      A.AddInline(l, A.NewStr(open));
+      Flatten(l, i(A.ContInl).content);
+      A.AddInline(l, A.NewStr(close))
+    ELSE
+      content := i(A.ContInl).content; i(A.ContInl).content := NIL;
+      A.InitInlines(in); A.InitInlines(word);
+      Flatten(in, content);
+      x := in.first;
+      WHILE x # NIL DO
+        y := x.next; x.next := NIL;
+        IF HasSpace(x) THEN Of(i); A.AddInline(l, x) ELSE A.AddInline(word, x) END;
+        x := y
+      END;
+      Of(i)
+    END;
+    i := next
+  END
+END Flatten;
+
+(* Whether the braces of each raw Lout inline in i are closed in it *)
+PROCEDURE Balanced(i: A.Inline): BOOLEAN;
+  VAR k, n: LONGINT; r: Rope; ch: CHAR;
+BEGIN
+  WHILE i # NIL DO
+    IF (i.kind = A.RawInline) & Eq(i(A.RawInl).format, "lout") THEN
+      r := i(A.RawInl).text; n := 0;
+      FOR k := 0 TO Len(r) - 1 DO
+        ch := Ropes.Fetch(r, k);
+        IF ch = "{" THEN INC(n) ELSIF ch = "}" THEN DEC(n) END;
+        IF n < 0 THEN RETURN FALSE END
+      END;
+      IF n # 0 THEN RETURN FALSE END
+    ELSIF (i IS A.ContInl) & ~Balanced(i(A.ContInl).content) THEN RETURN FALSE
+    END;
+    i := i.next
+  END;
+  RETURN TRUE
+END Balanced;
+
+(* The inlines i as one link to url *)
+PROCEDURE OneLink(i: A.Inline; url: Rope): L.Doc;
   VAR d, contents: L.Doc;
 BEGIN
   afterWord := FALSE;
-  contents := Inlines(l.content);
+  contents := Inlines(i);
   afterWord := FALSE;
-  IF inTitle THEN RETURN contents END;
-  IF (Len(l.url) > 1) & (Ropes.Fetch(l.url, 0) = "#") THEN
-    d := L.Cat(Tag(Ropes.Substring(l.url, 1, Len(l.url) - 1)), Lit(" @CrossLink { "))
+  IF (Len(url) > 1) & (Ropes.Fetch(url, 0) = "#") THEN
+    d := L.Cat(Tag(Ropes.Substring(url, 1, Len(url) - 1)), Lit(" @CrossLink { "))
   ELSE
-    d := L.Cat(Tag(l.url), Lit(" @ExternalLink { "))
+    d := L.Cat(Tag(url), Lit(" @ExternalLink { "))
   END;
   RETURN L.Cat3(L.Cat(Lit("{"), d), contents, Lit(" }}"))
+END OneLink;
+
+(* A link: @CrossLink to an identifier, or @ExternalLink; in a section's
+   title, its text. Lout sets a link as one object, which it does not
+   break, so each word, with what joins it, is a link, and the spaces are
+   outside them (decision 144). Raw Lout with a brace open may go around
+   several words, so a link with that in it is kept whole. *)
+PROCEDURE Link(l: A.LinkInl): L.Doc;
+  VAR flat, word: A.Inlines; x, next: A.Inline; d: L.Doc;
+
+  PROCEDURE End;
+  BEGIN
+    IF word.first # NIL THEN
+      d := L.Cat(d, OneLink(word.first, l.url)); afterSpace := FALSE;
+      A.InitInlines(word)
+    END
+  END End;
+
+BEGIN
+  IF inTitle THEN
+    afterWord := FALSE; d := Inlines(l.content); afterWord := FALSE;
+    RETURN d
+  END;
+  IF ~HasSpace(l.content) OR ~Balanced(l.content) THEN RETURN OneLink(l.content, l.url) END;
+  A.InitInlines(flat); A.InitInlines(word); d := NIL;
+  Flatten(flat, A.DeepCopyInlines(l.content)); (* metadata may be written twice *)
+  x := flat.first;
+  WHILE x # NIL DO
+    next := x.next; x.next := NIL;
+    IF HasSpace(x) THEN End; d := L.Cat(d, Inlines(x)) ELSE A.AddInline(word, x) END;
+    x := next
+  END;
+  End;
+  RETURN d
 END Link;
 
 (* A note: @FootNote, its blocks in it; in a section's title, held for
@@ -487,12 +623,23 @@ BEGIN
   RETURN L.Cat3(L.Cat3(s, Lit(" {"), L.Cr()), contents, L.Cat(L.Cr(), Lit("}")))
 END Note;
 
-(* A span: its content, after a target for its id *)
+(* A span: its content, after a target for its id. @PageMark ends in
+   @Null, which takes away the space before it, so {} comes between
+   them, unless the span is empty and a space follows it. In a
+   section's title the target is held for the section's first
+   paragraph, since a title is also set in the contents. *)
 PROCEDURE Span(s: A.SpanInl): L.Doc;
   VAR id: Rope; d: L.Doc;
 BEGIN
   id := AttrId(s.attr); d := NIL;
-  IF ~inTitle & (Len(id) > 0) THEN d := L.Cat(Sym(""), Mark(id)) END;
+  IF inTitle THEN HoldId(id)
+  ELSIF Len(id) > 0 THEN
+    IF afterSpace & ~((s.content = NIL) & (s.next # NIL)
+        & ((s.next.kind = A.Space) OR (s.next.kind = A.SoftBreak))) THEN
+      d := Lit("{}")
+    END;
+    d := L.Cat3(d, Sym(""), Mark(id)); afterSpace := FALSE
+  END;
   RETURN L.Cat(d, Inlines(s.content))
 END Span;
 
@@ -578,7 +725,11 @@ PROCEDURE Inlines(i: A.Inline): L.Doc;
   VAR d: L.Doc;
 BEGIN
   d := NIL;
-  WHILE i # NIL DO d := L.Cat(d, Inline(i)); i := i.next END;
+  WHILE i # NIL DO
+    d := L.Cat(d, Inline(i));
+    afterSpace := (i.kind = A.Space) OR (i.kind = A.SoftBreak);
+    i := i.next
+  END;
   RETURN d
 END Inlines;
 
@@ -961,20 +1112,36 @@ END Table;
 
 (* Figures *)
 
+(* The image the figure f is, or NIL if it is not one image *)
+PROCEDURE OneImage(f: A.FigureBlk): A.Inline;
+  VAR b: A.Block; i: A.Inline;
+BEGIN
+  b := f.blocks; i := NIL;
+  IF (b # NIL) & (b.next = NIL) & ((b.kind = A.Plain) OR (b.kind = A.Para)) THEN
+    i := b(A.InlinesBlk).inlines
+  END;
+  IF (i # NIL) & ((i.next # NIL) OR (i.kind # A.Image)) THEN i := NIL END;
+  RETURN i
+END OneImage;
+
+(* Whether the figure f is written as @Figure, which has a number: for
+   the document MakePlan was last given *)
+PROCEDURE NumbersFigure*(f: A.FigureBlk): BOOLEAN;
+BEGIN
+  RETURN (figLoc # "") & (OneImage(f) # NIL)
+END NumbersFigure;
+
 (* A figure: if it is one image, as ms writes it, a centred display of
    the image with its caption centred below it, or with
    lout-figure-location polout's @Figure at that @Location, numbered
    (decision 84); otherwise its blocks *)
 PROCEDURE Figure(f: A.FigureBlk): L.Doc;
-  VAR b: A.Block; i: A.Inline; il: A.Inlines; id: Rope; d, capt: L.Doc;
+  VAR i: A.Inline; il: A.Inlines; id: Rope; d, capt: L.Doc;
 BEGIN
-  b := f.blocks; i := NIL; id := AttrId(f.attr);
-  IF (b # NIL) & (b.next = NIL) & ((b.kind = A.Plain) OR (b.kind = A.Para)) THEN
-    i := b(A.InlinesBlk).inlines
-  END;
-  IF (i = NIL) OR (i.next # NIL) OR (i.kind # A.Image) THEN
+  i := OneImage(f); id := AttrId(f.attr);
+  IF i = NIL THEN
     HoldId(id);
-    RETURN Blocks(b)
+    RETURN Blocks(f.blocks)
   END;
   A.InitInlines(il);
   Sh.BlocksToInlines(il, f.caption.blocks);
@@ -1131,8 +1298,10 @@ BEGIN
     d := L.Cat3(Lit("@PartNumber { "), L.Literal(Roman(R(""), partNum)), Lit(" }"))
   END;
   d := Above(d, L.Cat3(Lit("@PartTitle { "), partTitle, Lit(" }")));
+  (* with no text, the target is the text, to be on the part's page *)
+  IF partText = NIL THEN partText := partMark END;
   IF partText # NIL THEN d := Above3(d, Lit("@PartText {"), partText); d := Above(d, Lit("}")) END;
-  partPending := FALSE; partTitle := NIL; partText := NIL;
+  partPending := FALSE; partTitle := NIL; partText := NIL; partMark := NIL;
   RETURN d
 END PartOptions;
 
@@ -1146,9 +1315,10 @@ BEGIN
   PdIO.Warn(m);
   d := Above(Lit("@Chapter"), L.Cat3(Lit("@Title { "), partTitle, Lit(" }")));
   IF partUnnumbered THEN d := Above(d, Lit("@BypassNumber {}")) END;
+  IF partText = NIL THEN partText := partMark END;
   d := Above3(d, Lit("@Begin"), partText);
   d := Above3(d, Flush(), Lit("@End @Chapter"));
-  partPending := FALSE; partTitle := NIL; partText := NIL;
+  partPending := FALSE; partTitle := NIL; partText := NIL; partMark := NIL;
   RETURN d
 END LonePart;
 
@@ -1208,7 +1378,7 @@ BEGIN
     IF r = NIL THEN t := "" ELSE Ropes.ToString(r, t) END;
     IF k = KPreface THEN m := "a book has one preface; " ELSE m := "a book has one introduction; " END;
     PdRun.Append(m, t); PdRun.Append(m, " is written as a chapter");
-    PdIO.Warn(m);
+    Warn(m);
     k := KChapter
   END;
   IF k = KPreface THEN hasPreface := TRUE ELSIF k = KIntro THEN hasIntro := TRUE END;
@@ -1235,9 +1405,43 @@ BEGIN
   r := Sh.Stringify(h.inlines);
   IF r = NIL THEN partName := "" ELSE Ropes.ToString(r, partName) END;
   IF numbered & ~partUnnumbered THEN INC(partCount); partNum := partCount ELSE partNum := 0 END;
-  HoldId(AttrId(h.attr));
+  partMark := NIL;
+  IF Len(AttrId(h.attr)) > 0 THEN partMark := Mark(h.attr.id) END;
   first := TRUE
 END StartPart;
+
+(* Opens the heading h's depth, those it ends having been closed, and
+   sets base and, at a division's first heading, top; returns whether it
+   is a part *)
+PROCEDURE Open(h: A.HeaderBlk): BOOLEAN;
+BEGIN
+  IF depth < MaxDepth - 1 THEN INC(depth) END;
+  levels[depth] := h.level;
+  IF depth = 1 THEN
+    base := 0; top := KSection;
+    IF format = BookF THEN
+      top := BookKind(h);
+      IF (division = DivPart) & (ClassKind(h.attr) = KChapter) THEN base := 1; RETURN TRUE END
+    END
+  ELSIF (depth = 2) & (base = 1) THEN top := BookKind(h)
+  END;
+  RETURN FALSE
+END Open;
+
+(* Whether the blocks of b, at the top level, are at the top level too:
+   b is a Div with headings in it, but not a box or a keep *)
+PROCEDURE Opened(b: A.Block): BOOLEAN;
+BEGIN
+  RETURN (b.kind = A.Div) & ~A.HasClass(b(A.DivBlk).attr, "box")
+    & ~A.HasClass(b(A.DivBlk).attr, "keep") & HasHeading(b(A.DivBlk).blocks)
+END Opened;
+
+(* Whether the class unnumbered counts for a heading h at the depth rel
+   of its division: a preface or an introduction has no number anyway *)
+PROCEDURE Bypassed(h: A.HeaderBlk; rel: INTEGER): BOOLEAN;
+BEGIN
+  RETURN A.HasClass(h.attr, "unnumbered") & ~((rel = 1) & ((top = KPreface) OR (top = KIntro)))
+END Bypassed;
 
 (* A heading at the top level: the sections it ends closed, and a
    section opened at its depth; deeper than the division allows, a
@@ -1250,21 +1454,10 @@ BEGIN
   d := NIL;
   IF ~started THEN started := TRUE; d := EndLeading() END;
   WHILE (depth > 0) & (levels[depth] >= h.level) DO d := Above(d, CloseSection()) END;
-  IF depth < MaxDepth - 1 THEN INC(depth) END;
-  levels[depth] := h.level;
   id := AttrId(h.attr);
-  IF depth = 1 THEN
-    base := 0; top := KSection;
-    IF format = BookF THEN
-      top := BookKind(h);
-      IF (division = DivPart) & (ClassKind(h.attr) = KChapter) THEN
-        base := 1; StartPart(h);
-        RETURN d
-      END
-    END
-  ELSIF (depth = 2) & (base = 1) THEN
-    top := BookKind(h);
-    IF partPending & ((top = KPreface) OR (top = KIntro)) THEN d := Above(d, LonePart()) END
+  IF Open(h) THEN StartPart(h); RETURN d END;
+  IF (depth = 2) & (base = 1) & partPending & ((top = KPreface) OR (top = KIntro)) THEN
+    d := Above(d, LonePart())
   END;
   rel := depth - base;
   IF rel > MaxLevel() THEN RETURN Above(d, DisplayHeading(rel - MaxLevel(), id, h.inlines)) END;
@@ -1273,7 +1466,7 @@ BEGIN
   d := Above3(d, Lit(section), L.Cat3(Lit("@Title { "), Title(h.inlines), Lit(" }")));
   IF Len(id) > 0 THEN d := Above(d, L.Cat3(Lit("@Tag { "), Tag(id), Lit(" }"))) END;
   IF (rel = 1) & partPending THEN d := Above(d, PartOptions()) END;
-  IF A.HasClass(h.attr, "unnumbered") & ~((rel = 1) & ((top = KPreface) OR (top = KIntro))) THEN
+  IF Bypassed(h, rel) THEN
     d := Above(d, Lit("@BypassNumber {}"))
   END;
   first := FALSE;
@@ -1289,14 +1482,12 @@ PROCEDURE TopBlock(b: A.Block): L.Doc;
   VAR a: A.Attr; d: L.Doc;
 BEGIN
   IF b.kind = A.Header THEN RETURN Heading(b(A.HeaderBlk)) END;
-  IF b.kind = A.Div THEN
+  IF Opened(b) THEN
     a := b(A.DivBlk).attr;
-    IF ~A.HasClass(a, "box") & ~A.HasClass(a, "keep") & HasHeading(b(A.DivBlk).blocks) THEN
-      IF started OR (format # ReportF) THEN HoldId(AttrId(a)) END;
-      d := NIL; b := b(A.DivBlk).blocks;
-      WHILE b # NIL DO d := Above(d, TopBlock(b)); b := b.next END;
-      RETURN d
-    END
+    IF started OR (format # ReportF) THEN HoldId(AttrId(a)) END;
+    d := NIL; b := b(A.DivBlk).blocks;
+    WHILE b # NIL DO d := Above(d, TopBlock(b)); b := b.next END;
+    RETURN d
   END;
   d := NIL;
   IF ~started THEN
@@ -1309,7 +1500,10 @@ BEGIN
       d := Above(d, Lit("@Begin"))
     END
   END;
-  IF partPending THEN partText := Above(partText, Block(b)); RETURN NIL END;
+  IF partPending THEN
+    IF partMark # NIL THEN Hold(partMark); partMark := NIL END;
+    partText := Above(partText, Block(b)); RETURN NIL
+  END;
   RETURN Above(d, Block(b))
 END TopBlock;
 
@@ -1326,14 +1520,11 @@ END CloseAll;
 (* Adds to d the blocks b, at the top level, before the first heading,
    a report's leading text; returns whether there is a heading *)
 PROCEDURE Leading(b: A.Block; VAR d: L.Doc): BOOLEAN;
-  VAR a: A.Attr;
 BEGIN
   WHILE b # NIL DO
     IF b.kind = A.Header THEN RETURN TRUE END;
-    IF b.kind = A.Div THEN a := b(A.DivBlk).attr ELSE a := NIL END;
-    IF (a # NIL) & ~A.HasClass(a, "box") & ~A.HasClass(a, "keep")
-       & HasHeading(b(A.DivBlk).blocks) THEN
-      HoldId(AttrId(a));
+    IF Opened(b) THEN
+      HoldId(AttrId(b(A.DivBlk).attr));
       IF Leading(b(A.DivBlk).blocks, d) THEN RETURN TRUE END
     ELSE d := Above(d, Block(b))
     END;
@@ -1347,12 +1538,12 @@ END Leading;
 PROCEDURE Reset;
   VAR k: INTEGER;
 BEGIN
-  bold := 0; italic := 0; afterWord := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
+  bold := 0; italic := 0; afterWord := FALSE; afterSpace := FALSE; first := FALSE; inTitle := FALSE; inLines := FALSE;
   held := NIL;
   depth := 0; figLoc := ""; packages := FALSE; codeColumn := 500; codeGap := 1000;
   format := DocF; division := DivSection; top := KSection; base := 0;
   numbered := FALSE; started := FALSE; leadOpen := FALSE; leadPreface := FALSE;
-  partPending := FALSE; partTitle := NIL; partText := NIL; partName := "";
+  partPending := FALSE; partTitle := NIL; partText := NIL; partMark := NIL; partName := "";
   partUnnumbered := FALSE; partNum := 0; partCount := 0;
   hasPreface := FALSE; hasIntro := FALSE;
   FOR k := 0 TO MaxDepth - 1 DO levels[k] := 0; listOpen[k] := FALSE END
@@ -1410,7 +1601,7 @@ BEGIN
     IF s # "" THEN
       m := "lout-figure-location: "; PdRun.Append(m, s);
       PdRun.Append(m, " is not a location of @Figure; figures are written in place");
-      PdIO.Warn(m)
+      Warn(m)
     END
   END
 END FigureLocation;
@@ -1504,19 +1695,76 @@ BEGIN
     ELSIF format = ReportF THEN PdRun.Append(m, ": a report has no chapters or parts; sections are used")
     ELSE PdRun.Append(m, ": a doc has no chapters or parts; sections are used")
     END;
-    PdIO.Warn(m)
+    Warn(m)
   END;
   PdDiagram.Setting(doc, "lout-leading", s);
   leadPreface := s = "preface";
   IF (s # "") & (s # "preface") & (s # "introduction") THEN
     m := "lout-leading: "; PdRun.Append(m, s);
     PdRun.Append(m, " is not preface or introduction; introduction is used");
-    PdIO.Warn(m)
+    Warn(m)
   END;
   numbered := numberSections OR Truthy(T.Get(C.variables, "numbersections"));
   mv := A.GetMeta(doc.meta, "numbersections");
   IF (mv # NIL) & (mv IS A.MetaBoolV) & mv(A.MetaBoolV).b THEN numbered := TRUE END
 END Divisions;
+
+(* The kind of the heading whose depth Open has just opened, a word for
+   a reader *)
+PROCEDURE KindName(part: BOOLEAN; VAR s: ARRAY OF CHAR);
+BEGIN
+  IF part THEN COPY("part", s)
+  ELSIF depth - base > 1 THEN COPY("section", s)
+  ELSE
+    CASE top OF
+      KSection: COPY("section", s)
+    | KChapter: COPY("chapter", s)
+    | KPreface: COPY("preface", s)
+    | KIntro: COPY("introduction", s)
+    | KAppendix: COPY("appendix", s)
+    END
+  END
+END KindName;
+
+(* Adds to the plans p, whose last is last, those of the headings of b
+   at the top level, as TopBlock and Heading will write them *)
+PROCEDURE PlanBlocks(b: A.Block; VAR p, last: Plan);
+  VAR n: Plan; part: BOOLEAN; h: A.HeaderBlk; rel: INTEGER;
+BEGIN
+  WHILE b # NIL DO
+    IF b.kind = A.Header THEN
+      h := b(A.HeaderBlk); started := TRUE;
+      WHILE (depth > 0) & (levels[depth] >= h.level) DO DEC(depth) END;
+      part := Open(h); rel := depth - base;
+      NEW(n); n.heading := h; n.next := NIL;
+      KindName(part, n.kind);
+      n.numbered := numbered & ~part & (rel <= MaxLevel()) & (top # KPreface) & (top # KIntro)
+        & ~Bypassed(h, rel);
+      IF p = NIL THEN p := n ELSE last.next := n END;
+      last := n
+    ELSIF Opened(b) THEN PlanBlocks(b(A.DivBlk).blocks, p, last)
+    ELSIF ~started & (format = BookF) THEN
+      (* a book's leading text is its preface or introduction *)
+      IF leadPreface THEN hasPreface := TRUE ELSE hasIntro := TRUE END
+    END;
+    b := b.next
+  END
+END PlanBlocks;
+
+(* What the writer will make of the headings of doc that start a
+   section, in their order, given -N and --top-level-division: the
+   others are displays, with no number. Nothing is warned about. *)
+PROCEDURE MakePlan*(doc: A.Doc; number: BOOLEAN; div: ARRAY OF CHAR): Plan;
+  VAR p, last: Plan;
+BEGIN
+  Reset; quiet := TRUE;
+  numberSections := number; COPY(div, topDivision);
+  FigureLocation(doc); Divisions(doc);
+  p := NIL; last := NIL;
+  PlanBlocks(doc.blocks, p, last);
+  quiet := FALSE;
+  RETURN p
+END MakePlan;
 
 (* Sets out to the name Lout's langdefs gives the language of the BCP 47
    tag s, or to "" with a warning if Lout has none *)
@@ -1675,7 +1923,7 @@ BEGIN
 END WriteDoc;
 
 BEGIN
-  preserve := FALSE; width := 0;
+  preserve := FALSE; width := 0; quiet := FALSE;
   ldq[0] := 0E2X; ldq[1] := 80X; ldq[2] := 9CX; ldq[3] := 0X;
   rdq[0] := 0E2X; rdq[1] := 80X; rdq[2] := 9DX; rdq[3] := 0X;
   lsq[0] := 0E2X; lsq[1] := 80X; lsq[2] := 98X; lsq[3] := 0X;

@@ -1,0 +1,9 @@
+@BeginSections
+@Section
+@Title { One marked word }
+@Tag { "one" }
+@Begin
+@PP
+@PageMark { "m" }See {"one" @CrossLink { section{}~{@NumberOf {"one"}}, }} {"one" @CrossLink { “One }} {"one" @CrossLink { marked }} {"one" @CrossLink { word”, }} {"one" @CrossLink { on }} {"one" @CrossLink { p.~{@PageOf {"one"}} }} and {"m" @CrossLink { section{}~{@NumberOf {"one"}}, }} {"m" @CrossLink { “One }} {"m" @CrossLink { marked }} {"m" @CrossLink { word”, }} {"m" @CrossLink { on }} {"m" @CrossLink { p.~{@PageOf {"m"}} }}.
+@End @Section
+@EndSections

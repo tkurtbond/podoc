@@ -1,0 +1,49 @@
+@PP
+Before, {}@PageMark { "here" }here: {"here" @CrossLink { on }} {"here" @CrossLink { p.~{@PageOf {"here"}} }}.
+@BeginSections
+@Section
+@Title { One }
+@Tag { "one" }
+@Begin
+@PP
+@PageMark { "wrap" }Text {"para" @CrossLink { “Deep }} {"para" @CrossLink { One”, }} {"para" @CrossLink { on }} {"para" @CrossLink { p.~{@PageOf {"para"}} }}, {"deep" @CrossLink { Deep }} {"deep" @CrossLink { One }}, {"deep" @CrossLink { Deep }} {"deep" @CrossLink { One }}, {"deep" @CrossLink { {@PageOf {"deep"}} }}.
+@DP
+@BI { Inside } @PageMark { "inside" }
+@DP
+@BI { Deep section{}~{@NumberOf {"one"}}, “One”, on p.~{@PageOf {"one"}} } @PageMark { "deep" }
+@PP
+@PageMark { "para" }A paragraph.
+@BeginSubSections
+@SubSection
+@Title { Loose }
+@Tag { "loose" }
+@BypassNumber {}
+@Begin
+@BeginSubSubSections
+@SubSubSection
+@Title { Under loose }
+@Tag { "under" }
+@Begin
+@DP
+@RawQuotedDisplay { @BI { Quoted } @PageMark { "quoted" } }
+@BulletList
+@ListItem { @BI { Listed } @PageMark { "listed" } }
+@RawEndList
+@End @SubSubSection
+@EndSubSubSections
+@End @SubSection
+@SubSection
+@Title { Given }
+@Tag { "given" }
+@Begin
+@End @SubSection
+@EndSubSections
+@End @Section
+@Section
+@Title { Last }
+@Tag { "last" }
+@Begin
+@PP
+{"wrap" @CrossLink { section{}~{@NumberOf {"one"}}, }} {"wrap" @CrossLink { “One”, }} {"wrap" @CrossLink { on }} {"wrap" @CrossLink { p.~{@PageOf {"wrap"}} }}; {"inside" @CrossLink { “Inside”, }} {"inside" @CrossLink { on }} {"inside" @CrossLink { p.~{@PageOf {"inside"}} }}; {"deep" @CrossLink { “Deep }} {"deep" @CrossLink { One”, }} {"deep" @CrossLink { on }} {"deep" @CrossLink { p.~{@PageOf {"deep"}} }}; {"loose" @CrossLink { “Loose”, }} {"loose" @CrossLink { on }} {"loose" @CrossLink { p.~{@PageOf {"loose"}} }}; {"under" @CrossLink { section{}~{@NumberOf {"under"}}, }} {"under" @CrossLink { “Under }} {"under" @CrossLink { loose”, }} {"under" @CrossLink { on }} {"under" @CrossLink { p.~{@PageOf {"under"}} }}; {"quoted" @CrossLink { “Quoted”, }} {"quoted" @CrossLink { on }} {"quoted" @CrossLink { p.~{@PageOf {"quoted"}} }}; {"listed" @CrossLink { “Listed”, }} {"listed" @CrossLink { on }} {"listed" @CrossLink { p.~{@PageOf {"listed"}} }}; {"given" @CrossLink { section{}~{@NumberOf {"given"}}, }} {"given" @CrossLink { “Given”, }} {"given" @CrossLink { on }} {"given" @CrossLink { p.~{@PageOf {"given"}} }}; {"last" @CrossLink { section{}~{@NumberOf {"last"}}, }} {"last" @CrossLink { “Last”, }} {"last" @CrossLink { on }} {"last" @CrossLink { p.~{@PageOf {"last"}} }}; {"last" @CrossLink { {@NumberOf {"last"}} }}.
+@End @Section
+@EndSections

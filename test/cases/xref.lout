@@ -1,0 +1,77 @@
+@BeginSections
+@Section
+@Title { Start }
+@Tag { "start" }
+@Begin
+@PP
+Full: {"rules" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"rules" @CrossLink { “The }} {"rules" @CrossLink { @I { Rules } }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play”, }} {"rules" @CrossLink { on }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}.
+@PP
+By its text: {"rules" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"rules" @CrossLink { “The }} {"rules" @CrossLink { @I { Rules } }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play”, }} {"rules" @CrossLink { on }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}.
+@PP
+Own text: {"rules" @CrossLink { the }} {"rules" @CrossLink { rules }}, {"rules" @CrossLink { the }} {"rules" @CrossLink { @I { rules } }}; no text: {"rules" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"rules" @CrossLink { “The }} {"rules" @CrossLink { @I { Rules } }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play”, }} {"rules" @CrossLink { on }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}.
+@PP
+Parts: {"rules" @CrossLink { {@NumberOf {"rules"}} }}, {"rules" @CrossLink { The }} {"rules" @CrossLink { @I { Rules } }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play }}, {"rules" @CrossLink { {@PageOf {"rules"}} }}.
+@PP
+Styles: {"rules" @CrossLink { §{@NumberOf {"rules"}}, }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}; {"rules" @CrossLink { @I { The } }} {"rules" @CrossLink { @I { @I { Rules } } }} {"rules" @CrossLink { @I { of } }} {"rules" @CrossLink { @I { Play } }}; {"rules" @CrossLink { section }} {"rules" @CrossLink { {@NumberOf {"rules"}} }} {"rules" @CrossLink { (p.~{@PageOf {"rules"}}) }}.
+@PP
+A paragraph: {"surprise" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"surprise" @CrossLink { “The }} {"surprise" @CrossLink { @I { Rules } }} {"surprise" @CrossLink { of }} {"surprise" @CrossLink { Play”, }} {"surprise" @CrossLink { on }} {"surprise" @CrossLink { p.~{@PageOf {"surprise"}} }}; one marked by a span: {"second" @CrossLink { §{@NumberOf {"rules"}}, }} {"second" @CrossLink { p.~{@PageOf {"second"}} }}; words: {"words" @CrossLink { {@PageOf {"words"}} }}.
+@PP
+No number: {"loose" @CrossLink { “Loose }} {"loose" @CrossLink { Ends”, }} {"loose" @CrossLink { on }} {"loose" @CrossLink { p.~{@PageOf {"loose"}} }}; {"loose" @CrossLink { Loose }} {"loose" @CrossLink { Ends }}; {"loose" @CrossLink { p.~{@PageOf {"loose"}} }}; {"loose" @CrossLink { Loose }} {"loose" @CrossLink { Ends }}.
+@PP
+A figure: {"fig:map" @CrossLink { “A }} {"fig:map" @CrossLink { map”, }} {"fig:map" @CrossLink { on }} {"fig:map" @CrossLink { p.~{@PageOf {"fig:map"}} }}; a table: {"tbl:odds" @CrossLink { “The }} {"tbl:odds" @CrossLink { odds”, }} {"tbl:odds" @CrossLink { on }} {"tbl:odds" @CrossLink { p.~{@PageOf {"tbl:odds"}} }}; a bare one: {"bare" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"bare" @CrossLink { “The }} {"bare" @CrossLink { @I { Rules } }} {"bare" @CrossLink { of }} {"bare" @CrossLink { Play”, }} {"bare" @CrossLink { on }} {"bare" @CrossLink { p.~{@PageOf {"bare"}} }}.
+@PP
+In a note.{}@FootNote {
+See {"rules" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"rules" @CrossLink { “The }} {"rules" @CrossLink { @I { Rules } }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play”, }} {"rules" @CrossLink { on }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}.
+}
+@BulletList
+@ListItem { In a list: {"surprise" @CrossLink { {@PageOf {"surprise"}} }}. }
+@RawEndList
+@BeginSubSections
+@SubSection
+@Title { The @I { Rules } of Play }
+@Tag { "rules" }
+@Begin
+@PP
+@FootNote {
+A note.
+}@PageMark { "surprise" }A surprised character loses an action.
+@PP
+@PageMark { "second" }A second paragraph, with {}@PageMark { "words" }marked words in it.
+@DP
+@RawCentredDisplay {@IncludeGraphic "../images/up.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+@PageMark { "fig:map" } A map
+}
+@PP
+@PageMark { "tbl:odds" }The odds
+@DP
+@Tbl {
+@Row font { Bold } format { @Cell rulebelow { yes } A | @Cell rulebelow { yes } B | @Cell C }
+A { Roll }
+B { Odds }
+@Row format { @Cell A | @Cell B | @Cell C }
+A { 1 }
+B { 2 }
+}
+@PP
+@PageMark { "bare" }{@IncludeGraphic "../images/up.png"}
+@End @SubSection
+@SubSection
+@Title { Loose Ends }
+@Tag { "loose" }
+@BypassNumber {}
+@Begin
+@PP
+Back to {"start" @CrossLink { section{}~{@NumberOf {"start"}}, }} {"start" @CrossLink { “Start”, }} {"start" @CrossLink { on }} {"start" @CrossLink { p.~{@PageOf {"start"}} }}.
+@End @SubSection
+@SubSection
+@Title { After The @I { Rules } of Play }
+@Tag { "after" }
+@Begin
+@PP
+See {"after" @CrossLink { section{}~{@NumberOf {"after"}}, }} {"after" @CrossLink { “After }} {"after" @CrossLink { The }} {"after" @CrossLink { Rules }} {"after" @CrossLink { of }} {"after" @CrossLink { Play”, }} {"after" @CrossLink { on }} {"after" @CrossLink { p.~{@PageOf {"after"}} }}, and @F { xref } in code.
+@End @SubSection
+@EndSubSections
+@End @Section
+@EndSections

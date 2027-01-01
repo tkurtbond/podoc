@@ -1,0 +1,10 @@
+\protected\def\PdXref#1%
+  {\begingroup\setbox0\hbox{\ref[default][#1]}%
+   \ifdim\wd0>0pt \endgroup\expandafter\firstoftwoarguments
+   \else\endgroup\expandafter\secondoftwoarguments\fi}
+
+\startsectionlevel[title={One \reference[m]{}marked word},reference={one}]
+
+See \goto{\PdXref{one}{section~\ref[default][one], }{}“One marked word”, on p.~\ref[page][one]}[one] and \goto{\PdXref{one}{section~\ref[default][one], }{}“One marked word”, on p.~\ref[page][m]}[m].
+
+\stopsectionlevel

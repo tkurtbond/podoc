@@ -14,7 +14,7 @@ Loose: [loose]{.xref}. Short loose: [loose]{.xref-short}.
 
 Figure: [fig:map]{.xref}. Table: [tbl:odds]{.xref}.
 
-`\page`{=context}
+`\page`{=context}`@NP`{=lout}
 
 ## The *Rules* of Play {#rules}
 
@@ -84,7 +84,7 @@ Filler line.
 A surprised character loses an action.
 :::
 
-`\page`{=context}
+`\page`{=context}`@NP`{=lout}
 
 []{#second}A second paragraph.
 
@@ -94,7 +94,7 @@ A surprised character loses an action.
 
 : The odds {#tbl:odds}
 
-`\page`{=context}
+`\page`{=context}`@NP`{=lout}
 
 ## Loose Ends {#loose .unnumbered}
 

@@ -1,0 +1,17 @@
+@BeginSections
+@Section
+@Title { A @I { long and @BI { bold } word } with @F { some code } “in quotes” }
+@Tag { "t" }
+@Begin
+@PP
+Full: {"t" @CrossLink { section{}~{@NumberOf {"t"}}, }} {"t" @CrossLink { “A }} {"t" @CrossLink { @I { long } }} {"t" @CrossLink { @I { and } }} {"t" @CrossLink { @I { @BI { bold } } }} {"t" @CrossLink { @I { word } }} {"t" @CrossLink { with }} {"t" @CrossLink { @F { some code } }} {"t" @CrossLink { “in }} {"t" @CrossLink { quotes””, }} {"t" @CrossLink { on }} {"t" @CrossLink { p.~{@PageOf {"t"}} }}. All strong: {"t" @CrossLink { @B { see } }} {"t" @CrossLink { @B { A } }} {"t" @CrossLink { @B { @BI { long } } }} {"t" @CrossLink { @B { @BI { and } } }} {"t" @CrossLink { @B { @BI { @BI { bold } } } }} {"t" @CrossLink { @B { @BI { word } } }} {"t" @CrossLink { @B { with } }} {"t" @CrossLink { @B { @F { some code } } }} {"t" @CrossLink { @B { “in } }} {"t" @CrossLink { @B { quotes”, } }} {"t" @CrossLink { @B { p.~{@PageOf {"t"}} } }}.
+@PP
+Own: {"t" @CrossLink { @I { (two } }} {"t" @CrossLink { @I { words) }, }} {"t" @CrossLink { struck }} {"t" @CrossLink { out }} {"t" @CrossLink { and }} {"t" @CrossLink { “‘so }} {"t" @CrossLink { it’ }} {"t" @CrossLink { goes”. }}
+@PP
+One: ({"t" @CrossLink { word }}).
+@PP
+An odd tag: {"a\"b" @CrossLink { odd }}.
+@PP
+@PageMark { "a\"b" }Odd.
+@End @Section
+@EndSections

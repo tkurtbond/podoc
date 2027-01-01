@@ -1,0 +1,18 @@
+@BeginSections
+@Section
+@Title { Start }
+@Tag { "start" }
+@Begin
+@PP
+Split: {"map" @CrossLink { the }} {"map" @CrossLink { quoted }} {"map" @CrossLink { words }}, {"map" @CrossLink { a }} {"map" @CrossLink { word }}.
+@PP
+A figure that floats, by its label: {"map" @CrossLink { figure{}~{@NumberOf {"map"}}, }} {"map" @CrossLink { “A }} {"map" @CrossLink { map”, }} {"map" @CrossLink { on }} {"map" @CrossLink { p.~{@PageOf {"map"}} }}; {"map" @CrossLink { {@NumberOf {"map"}} }}.
+@Figure
+  @Location { PageTop }
+  @Tag { "map" }
+  @Caption { A map }
+@Begin
+{@IncludeGraphic "../images/up.png"}
+@End @Figure
+@End @Section
+@EndSections

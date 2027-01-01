@@ -1,16 +1,22 @@
 #!/bin/sh
 # runxref PODOC OUTDIR
 #
-# Tests -F podoc-xref (Phase 40) with the real ConTeXt, which alone says
-# whether the numbers and pages are right: test/xref/doc.md, set with
+# Tests -F podoc-xref (Phases 40 and 41) with the real ConTeXt and the
+# real polout, which alone say whether the numbers and pages are right:
+# a document of test/xref, set with the options of each test, must give
+# a PDF whose text holds each line of test/xref/<name>.expected, its
+# blanks made single spaces. test/xref/doc.md is set by ConTeXt with
 # numbered headings, without, and with chapters, a contents page and
-# numbered figures, must give a PDF whose text holds each line of
-# test/xref/<name>.expected, its blanks made single spaces. The
-# document has a figure that does not fit on the page it is written on,
-# whose reference must give the page it goes to. Without ConTeXt
-# (context) or pdftotext the tests are skipped with a message. The cases
-# xref* of tools/runcases look at what podoc writes. Prints an
-# "ok   - " or "FAIL - " line for each, and exits 1 if any failed.
+# numbered figures, and by polout as a doc, without numbers, as a
+# report, and with numbered figures that float. It has a figure that
+# ConTeXt moves to another page, as polout does when it floats, whose
+# reference must give the page it goes to. test/xref/book.md is a book
+# for polout, without parts and with them; a reference in it is longer
+# than a line, and no line may be too long, as one would be if Lout
+# could not break the reference. Without ConTeXt (context), polout or
+# pdftotext their tests are skipped with a message. The cases xref* of
+# tools/runcases look at what podoc writes. Prints an "ok   - " or
+# "FAIL - " line for each, and exits 1 if any failed.
 
 if [ $# -ne 2 ]; then
   echo "usage: runxref PODOC OUTDIR" >&2
@@ -21,27 +27,29 @@ outdir=$2
 case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
 mkdir -p "$outdir" || exit 2
 case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
-for c in context pdftotext; do
-  if ! command -v $c > /dev/null 2>&1; then
-    echo "skip - xref: no $c"; exit 0
-  fi
-done
+have() { command -v "$1" > /dev/null 2>&1; }
+if ! have pdftotext; then echo "skip - xref: no pdftotext"; exit 0; fi
 
 failed=0
 total=0
 
-# run NAME OPTION...
+# run NAME FORMAT DOCUMENT OPTION...
 run() {
-  name=$1
-  shift
+  name=$1 format=$2 doc=$3
+  shift 3
   total=$((total + 1))
   o=$outdir/$name
   rm -f "$o.pdf"
   mkdir -p "$outdir/tmp" || exit 2
   why=
-  (cd test/xref && TMPDIR=$outdir/tmp "$podoc" doc.md -t context \
+  (cd test/xref && TMPDIR=$outdir/tmp "$podoc" "$doc" -t "$format" \
     -F podoc-xref -o "$o.pdf" "$@") > "$o.err" 2>&1 || why="status $?"
-  # the text on one line, as ConTeXt may break the references anywhere
+  if [ "$format" = lout ]; then
+    pdftotext -layout "$o.pdf" - 2> /dev/null |
+      awk 'length($0) > 120 { bad = 1 } END { exit bad }' ||
+      why="$why; a line is too long"
+  fi
+  # the text on one line, as it may be broken anywhere
   pdftotext "$o.pdf" - 2> /dev/null | tr '\n\f\t' '   ' | tr -s ' ' > "$o.text"
   while IFS= read -r line; do
     grep -qF -e "$line" "$o.text" || why="$why; no '$line'"
@@ -53,10 +61,22 @@ run() {
   fi
 }
 
-run numbered -N
-run unnumbered
-run chapters -N --toc --top-level-division=chapter \
-  -V 'header-includes=\setupfloat[figure][default={here}]'
+if have context; then
+  run numbered context doc.md -N
+  run unnumbered context doc.md
+  run chapters context doc.md -N --toc --top-level-division=chapter \
+    -V 'header-includes=\setupfloat[figure][default={here}]'
+else echo "skip - xref: no context"
+fi
+if have polout; then
+  run lout-doc lout doc.md -N
+  run lout-unnumbered lout doc.md
+  run lout-report lout doc.md -N --toc -V documentclass=report
+  run lout-floats lout doc.md -N -V lout-figure-location=PageTop
+  run lout-book lout book.md -N --toc
+  run lout-parts lout book.md -N --toc --top-level-division=part
+else echo "skip - xref: no polout"
+fi
 
 echo "$((total - failed)) of $total xref tests passed"
 [ $failed -eq 0 ]

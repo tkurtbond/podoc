@@ -1,0 +1,23 @@
+@PP
+A {"https://example.com/a" @ExternalLink { link }}
+{"https://example.com/a" @ExternalLink { of }}
+{"https://example.com/a" @ExternalLink { @I { several } }}
+{"https://example.com/a" @ExternalLink { @I { emphasized } }}
+{"https://example.com/a" @ExternalLink { words }} and
+{"https://example.com/b" @ExternalLink { one }},
+{"here" @CrossLink { “quoted }} {"here" @CrossLink { words” }}
+{"here" @CrossLink { here }}.
+@PP
+With an identifier: {"here" @CrossLink { {}@PageMark { "here" }marked }}
+{"here" @CrossLink { words }} {"here" @CrossLink { in }}
+{"here" @CrossLink { it }}, @F { some code }: {"here" @CrossLink { a }}
+{"here" @CrossLink { @F { code span } }} {"here" @CrossLink { whole }}.
+@PP
+Raw Lout around words, kept whole: {"here" @CrossLink { @I {two
+words} }}; closed in itself, not: {"here" @CrossLink { {@B raw} }}
+{"here" @CrossLink { and }} {"here" @CrossLink { more }}.
+@PP
+A note in a link’s text: {"here" @CrossLink { two }}
+{"here" @CrossLink { words{}@FootNote {
+The note.
+} }}.

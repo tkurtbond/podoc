@@ -1078,6 +1078,11 @@ Made by the user on 2026-11-20, on the questions of §15.
      break a `@CrossLink` across lines (#1b). polout gets no symbol for
      documents written in Lout by hand (#2a).
 
+144. **Every link in Lout output is a link for each word** (the user,
+     2027-01-01, "#1b #2a", at Phase 41.1): Lout does not break a line in
+     a link, so a long one ran into the margin. Done as Phase 41.1a,
+     before 41.2.
+
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
 JSON AST compared byte for byte.
@@ -3496,9 +3501,8 @@ read over, and `make test` on the BSDs.
 
 ## Phase 41: Cross-references in Lout
 
-Scheduled 2027-01-01 (decision 143). Not started. What is written in
-the document, and `xref-styles`, are Phase 40's; until this is done Lout
-gets an ordinary link with the title.
+Scheduled 2027-01-01 (decision 143). 41.1 is done; 41.2 is not. What is written in
+the document, and `xref-styles`, are Phase 40's.
 
 Found with polout 0.5.0 and podoc's `-t lout`, by references written by
 hand, in a doc, a report and a book:
@@ -3520,7 +3524,7 @@ hand, in a doc, a report and a book:
 - `@TitleOf` has a title only for what has `@Title` or `@Caption`, so
   titles come from the document, as for ConTeXt.
 
-### Phase 41.1: The filter and the writer
+### Phase 41.1: The filter and the writer [done]
 
 `PdXref` for `lout`: a part with a number is kept when podoc knows there
 is one (`-N` and not `unnumbered`; a figure when `lout-figure-location`
@@ -3536,6 +3540,33 @@ Tests: cases for both readers, and in `tools/runlout`, with the real
 polout where it is installed, a PDF's text: numbers, pages, a float
 that moves, a doc, a report and a book, without `-N`, and a long
 reference that wraps.
+
+As done:
+
+- `PdLout.MakePlan` says which headings will have a number, and what each
+  is ("chapter", "appendix", ...), from the code that writes them. There
+  is none for a preface or an introduction or a section under one, a
+  part, a heading deeper than the division allows, or one in a box, a
+  list or a quotation. A section under an `unnumbered` one has a number.
+- A reference in the user's own words is split into words too.
+  Emphasis of several words is emphasis of each. Code, a link and an
+  image stay whole.
+- The PDF tests went into `tools/runxref`, with ConTeXt's.
+- Two bugs of `PdLout`'s found and fixed: a part's target was on the
+  page of its first chapter, when the part had no text; and a span with
+  an identifier lost the space before it ("withmarked"), since
+  `@PageMark` ends in `@Null`. `{}` now comes before the mark.
+
+### Phase 41.1a: Every link in Lout word by word [done]
+
+Decision 144. The splitting moved from `PdXref` to `PdLout`'s `Link`, so
+references and other links are split by the same code. A link with raw
+Lout in it that opens a brace and does not close it stays whole.
+
+Two more bugs found and fixed: a reference to a heading took away the
+identifier of a span in that heading, in every format (Phase 40); and
+Lout output had no target for a span in a section's title, which now
+comes at the section's first paragraph.
 
 ### Phase 41.2: Documentation and other systems
 
@@ -6457,3 +6488,14 @@ reference that wraps.
   minutes. The PDF tests of `tools/runxref` were skipped (no ConTeXt).
 - 2027-01-01: Phase 41 planned (decision 143), from trials with podoc's
   Lout output and polout 0.5.0. No code yet.
+- 2027-01-01: Phase 41.1 done: `PdXref` for Lout, `PdLout.MakePlan`, the
+  cases `xref*.lout` and `lout-marks`, and six PDFs made by polout 0.5.0
+  in `tools/runxref` (a doc, without `-N`, a report, floating figures,
+  a book, and a book with parts). On Fedora, under both models, 521
+  cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 9
+  xref, 17 Lout, 43 poroff and 28 mm tests passed, and the unit tests.
+  Not run on the BSDs.
+- 2027-01-01: Phase 41.1a done: links in Lout word by word (decision
+  144), with the cases `lout-links` and `xref-title`, and a long link in
+  `tools/runxref`'s book. On Fedora, under both models, 525 cases, and
+  the other tests as for 41.1. Not run on the BSDs. 41.2 next.

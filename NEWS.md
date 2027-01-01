@@ -16,6 +16,14 @@ how to use what is new in docs/user/podoc.md.
   with large type, some pages lost theirs, and the text could run most
   of a line into the margin. Pages set with `margin-bottom` hold up to a
   line less.
+- **Lout: the space before a marked span is kept.** `with [these
+  words]{#here}` was set as “withthese words”.
+- **Lout: a link to a part goes to the part's own page**, not to the page
+  of its first chapter.
+- **Lout: long links wrap.** Each word is a link, as Lout does not break
+  a line in one (decision 144).
+- **Lout: a marked span in a heading can be linked to**; its identifier
+  was left out.
 
 ## 0.5.0 (2026-12-23)
 

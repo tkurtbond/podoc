@@ -4,8 +4,9 @@
 @Tag { "first" }
 @Begin
 @PP
-Text in one, see {"two" @CrossLink { two }} and {"deep" @CrossLink { the
-deep one }}.
+Text in one, see {"two" @CrossLink { two }} and
+{"deep" @CrossLink { the }} {"deep" @CrossLink { deep }}
+{"deep" @CrossLink { one }}.
 @BeginSubSections
 @SubSection
 @Title { One.one }

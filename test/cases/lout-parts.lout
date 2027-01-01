@@ -42,9 +42,12 @@ Text.
 @Title { An Appendix }
 @Tag { "an-appendix" }
 @PartTitle { The Third Part }
+@PartText {
+@PageMark { "the-third-part" }
+}
 @Begin
 @PP
-@PageMark { "the-third-part" }Text.
+Text.
 @End @Appendix
 @Chapter
 @Title { The Fourth Part }

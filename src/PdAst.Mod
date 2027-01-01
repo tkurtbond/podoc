@@ -406,6 +406,16 @@ BEGIN
   RETURN a
 END NewAttr;
 
+(* A new Attr with a's classes and attributes, which are shared, and no
+   identifier: for a copy, whose Attr is the original's *)
+PROCEDURE WithoutId*(a: Attr): Attr;
+  VAR n: Attr;
+BEGIN
+  n := NewAttr(NIL);
+  IF a # NIL THEN n.classes := a.classes; n.attrs := a.attrs END;
+  RETURN n
+END WithoutId;
+
 (* Adds the class c at the end of a's classes. *)
 PROCEDURE AddClass*(a: Attr; c: Rope);
   VAR n, p: StrList;

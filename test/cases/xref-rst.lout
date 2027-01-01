@@ -1,0 +1,41 @@
+@BeginSections
+@Section
+@Title { Start }
+@Tag { "start" }
+@Begin
+@PP
+Full: {"rules" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"rules" @CrossLink { “The }} {"rules" @CrossLink { Rules }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play”, }} {"rules" @CrossLink { on }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}. By its text: {"rules" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"rules" @CrossLink { “The }} {"rules" @CrossLink { Rules }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play”, }} {"rules" @CrossLink { on }} {"rules" @CrossLink { p.~{@PageOf {"rules"}} }}.
+@PP
+Own text: {"rules" @CrossLink { the }} {"rules" @CrossLink { rules }}. Parts: {"rules" @CrossLink { {@NumberOf {"rules"}} }}, {"rules" @CrossLink { The }} {"rules" @CrossLink { Rules }} {"rules" @CrossLink { of }} {"rules" @CrossLink { Play }}, {"rules" @CrossLink { {@PageOf {"rules"}} }} (a declared role).
+@PP
+A paragraph: {"surprise" @CrossLink { section{}~{@NumberOf {"rules"}}, }} {"surprise" @CrossLink { “The }} {"surprise" @CrossLink { Rules }} {"surprise" @CrossLink { of }} {"surprise" @CrossLink { Play”, }} {"surprise" @CrossLink { on }} {"surprise" @CrossLink { p.~{@PageOf {"surprise"}} }}; words: {"marked-words" @CrossLink { {@PageOf {"marked-words"}} }}.
+@PP
+A figure: {"map" @CrossLink { “A }} {"map" @CrossLink { map”, }} {"map" @CrossLink { on }} {"map" @CrossLink { p.~{@PageOf {"map"}} }}; {"map" @CrossLink { the }} {"map" @CrossLink { map }}. A table: {"odds" @CrossLink { “The }} {"odds" @CrossLink { odds”, }} {"odds" @CrossLink { on }} {"odds" @CrossLink { p.~{@PageOf {"odds"}} }}.
+@BeginSubSections
+@SubSection
+@Title { The Rules of Play }
+@Tag { "rules" }
+@Begin
+@PP
+@PageMark { "surprise" }A surprised character loses an action, as {}@PageMark { "marked-words" }marked words say.
+@DP
+@RawCentredDisplay {@IncludeGraphic "../images/up.png"}
+@DP
+@RawCentredDisplay { cragged nohyphen } @Break {
+@PageMark { "map" } A map
+}
+@PP
+@PageMark { "odds" }The odds
+@DP
+@Tbl {
+@Row font { Bold } format { @Cell rulebelow { yes } A | @Cell rulebelow { yes } B | @Cell C }
+A { Roll }
+B { Odds }
+@Row format { @Cell A | @Cell B | @Cell C }
+A { 1 }
+B { 2 }
+}
+@End @SubSection
+@EndSubSections
+@End @Section
+@EndSections

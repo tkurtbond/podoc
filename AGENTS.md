@@ -148,8 +148,12 @@ See PLAN.md's State.
 Phase 40, cross-references (`-F podoc-xref`, `PdXref`, decision 142),
 is done (2027-01-01): number, title and page in ConTeXt, number and
 title in HTML, and a link with the title in the other formats. Its PDF
-tests are `tools/runxref`, from `test/xref`, with the real ConTeXt where
-it is installed.
+tests are `tools/runxref`, from `test/xref`, with the real ConTeXt and
+polout where they are installed.
+Phase 41, cross-references in Lout (decision 143): 41.1 (the filter and
+the writer, `PdLout.MakePlan`) and 41.1a (every link in Lout a link for
+each word, decision 144) are done (2027-01-01), 41.2 (the
+documentation, and `make test` on the BSDs) is not.
 Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 140), is done: paper sizes by name or by width and height, and margins.
 
@@ -248,7 +252,7 @@ reinstall after upgrading poc.
   font tests
   (`tools/runfonts`, from `test/fonts` against `test/fonts-expected`),
 the cross-reference tests (`tools/runxref`, from `test/xref`, with the
-real ConTeXt where it is installed), and the Lout PDF tests (`tools/runlout`, from `test/lout` against
+real ConTeXt and polout where they are installed), and the Lout PDF tests (`tools/runlout`, from `test/lout` against
 `test/lout-expected`, and with the real polout where it is
 installed), and the mm tests (`tools/runmm`, `test/mm` through the
 real poroff and groff, where they are installed), under both models.

@@ -1,0 +1,9 @@
+@PP
+A span {}@PageMark { "a" }in a line keeps the space before it, as does
+@I { {}@PageMark { "b" }one in emphasis }, and one
+{}@PageMark { "c" }before a word.
+@PP
+An empty one @PageMark { "d" } between spaces, ({}@PageMark { "e" }one)
+in brackets, and a word{}@PageMark { "f" }joined to one.
+@PP
+@PageMark { "g" }At a paragraph’s start.
