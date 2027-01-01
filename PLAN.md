@@ -1059,6 +1059,18 @@ Made by the user on 2026-11-20, on the questions of §15.
      their arguments, with no defaults. Commits before this one still
      have the names.
 
+142. **Cross-references with number, title and page, `-F podoc-xref`**
+     (2027-01-01, the user's #1b #2b #3b #4a #5a). podoc's own; pandoc
+     has nothing like it, so nothing happens without the option (#5a).
+     A span of class `xref`, or the rST role `xref`, becomes one link
+     such as: section 2.8, “Name”, on p. 23. The wording is a default
+     which the metadata map `xref-styles` can change or add to, each
+     entry defining a class and role `xref-<entry>` (#1b). A target is
+     an identifier or, failing that, a heading's exact text (#2b).
+     ConTeXt comes first, then HTML with number and title but no page;
+     ms, mom, mm and Lout get an ordinary link until a later phase
+     (#3b). A missing target is a warning and `??` (#4a).
+
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
 JSON AST compared byte for byte.
@@ -3396,6 +3408,62 @@ Scheduled 2026-12-22 (decision 140).
   `tools/runmm` there.
 - **Tests**: `tools/runporoff`'s `statement`, `mm-paper`,
   `mm-paper-groff` and `mm-paper-bad`.
+
+## Phase 40: Cross-references, `-F podoc-xref`
+
+Scheduled 2027-01-01 (decision 142). Not started.
+
+What is written:
+
+| | markdown | reStructuredText |
+|---|---|---|
+| full reference | `[names]{.xref}` | `` :xref:`names` `` |
+| its own link text | `[the rules]{.xref to=names}` | `` :xref:`the rules <names>` `` |
+| one part | `.xref-number`, `.xref-title`, `.xref-page` | `` :xref-number:`names` `` and so on |
+| a style from `xref-styles` | `.xref-short` | `` :xref-short:`names` `` |
+
+A style is text with `{number}`, `{title}` and `{page}`, as
+`short: '§{number}, p. {page}'`. An rST role need not be declared: the
+reader gives an undeclared one as `Code` with the attribute `role`, a
+declared one as a `Span` with its name as a class; the filter takes both.
+
+Found with ConTeXt LMTX 2026.12.16, by hand-written references:
+
+- `\goto{section \ref[default][id], “...”, on p. \ref[page][id]}[id]`
+  sets the whole reference as one link. The filter can make it as a
+  `Link` holding raw inlines, with no change to `PdConTeXt`.
+- `\about` of a plain `\reference` anchor stops ConTeXt with a Lua
+  error (`strc-ref.lmt`), so titles come from the document, not from
+  `\about`.
+- `\in` of a heading with no number (no `-N`, or `.unnumbered`), of a
+  figure or table under `default.context` (`nonumber`), and of a plain
+  anchor gives nothing, leaving "section ,". The part is to be left out,
+  with its words and punctuation.
+- A plain anchor's page is right, at page breaks too (50 paragraphs,
+  marked by a `Div` and by an empty `Span`).
+
+**A paragraph or other plain anchor** has no number or title: the
+reference gives those of the section it is in, and its own page, and
+links to it. (Claude's default, 2027-01-01; the user may change it.)
+Number and page then name different references inside one `\goto`,
+which works.
+
+### Phase 40.1: The filter and ConTeXt
+
+`PdXref`: a pass that collects the targets (headings, figures, tables,
+spans, divs and the section each is in), then one that replaces the
+references. An rST label on a figure or table is a `Div` around it, and
+is to count as the figure's or table's own. Notes in a title are
+dropped. Tests: cases for both readers, and a PDF's text and links with
+the real ConTeXt where it is installed.
+
+### Phase 40.2: HTML, and the ordinary link elsewhere
+
+The number as the HTML writer gives it under `-N`; the page left out.
+
+### Phase 40.3: Documentation and other systems
+
+"Cross-references" in `docs/user/podoc.md`, and `make test` on the BSDs.
 
 ## Later, not scheduled
 
@@ -6286,3 +6354,5 @@ Scheduled 2026-12-22 (decision 140).
   under both models, 507 cases, 23 round trips, 14 image, 20 mermaid,
   28 pic, 18 eq, 6 font, 17 Lout, 43 poroff and 28 mm tests passed, and
   the unit tests. Not run on the BSDs.
+- 2027-01-01: Phase 40 planned (decision 142), from trials with podoc
+  0.5.0's ConTeXt output and ConTeXt LMTX 2026.12.16. No code yet.
