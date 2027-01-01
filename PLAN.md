@@ -6505,3 +6505,9 @@ comes at the section's first paragraph.
   x86 BSD hosts under both models: 525 cases, and 1462 checks in all on
   each, none failed or skipped, now that all have ConTeXt, mppic, img2pdf
   and a groff new enough. Not run on FreeBSD arm64.
+- 2027-01-01: `make test` at 26515af passes on all six BSD hosts, FreeBSD
+  arm64 among them, under both models, with poc 0.23.0 and polout's
+  `main` at f5ad886 (0.5.0 and 9 commits): 525 cases, and 1462 checks in
+  all on each, none failed or skipped. It took 2 to 3.5 minutes on the
+  five x86 hosts and 23 on arm64. On Fedora, with the same polout, the
+  Lout, cross-reference, equation and font tests pass again.
