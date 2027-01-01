@@ -3409,9 +3409,9 @@ Scheduled 2026-12-22 (decision 140).
 - **Tests**: `tools/runporoff`'s `statement`, `mm-paper`,
   `mm-paper-groff` and `mm-paper-bad`.
 
-## Phase 40: Cross-references, `-F podoc-xref`
+## Phase 40: Cross-references, `-F podoc-xref` [done]
 
-Scheduled 2027-01-01 (decision 142). 40.1 and 40.2 are done.
+Scheduled 2027-01-01 (decision 142). Done, 2027-01-01.
 
 What is written:
 
@@ -3482,7 +3482,7 @@ The ordinary link elsewhere came with 40.1. The numbers are those of
 document. A part of a style with `{page}` is left out, like one whose
 number is not there.
 
-### Phase 40.3: Documentation and other systems
+### Phase 40.3: Documentation and other systems [done]
 
 "Cross-references" in `docs/user/podoc.md` (written with 40.1 and 40.2)
 read over, and `make test` on the BSDs.
@@ -6392,3 +6392,8 @@ read over, and `make test` on the BSDs.
   cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 3
   xref, 17 Lout, 43 poroff and 28 mm tests passed, and the unit tests.
   Not run on the BSDs. 40.3 next.
+- 2027-01-01: Phase 40.3 done: "Cross-references" read over, and `make
+  test` at a53cd6d, with poc 0.23.0, passed on the five x86 BSD hosts,
+  under both models: 515 cases, and 1420 checks in all on FreeBSD amd64
+  and NetBSD, 1388 on OpenBSD. The PDF tests of `tools/runxref` were
+  skipped there, as they have no ConTeXt. Not run on FreeBSD arm64.

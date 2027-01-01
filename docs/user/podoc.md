@@ -520,7 +520,9 @@ ConTeXt supplies the numbers and pages, so they are right in the PDF:
 
     podoc -t context -N -F podoc-xref -o book.pdf book.md
 
-The numbers need `-N`, or a template that numbers the headings. Give
+HTML has the numbers and titles, but no pages, and the other formats only
+links with the title (see "Other formats" below). The numbers need `-N`,
+or in ConTeXt a template that numbers the headings. Give
 `-F podoc-xref` after filters that bring in text, such as
 `pandoc-include` and `combine-docs.lua`.
 
@@ -596,8 +598,12 @@ xref-styles:
 ```
 
 `[combat]{.xref-short}`, or `` :xref-short:`combat` ``, then gives “§2.8,
-p. 23”. For reStructuredText, keep the map in a YAML file given with
-`--metadata-file`. Put the text in quotes, since YAML takes a brace at its
+p. 23”. For reStructuredText, keep the map in a YAML file:
+
+    podoc -t context -N -F podoc-xref --metadata-file=styles.yaml \
+      -o book.pdf book.rst
+
+Put the text in quotes, since YAML takes a brace at its
 start for a map. It is read as markdown, and may hold:
 
 | | Gives |

@@ -146,9 +146,10 @@ Phase 38, the mm writer for poroff and groff (`PdMm`, decision 139),
 is done (2026-12-22); `tools/runmm` sets `test/mm` with the real ones.
 See PLAN.md's State.
 Phase 40, cross-references (`-F podoc-xref`, `PdXref`, decision 142),
-is under way: 40.1 (ConTeXt; the other formats get a link with the
-title) and 40.2 (HTML: number and title) are done; its PDF tests are `tools/runxref`, from `test/xref`,
-with the real ConTeXt where it is installed. 40.3 is not.
+is done (2027-01-01): number, title and page in ConTeXt, number and
+title in HTML, and a link with the title in the other formats. Its PDF
+tests are `tools/runxref`, from `test/xref`, with the real ConTeXt where
+it is installed.
 Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 140), is done: paper sizes by name or by width and height, and margins.
 
