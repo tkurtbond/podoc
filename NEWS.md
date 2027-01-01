@@ -3,7 +3,7 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
-## Unreleased
+## 0.6.0 (2027-01-01)
 
 - **Cross-references**, `-F podoc-xref` (Phases 40 and 41, decisions 142
   and 143): with ConTeXt or Lout, `[combat]{.xref}` in markdown or
