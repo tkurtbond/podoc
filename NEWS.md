@@ -6,11 +6,13 @@ how to use what is new in docs/user/podoc.md.
 ## Unreleased
 
 - **Cross-references**, `-F podoc-xref` (Phases 40 and 41, decisions 142
-  and 143): with ConTeXt or Lout, `[combat]{.xref}` in markdown or `` :xref:`combat` `` in
-  reStructuredText gives “section 2.8, “Combat”, on p. 23” as a link, to a
-  heading, figure, table or paragraph. The metadata map `xref-styles`
-  defines other wordings. HTML gets the number and the title, and other
-  formats a link with the title. See "Cross-references" in docs/user/podoc.md.
+  and 143): with ConTeXt or Lout, `[combat]{.xref}` in markdown or
+  `` :xref:`combat` `` in reStructuredText gives “section 2.8, “Combat”,
+  on p. 23” as a link, to a heading, figure, table or paragraph. The
+  numbers need `-N`; without it a reference gives the title and the page.
+  The metadata map `xref-styles` defines other wordings. HTML gets the
+  number and the title, and other formats a link with the title. See
+  "Cross-references" in docs/user/podoc.md.
 - **mm through poroff: every page has its number**, and the text ends
   above `margin-bottom`. With a `margin-bottom` below about an inch, or
   with large type, some pages lost theirs, and the text could run most
@@ -18,12 +20,12 @@ how to use what is new in docs/user/podoc.md.
   line less.
 - **Lout: the space before a marked span is kept.** `with [these
   words]{#here}` was set as “withthese words”.
-- **Lout: a link to a part goes to the part's own page**, not to the page
-  of its first chapter.
 - **Lout: long links wrap.** Each word is a link, as Lout does not break
   a line in one (decision 144).
-- **Lout: a marked span in a heading can be linked to**; its identifier
-  was left out.
+- **Lout: links that went to the wrong place, or nowhere.** A link to a
+  part with no text of its own goes to the part's page, not to that of
+  its first chapter, and a marked span in a heading can be linked to; its
+  identifier was left out.
 
 ## 0.5.0 (2026-12-23)
 
