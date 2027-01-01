@@ -1071,6 +1071,13 @@ Made by the user on 2026-11-20, on the questions of §15.
      ms, mom, mm and Lout get an ordinary link until a later phase
      (#3b). A missing target is a warning and `??` (#4a).
 
+143. **Cross-references in Lout too** (2027-01-01, the user's #1b #2a).
+     `-F podoc-xref` gives Lout output the number, title and page, as
+     for ConTeXt, through Lout's own `@NumberOf` and `@PageOf`. Each
+     word of a reference is a link of its own, since Lout does not
+     break a `@CrossLink` across lines (#1b). polout gets no symbol for
+     documents written in Lout by hand (#2a).
+
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
 JSON AST compared byte for byte.
@@ -3486,6 +3493,54 @@ number is not there.
 
 "Cross-references" in `docs/user/podoc.md` (written with 40.1 and 40.2)
 read over, and `make test` on the BSDs.
+
+## Phase 41: Cross-references in Lout
+
+Scheduled 2027-01-01 (decision 143). Not started. What is written in
+the document, and `xref-styles`, are Phase 40's; until this is done Lout
+gets an ordinary link with the title.
+
+Found with polout 0.5.0 and podoc's `-t lout`, by references written by
+hand, in a doc, a report and a book:
+
+- The targets are there already: `PdLout` gives headings, and figures
+  set as `@Figure`, a `@Tag`, and paragraphs, spans, tables and other
+  figures a `@PageMark`.
+- `@NumberOf` and `@PageOf` give the right numbers and pages, for a
+  float at the page it goes to too. polout settled in three runs, of
+  the four podoc allows.
+- **A tag must be in braces**, `{@PageOf {"rules"}}`: punctuation right
+  after a bare one is read as part of it, and the reference is `??`.
+- **A missing number is `??`**, for a heading without `-N` and for a
+  figure not set as `@Figure`; for an `unnumbered` heading it is empty.
+  podoc knows all three, so it leaves the part out, as for HTML.
+- **A `@CrossLink` is not broken across lines** (`@OneCol`, as the
+  user's guide says): a whole reference as one link goes to the next
+  line, leaving the one before it short. Word by word it wraps.
+- `@TitleOf` has a title only for what has `@Title` or `@Caption`, so
+  titles come from the document, as for ConTeXt.
+
+### Phase 41.1: The filter and the writer
+
+`PdXref` for `lout`: a part with a number is kept when podoc knows there
+is one (`-N` and not `unnumbered`; a figure when `lout-figure-location`
+is set), so Lout needs no macro. The reference is a run of links, one for
+each word, with the spaces between them outside. A word and the
+punctuation or quotation mark beside it are one link, and so is a
+no-break space's "p. 23". Formatting in a title goes around or inside
+the links, whichever Lout takes. To settle then: whether a reference in
+the user's own words is split too, and whether podoc's other links in
+Lout output, which have the same limit, should be (ask the user).
+
+Tests: cases for both readers, and in `tools/runlout`, with the real
+polout where it is installed, a PDF's text: numbers, pages, a float
+that moves, a doc, a report and a book, without `-N`, and a long
+reference that wraps.
+
+### Phase 41.2: Documentation and other systems
+
+"Cross-references" and "Lout" in `docs/user/podoc.md`, `NEWS.md`, and
+`make test` on the BSDs.
 
 ## Later, not scheduled
 
@@ -6400,3 +6455,5 @@ read over, and `make test` on the BSDs.
 - 2027-01-01: Phase 40 at 5dfcae6 passes on FreeBSD arm64 too, with poc
   0.23.0, under both models: 515 cases and 1420 checks in all, in 18
   minutes. The PDF tests of `tools/runxref` were skipped (no ConTeXt).
+- 2027-01-01: Phase 41 planned (decision 143), from trials with podoc's
+  Lout output and polout 0.5.0. No code yet.
