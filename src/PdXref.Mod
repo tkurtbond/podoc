@@ -33,6 +33,10 @@ MODULE PdXref;
    unnumbered. \about is not used: for a Span's or a Div's \reference
    it stops ConTeXt with a Lua error.
 
+   For HTML podoc knows the numbers: with -N, those PdHtml gives the
+   headings, from the same MakeSections. There are no pages, so a part
+   with {page} is left out.
+
    For the other writers a reference is a link with the title as its
    text, or the reference's own text. *)
 
@@ -51,6 +55,8 @@ TYPE
     kind: Rope; (* "section", "figure", ...; NIL if it is in no section *)
     title: A.Inline; (* a copy; NIL if it has none *)
     unnumbered: BOOLEAN; (* whether podoc takes it to have no number *)
+    shown: Rope; (* for HTML, its number; NIL for none *)
+    top: BOOLEAN; (* whether it is a heading that starts a section *)
     block: A.Block; (* the heading, figure or table it is, or NIL *)
     next: Target
   END;
@@ -68,8 +74,10 @@ TYPE
 VAR
   targets, lastTarget: Target;
   section: Target; (* Collect: the section being walked, or NIL *)
+  numbers, lastNumber: A.StrList; (* for HTML, the numbers of the sections still to collect *)
   styles: Style;
   context: BOOLEAN; (* whether the writer is ConTeXt *)
+  html: BOOLEAN; (* whether it is HTML *)
   numbered: BOOLEAN; (* -N *)
   topLevel: ARRAY 32 OF CHAR; (* --top-level-division *)
   early: BOOLEAN; (* whether \PdXref may not be defined yet *)
@@ -180,6 +188,7 @@ PROCEDURE NewTarget(id: Rope; block: A.Block): Target;
 BEGIN
   NEW(t); t.id := id; t.number := C.ToLabel(id); t.page := t.number;
   t.kind := NIL; t.title := NIL; t.unnumbered := FALSE; t.block := block; t.next := NIL;
+  t.shown := NIL; t.top := FALSE;
   IF targets = NIL THEN targets := t ELSE lastTarget.next := t END;
   lastTarget := t;
   RETURN t
@@ -189,9 +198,10 @@ END NewTarget;
    NIL *)
 PROCEDURE Take(t, o: Target);
 BEGIN
-  IF o = NIL THEN t.number := NIL; t.kind := NIL; t.title := NIL; t.unnumbered := TRUE
+  IF o = NIL THEN t.number := NIL; t.kind := NIL; t.title := NIL; t.unnumbered := TRUE; t.shown := NIL
   ELSE
-    t.number := o.number; t.kind := o.kind; t.title := o.title; t.unnumbered := o.unnumbered
+    t.number := o.number; t.kind := o.kind; t.title := o.title; t.unnumbered := o.unnumbered;
+    t.shown := o.shown
   END
 END Take;
 
@@ -232,6 +242,37 @@ BEGIN
   WHILE t # NIL DO IF t.block = b THEN found := t END; t := t.next END;
   RETURN found
 END OfBlock;
+
+(* Appends to numbers those of the sections in b, as MakeSections made
+   them, in the order of their headings; NIL for one with none *)
+PROCEDURE Number(b: A.Block);
+  VAR s: A.StrList; found: BOOLEAN; r: Rope;
+BEGIN
+  WHILE b # NIL DO
+    IF b.kind = A.Div THEN
+      (* a Div of the document's may have the class section; only a
+         heading is counted *)
+      IF (b(A.DivBlk).blocks # NIL) & (b(A.DivBlk).blocks.kind = A.Header) THEN
+        r := A.GetKeyVal(b(A.DivBlk).attr, "number", found);
+        NEW(s); s.next := NIL; s.s := NIL;
+        IF found & ~A.HasClass(b(A.DivBlk).attr, "unnumbered") THEN s.s := r END;
+        IF numbers = NIL THEN numbers := s ELSE lastNumber.next := s END;
+        lastNumber := s
+      END;
+      Number(b(A.DivBlk).blocks)
+    END;
+    b := b.next
+  END
+END Number;
+
+(* Takes the first of numbers *)
+PROCEDURE NextNumber(): Rope;
+  VAR r: Rope;
+BEGIN
+  IF numbers = NIL THEN RETURN NIL END;
+  r := numbers.s; numbers := numbers.next;
+  RETURN r
+END NextNumber;
 
 PROCEDURE^ Collect(b: A.Block; top: BOOLEAN);
 
@@ -338,7 +379,7 @@ BEGIN
         t.kind := HeadingKind(b.level);
         t.unnumbered := ~numbered OR A.HasClass(b.attr, "unnumbered");
         t.title := A.DeepCopyInlines(b.inlines);
-        IF top THEN section := t END;
+        IF top THEN section := t; t.top := TRUE; t.shown := NextNumber() END;
         CollectInlines(b.inlines)
     | b: A.InlinesBlk DO CollectInlines(b.inlines)
     | b: A.LineBlk DO
@@ -510,7 +551,9 @@ PROCEDURE Fill(i: A.Inline; t: Target): A.Inline;
         IF Ropes.MatchAt(r, k, "{kind}") THEN
           IF t.kind = NIL THEN Field("{kind}", 6, NIL) ELSE Field("{kind}", 6, A.NewStr(t.kind)) END
         ELSIF Ropes.MatchAt(r, k, "{number}") THEN
-          Field("{number}", 8, Raw("\ref[default][", t.number, "]"))
+          IF html THEN Field("{number}", 8, A.NewStr(t.shown))
+          ELSE Field("{number}", 8, Raw("\ref[default][", t.number, "]"))
+          END
         ELSIF Ropes.MatchAt(r, k, "{title}") THEN Field("{title}", 7, Title(t))
         ELSIF Ropes.MatchAt(r, k, "{page}") THEN Field("{page}", 6, Page(t))
         ELSE INC(k)
@@ -534,7 +577,7 @@ BEGIN
   RETURN l.first
 END Fill;
 
-(* What the style text says of t, for ConTeXt *)
+(* What the style text says of t, for ConTeXt or HTML *)
 PROCEDURE Worded(text: A.Inline; t: Target): A.Inline;
   VAR part: ARRAY MaxParts OF A.Inlines; num: ARRAY MaxParts OF BOOLEAN;
     n, k: INTEGER; i, next: A.Inline; out: A.Inlines; r: Rope; len: LONGINT;
@@ -547,9 +590,11 @@ PROCEDURE Worded(text: A.Inline; t: Target): A.Inline;
     IF n < MaxParts THEN
       s := Sh.Stringify(part[n].first);
       num[n] := Ropes.Find(s, "{number}", 0) >= 0;
-      keep := (part[n].first # NIL)
-        & ~(num[n] & ((t.number = NIL) OR early & t.unnumbered))
-        & ~((t.title = NIL) & (Ropes.Find(s, "{title}", 0) >= 0));
+      keep := (part[n].first # NIL) & ~((t.title = NIL) & (Ropes.Find(s, "{title}", 0) >= 0));
+      IF html THEN
+        keep := keep & ~(num[n] & (t.shown = NIL)) & (Ropes.Find(s, "{page}", 0) < 0)
+      ELSE keep := keep & ~(num[n] & ((t.number = NIL) OR early & t.unnumbered))
+      END;
       IF keep THEN INC(n) END;
       IF n < MaxParts THEN A.InitInlines(part[n]) END
     END
@@ -562,7 +607,9 @@ PROCEDURE Worded(text: A.Inline; t: Target): A.Inline;
 
   PROCEDURE Otherwise(): A.Inline;
   BEGIN
-    IF t.title # NIL THEN RETURN Title(t) END;
+    IF t.title # NIL THEN RETURN Title(t)
+    ELSIF html THEN RETURN Words(t.id)
+    END;
     RETURN Page(t)
   END Otherwise;
 
@@ -587,7 +634,7 @@ BEGIN
   IF n = 0 THEN RETURN Otherwise() END;
   all := TRUE;
   FOR k := 0 TO n - 1 DO
-    hasNumber := num[k] & ~early; num[k] := hasNumber;
+    hasNumber := num[k] & context & ~early; num[k] := hasNumber;
     IF ~hasNumber THEN all := FALSE END
   END;
   A.InitInlines(out);
@@ -627,7 +674,7 @@ BEGIN
   IF own # NIL THEN text := own
   ELSE
     text := StyleText(style);
-    IF context THEN text := Worded(text, t)
+    IF context OR html THEN text := Worded(text, t)
     ELSIF t.title # NIL THEN text := Title(t)
     ELSE text := Words(t.id)
     END
@@ -652,9 +699,11 @@ END Macro;
 PROCEDURE Refer*(d: A.Doc; to: ARRAY OF CHAR; number: BOOLEAN; division: ARRAY OF CHAR);
   VAR w: Walker; t: Target; b: A.Block;
 BEGIN
-  context := to = "context"; numbered := number; COPY(division, topLevel);
+  context := to = "context"; html := to = "html"; numbered := number; COPY(division, topLevel);
   targets := NIL; lastTarget := NIL; section := NIL; macro := FALSE;
   ReadStyles(d);
+  numbers := NIL; lastNumber := NIL;
+  IF html & number THEN Number(Sh.MakeSections(TRUE, -1, A.DeepCopyBlocks(d.blocks))) END;
   Collect(d.blocks, TRUE);
   NEW(w);
   early := TRUE;

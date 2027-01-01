@@ -147,8 +147,8 @@ is done (2026-12-22); `tools/runmm` sets `test/mm` with the real ones.
 See PLAN.md's State.
 Phase 40, cross-references (`-F podoc-xref`, `PdXref`, decision 142),
 is under way: 40.1 (ConTeXt; the other formats get a link with the
-title) is done; its PDF tests are `tools/runxref`, from `test/xref`,
-with the real ConTeXt where it is installed. 40.2 (HTML) and 40.3 are not.
+title) and 40.2 (HTML: number and title) are done; its PDF tests are `tools/runxref`, from `test/xref`,
+with the real ConTeXt where it is installed. 40.3 is not.
 Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 140), is done: paper sizes by name or by width and height, and margins.
 

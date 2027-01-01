@@ -3411,7 +3411,7 @@ Scheduled 2026-12-22 (decision 140).
 
 ## Phase 40: Cross-references, `-F podoc-xref`
 
-Scheduled 2027-01-01 (decision 142). 40.1 is done.
+Scheduled 2027-01-01 (decision 142). 40.1 and 40.2 are done.
 
 What is written:
 
@@ -3474,15 +3474,18 @@ As built, and not foreseen above:
   one it goes to.
 - The ordinary link for the other formats is done here too.
 
-### Phase 40.2: HTML, and the ordinary link elsewhere
+### Phase 40.2: HTML, and the ordinary link elsewhere [done]
 
 The number as the HTML writer gives it under `-N`; the page left out.
-The ordinary link elsewhere came with 40.1.
+The ordinary link elsewhere came with 40.1. The numbers are those of
+`PdShared.MakeSections`, which the HTML writer uses, run on a copy of the
+document. A part of a style with `{page}` is left out, like one whose
+number is not there.
 
 ### Phase 40.3: Documentation and other systems
 
-HTML added to "Cross-references" in `docs/user/podoc.md` (written for
-ConTeXt with 40.1), and `make test` on the BSDs.
+"Cross-references" in `docs/user/podoc.md` (written with 40.1 and 40.2)
+read over, and `make test` on the BSDs.
 
 ## Later, not scheduled
 
@@ -6383,3 +6386,9 @@ ConTeXt with 40.1), and `make test` on the BSDs.
   models, 513 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
   eq, 6 font, 3 xref, 17 Lout, 43 poroff and 28 mm tests passed, and the
   unit tests. Not run on the BSDs. 40.2 next.
+- 2027-01-01: Phase 40.2 done: numbers and titles in HTML, with the cases
+  `xref-html` (divs, unnumbered, hand-numbered, quoted and listed
+  headings), `xref` and `xref-rst`. On Fedora, under both models, 515
+  cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18 eq, 6 font, 3
+  xref, 17 Lout, 43 poroff and 28 mm tests passed, and the unit tests.
+  Not run on the BSDs. 40.3 next.

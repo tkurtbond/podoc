@@ -622,9 +622,15 @@ xref-styles:
 
 #### Other formats
 
-For now only ConTeXt output has the numbers and pages. In every other
-format a reference is an ordinary link, its text the title or your own
-words.
+In HTML a reference has the number, with `-N`, and the title, but no
+page: section 2.8, “Combat”. Any part of a style with `{page}` is left
+out, so `short` gives “§2.8”, and `see`, which is all one part, and
+`.xref-page` give the title. For a style meant for both, put the page
+after a comma: `'see *{title}*, p. {page}'`. Figures and tables give
+their caption, as HTML has no numbers for them.
+
+In every other format a reference is an ordinary link, its text the title
+or your own words.
 
 ### Substitutions
 
