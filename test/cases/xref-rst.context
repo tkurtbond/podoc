@@ -1,0 +1,50 @@
+\protected\def\PdXref#1%
+  {\begingroup\setbox0\hbox{\ref[default][#1]}%
+   \ifdim\wd0>0pt \endgroup\expandafter\firstoftwoarguments
+   \else\endgroup\expandafter\secondoftwoarguments\fi}
+
+\startsectionlevel[title={Start},reference={start}]
+
+Full: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The Rules of Play”, on p.~\ref[page][rules]}[rules]. By its text: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The Rules of Play”, on p.~\ref[page][rules]}[rules].
+
+Own text: \goto{the rules}[rules]. Parts: \goto{\PdXref{rules}{\ref[default][rules]}{The Rules of Play}}[rules], \goto{The Rules of Play}[rules], \goto{\ref[page][rules]}[rules] (a declared role).
+
+A paragraph: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The Rules of Play”, on p.~\ref[page][surprise]}[surprise]; words: \goto{\ref[page][marked-words]}[marked-words].
+
+A figure: \goto{\PdXref{map}{figure~\ref[default][map], }{}“A map”, on p.~\ref[page][map]}[map]; \goto{the map}[map]. A table: \goto{\PdXref{odds}{table~\ref[default][odds], }{}“The odds”, on p.~\ref[page][odds]}[odds].
+
+\startsectionlevel[title={The Rules of Play},reference={rules}]
+
+\reference[surprise]{}%
+A surprised character loses an action, as \reference[marked-words]{}marked words say.
+
+\startplacefigure[reference=map,title={A map}]
+{\externalfigure[../images/up.png]}
+\stopplacefigure
+
+\startplacetable[title={The odds},reference={odds}]
+\startxtable
+\startxtablehead[head]
+\startxrowgroup[lastrow]
+\startxrow
+\startxcell Roll \stopxcell
+\startxcell Odds \stopxcell
+\stopxrow
+\stopxrowgroup
+\stopxtablehead
+\startxtablebody[body]
+\startxrowgroup[lastrow]
+\startxrow
+\startxcell 1 \stopxcell
+\startxcell 2 \stopxcell
+\stopxrow
+\stopxrowgroup
+\stopxtablebody
+\startxtablefoot[foot]
+\stopxtablefoot
+\stopxtable
+\stopplacetable
+
+\stopsectionlevel
+
+\stopsectionlevel

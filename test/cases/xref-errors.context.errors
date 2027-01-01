@@ -1,0 +1,6 @@
+podoc: [WARNING] xref-styles: 'bad' is not text (put quotes around it); ignored
+podoc: [WARNING] xref: nothing to refer to is called 'nope'
+podoc: [WARNING] xref: nothing to refer to is called 'nope'
+podoc: [WARNING] xref: nothing to refer to is called 'fig:none'
+podoc: [WARNING] xref: more than one heading is 'Same'; the first is taken
+podoc: [WARNING] xref: no style 'bad' in xref-styles; the default is used

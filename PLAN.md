@@ -3411,7 +3411,7 @@ Scheduled 2026-12-22 (decision 140).
 
 ## Phase 40: Cross-references, `-F podoc-xref`
 
-Scheduled 2027-01-01 (decision 142). Not started.
+Scheduled 2027-01-01 (decision 142). 40.1 is done.
 
 What is written:
 
@@ -3448,7 +3448,7 @@ links to it. (Claude's default, 2027-01-01; the user may change it.)
 Number and page then name different references inside one `\goto`,
 which works.
 
-### Phase 40.1: The filter and ConTeXt
+### Phase 40.1: The filter and ConTeXt [done]
 
 `PdXref`: a pass that collects the targets (headings, figures, tables,
 spans, divs and the section each is in), then one that replaces the
@@ -3457,13 +3457,32 @@ is to count as the figure's or table's own. Notes in a title are
 dropped. Tests: cases for both readers, and a PDF's text and links with
 the real ConTeXt where it is installed.
 
+As built, and not foreseen above:
+
+- **ConTeXt finds out whether there is a number**, since a template may
+  number headings or figures whatever `-N` says: a part with a number
+  is in `\PdXref{label}{with}{without}`, which measures
+  `\ref[default][label]`. It is defined in a raw block at the document's
+  start, so in headings and metadata, which a template may set before
+  that, podoc decides, by `-N` and `unnumbered`.
+- **A style's parts are what stands between ", "**; one whose number or
+  title is not there is left out. `{kind}` gives `section`, `chapter`,
+  `part`, `figure` or `table`. The entries `default`, `number`, `title`
+  and `page` of `xref-styles` replace podoc's own.
+- **An rST label on a figure or table is moved to it**, for ConTeXt: a
+  `\reference` before a float gives the page it is written on, not the
+  one it goes to.
+- The ordinary link for the other formats is done here too.
+
 ### Phase 40.2: HTML, and the ordinary link elsewhere
 
 The number as the HTML writer gives it under `-N`; the page left out.
+The ordinary link elsewhere came with 40.1.
 
 ### Phase 40.3: Documentation and other systems
 
-"Cross-references" in `docs/user/podoc.md`, and `make test` on the BSDs.
+HTML added to "Cross-references" in `docs/user/podoc.md` (written for
+ConTeXt with 40.1), and `make test` on the BSDs.
 
 ## Later, not scheduled
 
@@ -6356,3 +6375,11 @@ The number as the HTML writer gives it under `-N`; the page left out.
   the unit tests. Not run on the BSDs.
 - 2027-01-01: Phase 40 planned (decision 142), from trials with podoc
   0.5.0's ConTeXt output and ConTeXt LMTX 2026.12.16. No code yet.
+- 2027-01-01: Phase 40.1 done: `PdXref`, the cases `xref*`,
+  `tools/runxref` (`test/xref` set by the real ConTeXt with and without
+  `-N`, and with chapters, contents and numbered figures; one figure
+  goes to the page after the one it is written on) and
+  "Cross-references" in `docs/user/podoc.md`. On Fedora, under both
+  models, 513 cases, 23 round trips, 14 image, 20 mermaid, 28 pic, 18
+  eq, 6 font, 3 xref, 17 Lout, 43 poroff and 28 mm tests passed, and the
+  unit tests. Not run on the BSDs. 40.2 next.

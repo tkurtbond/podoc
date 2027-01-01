@@ -1,0 +1,62 @@
+#!/bin/sh
+# runxref PODOC OUTDIR
+#
+# Tests -F podoc-xref (Phase 40) with the real ConTeXt, which alone says
+# whether the numbers and pages are right: test/xref/doc.md, set with
+# numbered headings, without, and with chapters, a contents page and
+# numbered figures, must give a PDF whose text holds each line of
+# test/xref/<name>.expected, its blanks made single spaces. The
+# document has a figure that does not fit on the page it is written on,
+# whose reference must give the page it goes to. Without ConTeXt
+# (context) or pdftotext the tests are skipped with a message. The cases
+# xref* of tools/runcases look at what podoc writes. Prints an
+# "ok   - " or "FAIL - " line for each, and exits 1 if any failed.
+
+if [ $# -ne 2 ]; then
+  echo "usage: runxref PODOC OUTDIR" >&2
+  exit 2
+fi
+podoc=$1
+outdir=$2
+case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
+mkdir -p "$outdir" || exit 2
+case $outdir in /*) ;; *) outdir=$(pwd)/$outdir ;; esac
+for c in context pdftotext; do
+  if ! command -v $c > /dev/null 2>&1; then
+    echo "skip - xref: no $c"; exit 0
+  fi
+done
+
+failed=0
+total=0
+
+# run NAME OPTION...
+run() {
+  name=$1
+  shift
+  total=$((total + 1))
+  o=$outdir/$name
+  rm -f "$o.pdf"
+  mkdir -p "$outdir/tmp" || exit 2
+  why=
+  (cd test/xref && TMPDIR=$outdir/tmp "$podoc" doc.md -t context \
+    -F podoc-xref -o "$o.pdf" "$@") > "$o.err" 2>&1 || why="status $?"
+  # the text on one line, as ConTeXt may break the references anywhere
+  pdftotext "$o.pdf" - 2> /dev/null | tr '\n\f\t' '   ' | tr -s ' ' > "$o.text"
+  while IFS= read -r line; do
+    grep -qF -e "$line" "$o.text" || why="$why; no '$line'"
+  done < "test/xref/$name.expected"
+  if [ -z "$why" ]; then echo "ok   - xref $name"
+  else
+    echo "FAIL - xref $name: ${why#; }"; cat "$o.err"
+    failed=$((failed + 1))
+  fi
+}
+
+run numbered -N
+run unnumbered
+run chapters -N --toc --top-level-division=chapter \
+  -V 'header-includes=\setupfloat[figure][default={here}]'
+
+echo "$((total - failed)) of $total xref tests passed"
+[ $failed -eq 0 ]

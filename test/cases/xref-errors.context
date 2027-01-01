@@ -1,0 +1,18 @@
+\protected\def\PdXref#1%
+  {\begingroup\setbox0\hbox{\ref[default][#1]}%
+   \ifdim\wd0>0pt \endgroup\expandafter\firstoftwoarguments
+   \else\endgroup\expandafter\secondoftwoarguments\fi}
+
+Before any heading, \reference[here]{}here: \goto{\ref[page][here]}[here]; \goto{\ref[page][here]}[here].
+
+\startsectionlevel[title={Same},reference={one}]
+
+\stopsectionlevel
+
+\startsectionlevel[title={Same},reference={two}]
+
+Missing: ??; own text; ??.
+
+Twice: \goto{\PdXref{one}{see \ref[default][one]}{Same}}[one]. No style: \goto{\PdXref{one}{see \ref[default][one]}{Same}}[one].
+
+\stopsectionlevel

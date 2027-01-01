@@ -164,7 +164,7 @@ END Escape;
 
 (* toLabel; built in a buffer, as a rope built a character at a time
    makes much garbage *)
-PROCEDURE ToLabel(r: Rope): Rope;
+PROCEDURE ToLabel*(r: Rope): Rope;
   VAR b, o: Buf; n, i, k: LONGINT; ch: CHAR;
 BEGIN
   n := Len(r); IF n = 0 THEN RETURN NIL END;

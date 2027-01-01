@@ -145,6 +145,10 @@ title page through poroff's `-mpdf` (decision 135), is done
 Phase 38, the mm writer for poroff and groff (`PdMm`, decision 139),
 is done (2026-12-22); `tools/runmm` sets `test/mm` with the real ones.
 See PLAN.md's State.
+Phase 40, cross-references (`-F podoc-xref`, `PdXref`, decision 142),
+is under way: 40.1 (ConTeXt; the other formats get a link with the
+title) is done; its PDF tests are `tools/runxref`, from `test/xref`,
+with the real ConTeXt where it is installed. 40.2 (HTML) and 40.3 are not.
 Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 140), is done: paper sizes by name or by width and height, and margins.
 
@@ -242,7 +246,8 @@ reinstall after upgrading poc.
   (`tools/runeq`, from `test/eq` against `test/eq-expected`), and the
   font tests
   (`tools/runfonts`, from `test/fonts` against `test/fonts-expected`),
-and the Lout PDF tests (`tools/runlout`, from `test/lout` against
+the cross-reference tests (`tools/runxref`, from `test/xref`, with the
+real ConTeXt where it is installed), and the Lout PDF tests (`tools/runlout`, from `test/lout` against
 `test/lout-expected`, and with the real polout where it is
 installed), and the mm tests (`tools/runmm`, `test/mm` through the
 real poroff and groff, where they are installed), under both models.

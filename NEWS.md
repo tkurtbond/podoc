@@ -5,6 +5,12 @@ how to use what is new in docs/user/podoc.md.
 
 ## Unreleased
 
+- **Cross-references**, `-F podoc-xref` (Phase 40, decision 142): with
+  ConTeXt, `[combat]{.xref}` in markdown or `` :xref:`combat` `` in
+  reStructuredText gives “section 2.8, “Combat”, on p. 23” as a link, to a
+  heading, figure, table or paragraph. The metadata map `xref-styles`
+  defines other wordings. Other formats get a link with the title for
+  now. See "Cross-references" in docs/user/podoc.md.
 - **mm through poroff: every page has its number**, and the text ends
   above `margin-bottom`. With a `margin-bottom` below about an inch, or
   with large type, some pages lost theirs, and the text could run most

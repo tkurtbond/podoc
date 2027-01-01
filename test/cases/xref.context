@@ -1,0 +1,82 @@
+\protected\def\PdXref#1%
+  {\begingroup\setbox0\hbox{\ref[default][#1]}%
+   \ifdim\wd0>0pt \endgroup\expandafter\firstoftwoarguments
+   \else\endgroup\expandafter\secondoftwoarguments\fi}
+
+\startsectionlevel[title={Start},reference={start}]
+
+Full: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The {\em Rules} of Play”, on p.~\ref[page][rules]}[rules].
+
+By its text: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The {\em Rules} of Play”, on p.~\ref[page][rules]}[rules].
+
+Own text: \goto{the rules}[rules], \goto{the {\em rules}}[rules]; no text: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The {\em Rules} of Play”, on p.~\ref[page][rules]}[rules].
+
+Parts: \goto{\PdXref{rules}{\ref[default][rules]}{The {\em Rules} of Play}}[rules], \goto{The {\em Rules} of Play}[rules], \goto{\ref[page][rules]}[rules].
+
+Styles: \goto{\PdXref{rules}{§\ref[default][rules], }{}p.~\ref[page][rules]}[rules]; \goto{{\em The {\em Rules} of Play}}[rules]; \goto{\PdXref{rules}{section \ref[default][rules] (p.~\ref[page][rules])}{The {\em Rules} of Play}}[rules].
+
+A paragraph: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The {\em Rules} of Play”, on p.~\ref[page][surprise]}[surprise]; one marked by a span: \goto{\PdXref{rules}{§\ref[default][rules], }{}p.~\ref[page][second]}[second]; words: \goto{\ref[page][words]}[words].
+
+No number: \goto{\PdXref{loose}{section~\ref[default][loose], }{}“Loose Ends”, on p.~\ref[page][loose]}[loose]; \goto{\PdXref{loose}{\ref[default][loose]}{Loose Ends}}[loose]; \goto{\PdXref{loose}{§\ref[default][loose], }{}p.~\ref[page][loose]}[loose]; \goto{\PdXref{loose}{section \ref[default][loose] (p.~\ref[page][loose])}{Loose Ends}}[loose].
+
+A figure: \goto{\PdXref{fig:map}{figure~\ref[default][fig:map], }{}“A map”, on p.~\ref[page][fig:map]}[fig:map]; a table: \goto{\PdXref{tbl:odds}{table~\ref[default][tbl:odds], }{}“The odds”, on p.~\ref[page][tbl:odds]}[tbl:odds]; a bare one: \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The {\em Rules} of Play”, on p.~\ref[page][bare]}[bare].
+
+In a note.\footnote{See \goto{\PdXref{rules}{section~\ref[default][rules], }{}“The {\em Rules} of Play”, on p.~\ref[page][rules]}[rules].}
+
+\startitemize[packed]
+\item
+  In a list: \goto{\ref[page][surprise]}[surprise].
+\stopitemize
+
+\startsectionlevel[title={The {\em Rules} of Play\footnote{A note.}},reference={rules}]
+
+\reference[surprise]{}%
+A surprised character loses an action.
+
+\reference[second]{}A second paragraph, with \reference[words]{}marked words in it.
+
+\startplacefigure[reference=fig:map,title={A map}]
+{\externalfigure[../images/up.png]}
+\stopplacefigure
+
+\startplacetable[title={The odds},reference={tbl:odds}]
+\startxtable
+\startxtablehead[head]
+\startxrowgroup[lastrow]
+\startxrow
+\startxcell Roll \stopxcell
+\startxcell Odds \stopxcell
+\stopxrow
+\stopxrowgroup
+\stopxtablehead
+\startxtablebody[body]
+\startxrowgroup[lastrow]
+\startxrow
+\startxcell 1 \stopxcell
+\startxcell 2 \stopxcell
+\stopxrow
+\stopxrowgroup
+\stopxtablebody
+\startxtablefoot[foot]
+\stopxtablefoot
+\stopxtable
+\stopplacetable
+
+\reference[bare]{}%
+{\externalfigure[../images/up.png]}
+
+\stopsectionlevel
+
+\startsectionlevel[title={Loose Ends},reference={loose},number=no,incrementnumber=no]
+
+Back to \goto{\PdXref{start}{section~\ref[default][start], }{}“Start”, on p.~\ref[page][start]}[start].
+
+\stopsectionlevel
+
+\startsectionlevel[title={After \goto{The {\em Rules} of Play}[rules]},reference={after}]
+
+See \goto{\PdXref{after}{section~\ref[default][after], }{}“After The Rules of Play”, on p.~\ref[page][after]}[after], and \type{xref} in code.
+
+\stopsectionlevel
+
+\stopsectionlevel

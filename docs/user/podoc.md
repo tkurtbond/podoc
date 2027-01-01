@@ -243,6 +243,7 @@ given with the option pandoc uses for that filter:
 | `-F pandoc-mermaid-selenium-filter` or `-F pomermaid` | draws the `mermaid` code blocks with pomermaid (see mermaid diagrams) |
 | `-F mppic` | draws the `pic` code blocks, with groff's pic or mppic, or as images for HTML (see pic diagrams) |
 | `-F polout-eq` | sets the `eq` code blocks, Lout's `@Eq`, as images drawn by polout (see Equations) |
+| `-F podoc-xref` | makes references to sections, figures, tables and paragraphs by number, title and page (see Cross-references) |
 
 Any other filter ends podoc with status 83.
 
@@ -507,6 +508,123 @@ or for HTML `pdftocairo`, is not found, podoc warns once, naming it,
 and the blocks stay code blocks; so do they if `pdftocairo` fails,
 its messages passed on. Without the filter, `eq` blocks are code
 blocks.
+
+### Cross-references
+
+With `-F podoc-xref`, a document can refer to its own sections, figures,
+tables and paragraphs by number, title and page, each reference a link:
+
+> See section 2.8, “Combat”, on p. 23.
+
+ConTeXt supplies the numbers and pages, so they are right in the PDF:
+
+    podoc -t context -N -F podoc-xref -o book.pdf book.md
+
+The numbers need `-N`, or a template that numbers the headings. Give
+`-F podoc-xref` after filters that bring in text, such as
+`pandoc-include` and `combine-docs.lua`.
+
+The filter is podoc's own. pandoc has none like it, and without `-F
+podoc-xref` the references below are only text.
+
+#### Naming a place
+
+Anything with an identifier can be referred to:
+
+| | markdown | reStructuredText |
+|---|---|---|
+| a heading | `## Combat {#combat}` | `.. _combat:` on a line before it |
+| a paragraph | `::: {#surprise}` and `:::` on lines around it, or `[]{#surprise}` at its start | `.. _surprise:` on a line before it |
+| words | `[morale checks]{#morale}` | `` _`morale checks` ``, whose identifier is `morale-checks` |
+| a figure | `![A map](map.png){#fig:map}` | `.. _map:` before `.. figure::` |
+| a table | `: The odds {#tbl:odds}`, its caption | `.. _odds:` before `.. table::` |
+
+In reStructuredText, leave a blank line after a `.. _name:` line. A
+heading without an identifier of its own gets one from its text, as
+always (`## Hit Points` is `hit-points`). A code block's own identifier,
+or that of an image within a line of text, cannot be referred to: put the
+block in a `:::` Div, or `[]{#name}` beside the image.
+
+#### Referring to it
+
+| | markdown | reStructuredText |
+|---|---|---|
+| in full | `[combat]{.xref}` | `` :xref:`combat` `` |
+| only the number | `[combat]{.xref-number}` | `` :xref-number:`combat` `` |
+| only the title | `[combat]{.xref-title}` | `` :xref-title:`combat` `` |
+| only the page | `[combat]{.xref-page}` | `` :xref-page:`combat` `` |
+| in your own words | `[the rules]{.xref to=combat}` | `` :xref:`the rules <combat>` `` |
+
+The roles need no `.. role::` in the document, though one does no harm
+(but not one based on another role, as `xref(emphasis)`, which loses the
+name). `--unknown=warn` and `--unknown=error` report a role that is not
+declared, so declare the roles if you use those.
+
+A heading can also be named by its text, exactly as it is written but
+for its formatting: `[Hit Points]{.xref}`, `` :xref:`Hit Points` ``. An
+identifier is looked for first. If several headings have the text, the
+first is taken, with a warning.
+
+A paragraph or words have no number or title, so a reference to them
+gives those of the section they are in, with their own page:
+`[surprise]{.xref}` may give “section 2.8, “Combat”, on p. 24” where
+section 2.8 starts on page 23. The link goes to the paragraph.
+
+What is not there is left out. A heading with no number (without `-N`,
+or `.unnumbered`) gives “Combat”, on p. 23. Figures and tables have no
+number in podoc's ConTeXt template, and give their caption and page;
+where a template or `header-includes` numbers them, as
+`\setupfloat[figure][default={here}]` does, they give “figure 3, “A
+map”, on p. 9”. In the title, other metadata and headings, podoc goes by
+`-N` and `.unnumbered` alone.
+
+If nothing has the name, podoc warns and writes `??`, or for a reference
+in your own words those words, without a link.
+
+With `-s`, which PDF output implies, a reStructuredText document's lone
+top heading becomes its title, and can no longer be referred to.
+
+#### Styles
+
+The metadata map `xref-styles` defines more ways to word a reference. Each
+entry `NAME` gives a class and a role `xref-NAME`:
+
+```yaml
+xref-styles:
+  short: '§{number}, p. {page}'
+  see: 'see *{title}* (p. {page})'
+```
+
+`[combat]{.xref-short}`, or `` :xref-short:`combat` ``, then gives “§2.8,
+p. 23”. For reStructuredText, keep the map in a YAML file given with
+`--metadata-file`. Put the text in quotes, since YAML takes a brace at its
+start for a map. It is read as markdown, and may hold:
+
+| | Gives |
+|---|---|
+| `{number}` | the number |
+| `{title}` | the title, or a figure's or table's caption |
+| `{page}` | the page number |
+| `{kind}` | `section`, `figure` or `table`, or `chapter` or `part` for a heading that `--top-level-division` makes one |
+
+A comma and a space divide a style into parts. A part whose number or title
+is not there is left out whole, so `short` gives “p. 23” for a heading
+with no number. If no part is left, the reference gives the title, or
+without one the page.
+
+The entries `default`, `number`, `title` and `page` change podoc's own
+styles. `default` is the style of `.xref`, for instance in German:
+
+```yaml
+xref-styles:
+  default: 'Abschnitt {number}, „{title}“, S. {page}'
+```
+
+#### Other formats
+
+For now only ConTeXt output has the numbers and pages. In every other
+format a reference is an ordinary link, its text the title or your own
+words.
 
 ### Substitutions
 
@@ -834,7 +952,8 @@ lack; tell groff where Symbola is with `--pdf-engine-opt`:
   | `here` | as by default |
   | `force` | exactly where it is written |
 
-  Figures stay unnumbered, whatever the template says. Another value
+  Figures stay unnumbered, whatever the template says, in references too
+  (see "Cross-references"). Another value
   is warned about, and leaves the places to the template.
 
 ## Lout
