@@ -6397,3 +6397,6 @@ read over, and `make test` on the BSDs.
   under both models: 515 cases, and 1420 checks in all on FreeBSD amd64
   and NetBSD, 1388 on OpenBSD. The PDF tests of `tools/runxref` were
   skipped there, as they have no ConTeXt. Not run on FreeBSD arm64.
+- 2027-01-01: Phase 40 at 5dfcae6 passes on FreeBSD arm64 too, with poc
+  0.23.0, under both models: 515 cases and 1420 checks in all, in 18
+  minutes. The PDF tests of `tools/runxref` were skipped (no ConTeXt).
