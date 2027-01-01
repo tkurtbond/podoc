@@ -5,8 +5,8 @@ how to use what is new in docs/user/podoc.md.
 
 ## Unreleased
 
-- **Cross-references**, `-F podoc-xref` (Phase 40, decision 142): with
-  ConTeXt, `[combat]{.xref}` in markdown or `` :xref:`combat` `` in
+- **Cross-references**, `-F podoc-xref` (Phases 40 and 41, decisions 142
+  and 143): with ConTeXt or Lout, `[combat]{.xref}` in markdown or `` :xref:`combat` `` in
   reStructuredText gives “section 2.8, “Combat”, on p. 23” as a link, to a
   heading, figure, table or paragraph. The metadata map `xref-styles`
   defines other wordings. HTML gets the number and the title, and other

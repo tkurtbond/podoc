@@ -150,10 +150,10 @@ is done (2027-01-01): number, title and page in ConTeXt, number and
 title in HTML, and a link with the title in the other formats. Its PDF
 tests are `tools/runxref`, from `test/xref`, with the real ConTeXt and
 polout where they are installed.
-Phase 41, cross-references in Lout (decision 143): 41.1 (the filter and
-the writer, `PdLout.MakePlan`) and 41.1a (every link in Lout a link for
-each word, decision 144) are done (2027-01-01), 41.2 (the
-documentation, and `make test` on the BSDs) is not.
+Phase 41, cross-references in Lout (decision 143), is done (2027-01-01):
+41.1 (the filter and the writer, `PdLout.MakePlan`), 41.1a (every link in
+Lout a link for each word, decision 144) and 41.2 (the documentation, and
+`make test` on the BSDs).
 Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 140), is done: paper sizes by name or by width and height, and margins.
 

@@ -516,9 +516,11 @@ tables and paragraphs by number, title and page, each reference a link:
 
 > See section 2.8, “Combat”, on p. 23.
 
-ConTeXt supplies the numbers and pages, so they are right in the PDF:
+ConTeXt and Lout supply the numbers and pages, so they are right in the
+PDF:
 
     podoc -t context -N -F podoc-xref -o book.pdf book.md
+    podoc -t lout -N -F podoc-xref -o book.pdf book.md
 
 HTML has the numbers and titles, but no pages, and the other formats only
 links with the title (see "Other formats" below). The numbers need `-N`,
@@ -578,7 +580,7 @@ number in podoc's ConTeXt template, and give their caption and page;
 where a template or `header-includes` numbers them, as
 `\setupfloat[figure][default={here}]` does, they give “figure 3, “A
 map”, on p. 9”. In the title, other metadata and headings, podoc goes by
-`-N` and `.unnumbered` alone.
+`-N` and `.unnumbered` alone. For Lout see "In Lout" below.
 
 If nothing has the name, podoc warns and writes `??`, or for a reference
 in your own words those words, without a link.
@@ -611,7 +613,7 @@ start for a map. It is read as markdown, and may hold:
 | `{number}` | the number |
 | `{title}` | the title, or a figure's or table's caption |
 | `{page}` | the page number |
-| `{kind}` | `section`, `figure` or `table`, or `chapter` or `part` for a heading that `--top-level-division` makes one |
+| `{kind}` | `section`, `figure` or `table`, or `chapter` or `part` for a heading that `--top-level-division` makes one; in a Lout book also `appendix`, `preface` or `introduction` |
 
 A comma and a space divide a style into parts. A part whose number or title
 is not there is left out whole, so `short` gives “p. 23” for a heading
@@ -625,6 +627,24 @@ styles. `default` is the style of `.xref`, for instance in German:
 xref-styles:
   default: 'Abschnitt {number}, „{title}“, S. {page}'
 ```
+
+#### In Lout
+
+References are as in ConTeXt, in a doc, a report or a book (see "Lout"):
+chapter 3, “Combat”, on p. 23; appendix A, “Tables”, on p. 60. What has a
+number in the PDF has it in the reference, and the number is left out for
+the rest:
+
+- a book's preface, its introduction and the sections in them, and its
+  parts;
+- a heading deeper than Lout's sections go, or one in a list, a
+  quotation, or a Div of the class `box` or `keep`;
+- a table, and a figure unless `lout-figure-location` is set. With it, a
+  figure gives “figure 3, “A map”, on p. 9”, with the page it floats to.
+
+polout needs two or three runs to find the numbers and pages, which podoc
+gives it. If you run polout yourself, or set `lout-runs` too low, a
+number is `??` and a page blank until it has had them.
 
 #### Other formats
 
@@ -998,6 +1018,12 @@ it.
   with `lout-leading: preface` its preface), and a report's abstract.
 - Headings are numbered only with `-N`, and `--toc` puts the contents
   where Lout's format puts them.
+- Links are `@CrossLink`, or `@ExternalLink` to a URL. Lout does not break
+  a line inside one, so each word of a link is a link of its own, and a
+  long link wraps. Code, an image, or raw Lout that opens a brace in one
+  place and closes it in another, is not divided.
+- `-F podoc-xref` makes references with numbers, titles and pages (see
+  "Cross-references").
 - Notes are footnotes. Raw blocks and inlines for `lout` are passed
   through as they are; other raw formats are dropped.
 - Tables are `@Tbl`, at most 26 columns (those after the 26th are left

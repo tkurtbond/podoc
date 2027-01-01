@@ -3499,9 +3499,9 @@ number is not there.
 "Cross-references" in `docs/user/podoc.md` (written with 40.1 and 40.2)
 read over, and `make test` on the BSDs.
 
-## Phase 41: Cross-references in Lout
+## Phase 41: Cross-references in Lout [done]
 
-Scheduled 2027-01-01 (decision 143). 41.1 is done; 41.2 is not. What is written in
+Scheduled 2027-01-01 (decision 143). What is written in
 the document, and `xref-styles`, are Phase 40's.
 
 Found with polout 0.5.0 and podoc's `-t lout`, by references written by
@@ -3568,7 +3568,7 @@ identifier of a span in that heading, in every format (Phase 40); and
 Lout output had no target for a span in a section's title, which now
 comes at the section's first paragraph.
 
-### Phase 41.2: Documentation and other systems
+### Phase 41.2: Documentation and other systems [done]
 
 "Cross-references" and "Lout" in `docs/user/podoc.md`, `NEWS.md`, and
 `make test` on the BSDs.
@@ -6499,3 +6499,9 @@ comes at the section's first paragraph.
   144), with the cases `lout-links` and `xref-title`, and a long link in
   `tools/runxref`'s book. On Fedora, under both models, 525 cases, and
   the other tests as for 41.1. Not run on the BSDs. 41.2 next.
+- 2027-01-01: Phase 41.2 done: "In Lout" in `docs/user/podoc.md`'s
+  "Cross-references", links in its "Lout", `differences.md` and
+  `NEWS.md`. `make test` at e90db26, with poc 0.23.0, passed on the five
+  x86 BSD hosts under both models: 525 cases, and 1462 checks in all on
+  each, none failed or skipped, now that all have ConTeXt, mppic, img2pdf
+  and a groff new enough. Not run on FreeBSD arm64.

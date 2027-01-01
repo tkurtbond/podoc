@@ -565,6 +565,8 @@ template, `data/templates/default.lout`, podoc's own, includes.
   (decision 117). A file is looked for in the current and the input's
   directories and the usual font directories; one not found is warned
   about and Lout's Times or Courier kept (decision 118).
+- Each word of a link is a link of its own, as Lout does not break a line
+  inside one (decision 144).
 - PDF is made with `--pdf-engine=polout`, which `-t lout` implies
   (decisions 86 to 88); `--pdf-engine=lout` is refused with status 6,
   as C Lout reads UTF-8 as Latin-1 (decision 79). polout runs in
