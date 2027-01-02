@@ -22,7 +22,7 @@ case $type in
   pic) printf '.\\" pomermaid stub:%s: %s\n.PS\nbox\n.PE\n' "$opts" "$first" ;;
   mp) printf '%% pomermaid stub:%s: %s\n\\startMPcode\ndraw fullcircle;\n\\stopMPcode\n' \
         "$opts" "$first" ;;
-  svg) printf '<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub:%s: %s --></svg>\n' \
+  svg) printf '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub:%s: %s --></svg>\n' \
          "$opts" "$first" ;;
   *) echo "pomermaid stub: bad -t $type" >&2; exit 6 ;;
 esac > "$out"

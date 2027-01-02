@@ -1,4 +1,4 @@
-== doc.md -t ms -F pandoc-mermaid-selenium-filter
+== doc.md -t ms --pdf-engine=groff -F pandoc-mermaid-selenium-filter
 .SH 1
 Diagrams
 .br

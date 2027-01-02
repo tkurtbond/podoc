@@ -133,9 +133,10 @@ $(BUILD)/%/images.passed: $(BUILD)/%/podoc $(IMAGES) tools/runimages
 	tools/runimages $(BUILD)/$*/podoc $(BUILD)/$*/images
 	touch $@
 
-# mermaid diagrams drawn with a stand-in pomermaid (tools/runmermaid)
+# mermaid diagrams drawn with a stand-in pomermaid, and by the real one
+# for poroff where both are there (tools/runmermaid)
 $(BUILD)/%/mermaid.passed: $(BUILD)/%/podoc $(MERMAID) tools/runmermaid
-	tools/runmermaid $(BUILD)/$*/podoc $(BUILD)/$*/mermaid
+	tools/runmermaid $(BUILD)/$*/podoc $(BUILD)/$*/mermaid $(POROFF)
 	touch $@
 
 # pic diagrams, given with -F mppic (tools/runpic)

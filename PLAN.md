@@ -1083,6 +1083,18 @@ Made by the user on 2026-11-20, on the questions of §15.
      a link, so a long one ran into the margin. Done as Phase 41.1a,
      before 41.2.
 
+145. **mermaid diagrams as SVG for poroff** (2027-01-01, the user's
+     #1a). pomermaid's pic uses groff's extensions (`outlined`,
+     `shaded`, `thickness`, `\m[...]`), which poroff's pic does not
+     read. For ms and mm when the engine is poroff, each diagram is an
+     SVG in `mermaid-images`, as for HTML (decision 49), in the
+     document's font and size (decision 51), its width and height in
+     points (as decision 131), so that it is as large as through groff.
+     It works with `dpdf` and with `ps2pdf`. The cost: pomermaid draws an
+     SVG with groff, so poroff alone is not enough. Not done: a pic for
+     poroff in pomermaid, or groff's extensions in poroff's pic; either
+     would do without groff. HTML's SVGs keep their sizes with no unit.
+
 The user also accepted the other recommendations of §8.4 and §15:
 native filters, a pure-Oberon core where there is a choice, and the
 JSON AST compared byte for byte.
@@ -3572,6 +3584,14 @@ comes at the section's first paragraph.
 
 "Cross-references" and "Lout" in `docs/user/podoc.md`, `NEWS.md`, and
 `make test` on the BSDs.
+
+## Phase 42: mermaid diagrams through poroff [done]
+
+Decision 145. `PdMermaid.Draw` is told whether the engine is poroff
+(`PdOptions.Poroff`). `tools/runmermaid` has the same documents for
+poroff and for groff, with the stand-in pomermaid, and, where pomermaid,
+poroff and groff are installed, makes a PDF from ms and from mm with the
+real ones and looks for the diagram's words in it.
 
 ## Later, not scheduled
 
@@ -6511,3 +6531,10 @@ comes at the section's first paragraph.
   all on each, none failed or skipped. It took 2 to 3.5 minutes on the
   five x86 hosts and 23 on arm64. On Fedora, with the same polout, the
   Lout, cross-reference, equation and font tests pass again.
+- 2027-01-01: Phase 42 done: mermaid diagrams in ms and mm through
+  poroff (decision 145). `make test` passed on Fedora under both models:
+  525 cases, 23 round trips, 14 image, 29 mermaid, 28 pic, 18 eq, 6
+  font, 9 xref, 17 Lout, 43 poroff and 28 mm tests, and the unit tests.
+  PDFs of three diagrams, from ms and mm, through `dpdf`, `ps2pdf` and
+  groff, were looked at: the diagrams are the same size in each. Not run
+  on the BSDs.

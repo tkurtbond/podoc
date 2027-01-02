@@ -3,6 +3,15 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
+## Unreleased
+
+- **mermaid diagrams in ms and mm through poroff** (Phase 42, decision
+  145). Since 0.5.0 made poroff the default, `-F pomermaid` ended with
+  “no such variable as outlined”, and no PDF: pomermaid's pic is groff's
+  own. For poroff a diagram is now an SVG image, in `mermaid-images`, at
+  the size and in the font it has through groff. pomermaid needs groff
+  to draw it. With `--pdf-engine=groff`, and in mom, nothing changes.
+
 ## 0.6.0 (2027-01-01)
 
 - **Cross-references**, `-F podoc-xref` (Phases 40 and 41, decisions 142

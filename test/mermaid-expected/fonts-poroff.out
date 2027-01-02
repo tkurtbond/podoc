@@ -1,0 +1,13 @@
+== fonts.md -t ms -F pomermaid
+.LP
+.nr pd*w 30
+.nr pd*h 20
+.nr pd*l (\n(.l-\n(.i)/1p
+.if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
+.BP "mermaid-images/6787a6bc8591573139749d652616b5208fd95832.svg" \n[pd*h]p
+== warnings
+status 0
+== files
+./mermaid-images/6787a6bc8591573139749d652616b5208fd95832.svg
+== mermaid-images/6787a6bc8591573139749d652616b5208fd95832.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="30pt" height="20pt"><!-- pomermaid stub: --font HR --size 11: flowchart TD --></svg>

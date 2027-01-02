@@ -1,0 +1,21 @@
+== doc.md -t mm --pdf-engine=groff -F pomermaid
+.nr Hu 1
+.HU "Diagrams"
+.pdfhref O 1 "Diagrams"
+.pdfhref M "diagrams"
+.\" pomermaid stub: --font TR --size 10: flowchart TD
+.PS
+box
+.PE
+.P
+Text.
+.\" pomermaid stub: --font TR --size 10: graph LR
+.PS
+box
+.PE
+.pdCS
+\f[CR]print(\(dqnot a diagram\(dq)\f[R]
+.pdCE
+== warnings
+status 0
+== files

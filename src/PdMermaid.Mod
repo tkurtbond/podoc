@@ -7,10 +7,14 @@ MODULE PdMermaid;
    pomermaid is a program of its own (../pomermaid), found
    in PATH and run once on each CodeBlock with the class mermaid:
 
-   ms, mom   -t pic, as a raw block of the writer's format, measured in
-             the document's font and size: the variables, or else the
+   ms, mm,   -t pic, as a raw block of the writer's format, measured in
+   mom       the document's font and size: the variables, or else the
              metadata, fontfamily and pointsize, as the templates use
-             them (T and 10 for ms, T and 12.5 for mom, by default)
+             them (T and 10 for ms and mm, T and 12.5 for mom, by
+             default). That pic is groff's own, which poroff's pic does
+             not read: for ms and mm with poroff, -t svg, as for the
+             others, but in that font and size, with the SVG's width and
+             height in points (Phase 42, decision 145)
    context   -t mp, as a raw context block
    others    -t svg, written to mermaid-images/SHA1.svg, where SHA1 is
              the SHA-1 of the block's text, as the Python filter names
@@ -27,13 +31,13 @@ MODULE PdMermaid;
    - the variables mermaid-size, mermaid-subgraphs, mermaid-width and
      mermaid-font, or else those metadata fields;
    - the fields of the metadata map mermaid;
-   - for ms and mom, the font and size above.
+   - for ms, mm and mom, the font and size above.
 
    size, in points, is pomermaid's --size; for context, the drawing is
    also set in that body font (\switchtobodyfont), which makes it
    smaller or larger. subgraphs, stack or side, is --subgraphs; width,
    a length with i, c or p, is --width; font, a groff font, is --font,
-   for ms and mom only. The block's width is not pomermaid's: in HTML
+   for ms, mm and mom only. The block's width is not pomermaid's: in HTML
    it is the image's, as with the filter. An SVG drawn with settings
    is named by the SHA-1 of its text and its settings.
 
@@ -63,7 +67,9 @@ TYPE
     form: INTEGER; (* Pic, Mp or Svg *)
     raw: Name; (* the raw blocks' format, for Pic and Mp *)
     doc: A.Doc;
-    font, size: Name; (* the document's --font and --size, for Pic; or
+    roff: BOOLEAN; (* whether the writer is ms, mm or mom: the text is
+      in the document's font and size *)
+    font, size: Name; (* the document's --font and --size, for roff; or
       "" for pomermaid's own *)
     checked, found: BOOLEAN; (* whether pomermaid was looked for, and
       found *)
@@ -146,15 +152,15 @@ BEGIN
   IF key = "size" THEN IF Points(s) THEN END END (* the unit off *)
 END Get;
 
-(* Sets o to b's settings, checked, for w's form *)
+(* Sets o to b's settings, checked, for w's writer *)
 PROCEDURE GetSettings(w: Walker; b: A.CodeBlk; VAR o: Settings);
 BEGIN
   Get(w, b, "size", o.size);
-  IF (o.size = "") & (w.form = Pic) THEN o.size := w.size END;
+  IF (o.size = "") & w.roff THEN o.size := w.size END;
   Get(w, b, "subgraphs", o.subgraphs);
   Get(w, b, "width", o.width);
   o.font := "";
-  IF w.form = Pic THEN
+  IF w.roff THEN
     Get(w, b, "font", o.font);
     IF o.font = "" THEN o.font := w.font END
   END
@@ -170,7 +176,7 @@ BEGIN
   IF o.width # "" THEN R.Append(s, " --width "); R.Append(s, o.width) END
 END Options;
 
-(* Sets w's font and size from d's fontfamily and pointsize, for pic in
+(* Sets w's font and size from d's fontfamily and pointsize, for
    the writer to (ms, mm or mom), with a warning for one podoc cannot
    use. *)
 PROCEDURE Fonts(w: Walker; d: A.Doc; to: ARRAY OF CHAR);
@@ -289,9 +295,9 @@ BEGIN
   END;
   D.ImageName(r, ImageDir, "svg", path);
   IF PdIO.Exists(path) THEN RETURN D.ImagePara(b, path, Own, "") END;
-  IF ~Found(w) OR ~Run(w, b, o, out) OR ~D.Place(out, path, ImageDir, "mermaid") THEN
-    RETURN b
-  END;
+  IF ~Found(w) OR ~Run(w, b, o, out) THEN RETURN b END;
+  IF w.roff THEN D.SvgPoints(out) END; (* so that its text is o.size *)
+  IF ~D.Place(out, path, ImageDir, "mermaid") THEN RETURN b END;
   RETURN D.ImagePara(b, path, Own, "")
 END SvgBlock;
 
@@ -308,13 +314,16 @@ BEGIN
 END Block;
 
 (* Draws the mermaid code blocks of d with pomermaid, for the writer to
-   (ms, mom, context, html, markdown and so on). *)
-PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR);
+   (ms, mom, context, html, markdown and so on); poroff is whether ms
+   and mm are for poroff, not groff. *)
+PROCEDURE Draw*(d: A.Doc; to: ARRAY OF CHAR; poroff: BOOLEAN);
   VAR w: Walker;
 BEGIN
   NEW(w); w.doc := d; w.checked := FALSE; w.found := FALSE; w.dir := "";
   w.font := ""; w.size := ""; COPY(to, w.raw);
-  IF (to = "ms") OR (to = "mm") OR (to = "mom") THEN w.form := Pic; Fonts(w, d, to)
+  w.roff := (to = "ms") OR (to = "mm") OR (to = "mom");
+  IF w.roff THEN Fonts(w, d, to) END;
+  IF w.roff & ((to = "mom") OR ~poroff) THEN w.form := Pic
   ELSIF to = "context" THEN w.form := Mp
   ELSE w.form := Svg
   END;

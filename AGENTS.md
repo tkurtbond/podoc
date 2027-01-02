@@ -154,6 +154,8 @@ Phase 41, cross-references in Lout (decision 143), is done (2027-01-01):
 41.1 (the filter and the writer, `PdLout.MakePlan`), 41.1a (every link in
 Lout a link for each word, decision 144) and 41.2 (the documentation, and
 `make test` on the BSDs).
+Phase 42, mermaid diagrams as SVG images in ms and mm for poroff
+(decision 145), is done (2027-01-01).
 Phase 39, the page in mm and in ms for poroff (`PdPaper`, decision
 140), is done: paper sizes by name or by width and height, and margins.
 
@@ -246,7 +248,8 @@ reinstall after upgrading poc.
   beside it), the image tests (`tools/runimages`, from
   `test/images` against `test/images-expected`), the mermaid
   tests (`tools/runmermaid`, from `test/mermaid` against
-  `test/mermaid-expected`), the pic tests (`tools/runpic`, from
+  `test/mermaid-expected`, and with the real pomermaid and poroff where
+  they are installed), the pic tests (`tools/runpic`, from
   `test/pic` against `test/pic-expected`), the eq tests
   (`tools/runeq`, from `test/eq` against `test/eq-expected`), and the
   font tests

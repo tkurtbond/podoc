@@ -1,4 +1,4 @@
-== settings.md -t ms -F pomermaid
+== settings.md -t ms --pdf-engine=groff -F pomermaid
 .\" pomermaid stub: --font TR --size 8 --subgraphs side: flowchart TD
 .PS
 box

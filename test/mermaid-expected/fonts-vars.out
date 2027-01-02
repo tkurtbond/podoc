@@ -1,4 +1,4 @@
-== fonts.md -t ms -F pomermaid -V fontfamily=P -V pointsize=9
+== fonts.md -t ms --pdf-engine=groff -F pomermaid -V fontfamily=P -V pointsize=9
 .\" pomermaid stub: --font PR --size 9: flowchart TD
 .PS
 box

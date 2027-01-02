@@ -1,4 +1,4 @@
-== fonts.md -t ms -F pomermaid
+== fonts.md -t ms --pdf-engine=groff -F pomermaid
 .\" pomermaid stub: --font HR --size 11: flowchart TD
 .PS
 box

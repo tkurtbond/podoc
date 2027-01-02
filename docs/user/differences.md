@@ -60,8 +60,9 @@ the rest have not yet been.
   each ends podoc with pandoc's message and status 83.
   `pandoc-mermaid-selenium-filter`, or `pomermaid`, given with `-F`,
   draws mermaid blocks with pomermaid, not with mermaid-cli in a
-  browser: pic for ms, mm and mom, MetaPost for ConTeXt, and for the
-  other formats `mermaid-images/<sha1>.svg` where the Python filter
+  browser: pic for mom, and for ms and mm with groff; MetaPost for
+  ConTeXt; and for the other formats, and ms and mm with poroff,
+  `mermaid-images/<sha1>.svg` where the Python filter
   writes `.png`. A diagram that cannot be drawn stays a code block,
   with a warning. Each diagram's settings (`size`, `subgraphs`,
   `width`, `font`) come from its attributes or from podoc's own

@@ -1,4 +1,4 @@
-== doc.md -t ms -F pomermaid -V fontfamily=H-1 -V pointsize=big
+== doc.md -t ms --pdf-engine=groff -F pomermaid -V fontfamily=H-1 -V pointsize=big
 .SH 1
 Diagrams
 .br

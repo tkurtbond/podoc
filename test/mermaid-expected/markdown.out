@@ -17,6 +17,6 @@ status 0
 ./mermaid-images/d396e9f93b45607ad0e4f054d69d11984aad4d95.svg
 ./mermaid-images/e460797458bc1af50f34916d7543242b318a7f6b.svg
 == mermaid-images/d396e9f93b45607ad0e4f054d69d11984aad4d95.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub:: graph LR --></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub:: graph LR --></svg>
 == mermaid-images/e460797458bc1af50f34916d7543242b318a7f6b.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub:: flowchart TD --></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub:: flowchart TD --></svg>

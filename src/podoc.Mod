@@ -85,7 +85,7 @@ BEGIN
     ELSIF n = "toc-columns.lua" THEN PdFilters.TocColumns(d)
     ELSIF n = "combine-docs.lua" THEN PdFilters.CombineDocs(d, f.name^)
     ELSIF (n = "pandoc-mermaid-selenium-filter") OR (n = "pomermaid") THEN
-      PdMermaid.Draw(d, O.to)
+      PdMermaid.Draw(d, O.to, O.Poroff())
     ELSIF n = "mppic" THEN PdPic.Draw(d, O.to)
     ELSIF n = "polout-eq" THEN PdEq.Draw(d, O.to)
     ELSIF n = "podoc-xref" THEN PdXref.Refer(d, O.to, O.numberSections, O.topLevelDivision)

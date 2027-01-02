@@ -1,5 +1,5 @@
 #!/bin/sh
-# runmermaid PODOC OUTDIR
+# runmermaid PODOC OUTDIR [POROFF]
 #
 # Tests podoc's mermaid diagrams, drawn with pomermaid (Phase 25,
 # decisions 48 to 51). A stand-in pomermaid, test/mermaid/bin, takes
@@ -7,16 +7,20 @@
 # installed. Copies test/mermaid to OUTDIR/<test>, runs PODOC there,
 # and compares its output, warnings and status, and the files it made,
 # with test/mermaid-expected/<test>.out. TMPDIR is OUTDIR/<test>/tmp,
-# which must be empty afterwards.
+# which must be empty afterwards. Then, with the real pomermaid and
+# poroff's commands, in the directory POROFF, makes PDFs of a diagram
+# from ms and mm and looks for its words in them (decision 145); this is
+# skipped with a message where they, or what they need, are not there.
 # Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
 # failed.
 
-if [ $# -ne 2 ]; then
-  echo "usage: runmermaid PODOC OUTDIR" >&2
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+  echo "usage: runmermaid PODOC OUTDIR [POROFF]" >&2
   exit 2
 fi
 podoc=$1
 outdir=$2
+poroff=$3
 case $podoc in /*) ;; *) podoc=$(pwd)/$podoc ;; esac
 expected=$(pwd)/test/mermaid-expected
 stub=$(pwd)/test/mermaid/bin
@@ -65,7 +69,15 @@ run() {
   fi
 }
 
-run ms "$stub:$bin" doc.md -t ms -F pandoc-mermaid-selenium-filter
+run ms "$stub:$bin" doc.md -t ms --pdf-engine=groff -F pandoc-mermaid-selenium-filter
+# poroff, the default engine, gets an SVG: its pic does not read groff's
+run ms-poroff "$stub:$bin" doc.md -t ms -F pomermaid
+run mm-poroff "$stub:$bin" doc.md -t mm -F pomermaid
+run mm "$stub:$bin" doc.md -t mm --pdf-engine=groff -F pomermaid
+run fonts-poroff "$stub:$bin" fonts.md -t ms -F pomermaid
+run settings-poroff "$stub:$bin" settings.md -t mm -F pomermaid
+run bad-poroff "$stub:$bin" bad.md -t ms -F pomermaid
+run missing-poroff "$bin" doc.md -t ms -F pomermaid
 run mom "$stub:$bin" doc.md -t mom -F pomermaid
 run context "$stub:$bin" doc.md -t context --filter pomermaid
 run html "$stub:$bin" doc.md -t html -F pomermaid
@@ -73,21 +85,60 @@ run html "$stub:$bin" doc.md -t html -F pomermaid
 cp -R "$outdir/html" "$outdir/html-cached" || exit 2
 run html-cached "$bin" doc.md -t html -F pomermaid
 run markdown "$stub:$bin" doc.md -t markdown -F pomermaid
-run fonts-meta "$stub:$bin" fonts.md -t ms -F pomermaid
+run fonts-meta "$stub:$bin" fonts.md -t ms --pdf-engine=groff -F pomermaid
 run fonts-mom "$stub:$bin" fonts.md -t mom -F pomermaid
-run fonts-vars "$stub:$bin" fonts.md -t ms -F pomermaid -V fontfamily=P -V pointsize=9
-run fonts-bad "$stub:$bin" doc.md -t ms -F pomermaid -V fontfamily=H-1 -V pointsize=big
-run bad "$stub:$bin" bad.md -t ms -F pomermaid
+run fonts-vars "$stub:$bin" fonts.md -t ms --pdf-engine=groff -F pomermaid -V fontfamily=P -V pointsize=9
+run fonts-bad "$stub:$bin" doc.md -t ms --pdf-engine=groff -F pomermaid -V fontfamily=H-1 -V pointsize=big
+run bad "$stub:$bin" bad.md -t ms --pdf-engine=groff -F pomermaid
 run bad-svg "$stub:$bin" bad.md -t html -F pomermaid
-run missing "$bin" doc.md -t ms -F pomermaid
+run missing "$bin" doc.md -t ms --pdf-engine=groff -F pomermaid
 run missing-svg "$bin" doc.md -t html -F pomermaid
 run no-filter "$stub:$bin" doc.md -t ms
 run lua-filter "$stub:$bin" doc.md -t ms --lua-filter pomermaid
-run settings-ms "$stub:$bin" settings.md -t ms -F pomermaid
+run settings-ms "$stub:$bin" settings.md -t ms --pdf-engine=groff -F pomermaid
 run settings-context "$stub:$bin" settings.md -t context -F pomermaid
 run settings-html "$stub:$bin" settings.md -t html -F pomermaid
 run settings-vars "$stub:$bin" doc.md -t context -F pomermaid -V mermaid-size=6 \
   -V mermaid-width=0 -V mermaid-subgraphs=side
+
+# real NAME ARGS...: a PDF made with the real programs has the words of
+# the diagram and of the text round it
+real() {
+  name=real-$1; shift
+  total=$((total + 1))
+  w=$outdir/$name
+  mkdir -p "$w/tmp" || exit 2
+  printf '%s\n' 'Before.' '' '``` mermaid' 'flowchart TD' '  A[Kettle] --> B{Boiling}' \
+    '  B -->|yes| C[Teapot]' '```' '' 'After.' > "$w/real.md"
+  why=
+  (cd "$w" && TMPDIR=$w/tmp "$podoc" real.md -F pomermaid "$@" -o real.pdf) \
+    > "$w/stderr" 2>&1 || why="status $?"
+  [ -s "$w/stderr" ] && why="$why; $(cat "$w/stderr")"
+  pdftotext "$w/real.pdf" "$w/real.txt" 2> /dev/null
+  for x in Before Kettle Boiling yes Teapot After; do
+    grep "$x" "$w/real.txt" > /dev/null 2>&1 || why="$why; no $x"
+  done
+  if [ -z "$why" ]; then echo "ok   - mermaid $name"
+  else echo "FAIL - mermaid $name: $why"; failed=$((failed + 1))
+  fi
+}
+
+# potroff, as poroff's make install names it, or troff, as in its build tree
+p=
+[ -n "$poroff" ] && [ -x "$poroff/potroff" ] && p=po
+if [ -n "$poroff" ] && [ -x "$poroff/${p}troff" ] && [ -x "$poroff/${p}dpdf" ] &&
+    command -v pomermaid > /dev/null 2>&1 && command -v groff > /dev/null 2>&1 &&
+    command -v pdftotext > /dev/null 2>&1 && command -v rsvg-convert > /dev/null 2>&1 &&
+    { command -v mutool > /dev/null 2>&1 || command -v pdftocairo > /dev/null 2>&1; }; then
+  TBL=$poroff/${p}tbl PIC=$poroff/${p}pic EQN=$poroff/${p}eqn
+  TROFF=$poroff/${p}troff DPDF=$poroff/${p}dpdf
+  export TBL PIC EQN TROFF DPDF
+  real ms -t ms
+  real mm -t mm
+else
+  echo "skip - mermaid real: no POROFF, pomermaid, groff, pdftotext, rsvg-convert," \
+    "or mutool or pdftocairo"
+fi
 
 echo "$((total - failed)) of $total mermaid tests passed"
 [ $failed -eq 0 ]

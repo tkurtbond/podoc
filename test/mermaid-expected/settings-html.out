@@ -13,10 +13,10 @@ status 0
 ./mermaid-images/91eebb28fe10b3665b30683c71e7e4c4e4785ffb.svg
 ./mermaid-images/b6c799346eaf97bcf12bffc384ee32c833f3e4c2.svg
 == mermaid-images/70ed23a352ed5db28586038101dc06bae28583a5.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub: --size 8 --subgraphs side: flowchart TD --></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub: --size 8 --subgraphs side: flowchart TD --></svg>
 == mermaid-images/7ac378af2e9cd78ebacd2a46a122f0b38167703b.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub: --size 8 --subgraphs side: graph LR --></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub: --size 8 --subgraphs side: graph LR --></svg>
 == mermaid-images/91eebb28fe10b3665b30683c71e7e4c4e4785ffb.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub: --size 9 --subgraphs side: graph TD --></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub: --size 9 --subgraphs side: graph TD --></svg>
 == mermaid-images/b6c799346eaf97bcf12bffc384ee32c833f3e4c2.svg
-<svg xmlns="http://www.w3.org/2000/svg"><!-- pomermaid stub: --size 7 --subgraphs stack --width 4i: flowchart LR --></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub: --size 7 --subgraphs stack --width 4i: flowchart LR --></svg>

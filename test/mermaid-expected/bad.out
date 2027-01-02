@@ -1,4 +1,4 @@
-== bad.md -t ms -F pomermaid
+== bad.md -t ms --pdf-engine=groff -F pomermaid
 .IP
 .nf
 \f[CR]

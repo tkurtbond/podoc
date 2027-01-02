@@ -253,19 +253,27 @@ With `-F pandoc-mermaid-selenium-filter` or `-F pomermaid`, each
 code block with the class `mermaid` is drawn by pomermaid, which must
 be in the PATH:
 
-- **ms, mm and mom**: pomermaid's pic, as a raw block. groff draws it
+- **ms and mm for poroff**, the default engine: an SVG image, in
+  `mermaid-images` as for the formats below, since poroff's pic does
+  not read the groff pic that pomermaid writes. pomermaid draws it with
+  groff, so groff must be installed as well as poroff. The image stays
+  after the PDF is made, and ms or mm written as text needs it there.
+- **mom, and ms and mm for groff** (`--pdf-engine=groff` or
+  `pdfroff`): pomermaid's pic, as a raw block. groff draws it
   with `-p`, which podoc passes when it makes the PDF; to run groff
-  on podoc's ms or mom yourself, give `-p` too. The diagram's text is
+  on podoc's ms, mm or mom yourself, give `-p` too.
+
+  In ms, mm and mom, with either, the diagram's text is
   in the `fontfamily` variable or metadata field, with `R` added (`TR`
-  by default), at `pointsize` (10 points for ms, 12.5 for mom).
+  by default), at `pointsize` (10 points for ms and mm, 12.5 for mom).
 - **ConTeXt**: pomermaid's MetaPost, in `\startMPcode`, in
   pomermaid's own fonts.
 - **Every other format** (HTML, markdown, ...): an SVG,
   `mermaid-images/<sha1>.svg` beside the document, named by the
   SHA-1 of the block's text, and a paragraph with that image in the
   block's place, with the block's identifier and attributes. An SVG
-  that is already there is used as it is. pomermaid needs `mutool`
-  or `pdftocairo` to make SVG.
+  that is already there is used as it is. pomermaid needs groff, and
+  `mutool` or `pdftocairo`, to make SVG.
 
 Each diagram can have its own settings, given (the first that is
 there is used):
@@ -292,10 +300,10 @@ mermaid:
 
 | Setting | Meaning |
 |---|---|
-| `size` | the text's size in points (`p` or `pt` may follow), pomermaid's `--size`. In ConTeXt, podoc also sets the diagram in that body font (`\switchtobodyfont`), which scales its text, boxes and spacing: a smaller size, a smaller diagram. For ms and mom it replaces `pointsize`. |
+| `size` | the text's size in points (`p` or `pt` may follow), pomermaid's `--size`. In ConTeXt, podoc also sets the diagram in that body font (`\switchtobodyfont`), which scales its text, boxes and spacing: a smaller size, a smaller diagram. For ms, mm and mom it replaces `pointsize`. |
 | `subgraphs` | `stack`, pomermaid's default, each subgraph a band below those it has edges from; or `side`, the nodes ranked by the edges alone, so that subgraphs stand side by side, as in Mermaid. pomermaid's `--subgraphs`. |
 | `width` | the widest the diagram may be, a number with `i`, `c` or `p` (`0`, no limit), pomermaid's `--width`. Not a block attribute: there, as with the Python filter, `width` is the image's width in HTML. |
-| `font` | for ms and mom, the groff font of the text (`HR`), pomermaid's `--font`; it replaces `fontfamily`. |
+| `font` | for ms, mm and mom, the groff font of the text (`HR`), pomermaid's `--font`; it replaces `fontfamily`. |
 
 A setting podoc cannot use is warned about, and the next place is
 looked at. An SVG drawn with settings is named by the SHA-1 of its
