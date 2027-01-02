@@ -6555,3 +6555,11 @@ the SVG.
   models just before the change for Lout, 1480 checks, none failed or
   skipped, in 16 minutes; at 2b5e247, with it, the 30 mermaid tests
   passed under both models.
+- 2027-01-01: mm through groff 1.23 fixed: its mm has no line between
+  the text and the foot, as 1.24's has (`pg*below-text-gap`), so with
+  `margin-bottom` a page's last line could be in the margin;
+  `default.mm` adds the line where that register is not there. The mm
+  tests passed with groff 1.23.0, 1.24.2 and 1.25.0 on Fedora, and with
+  1.23.0 (Debian 13's) and 1.25.0 on Debian arm64, under both models.
+  `make test` passed on Fedora under both, 741 checks each. Not run on
+  the BSDs.

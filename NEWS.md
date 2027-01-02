@@ -10,10 +10,14 @@ how to use what is new in docs/user/podoc.md.
   “no such variable as outlined”, and no PDF: pomermaid's pic is groff's
   own. For poroff a diagram is now an SVG image, in `mermaid-images`, at
   the size and in the font it has through groff, its labels outlines.
-  pomermaid needs groff to draw it. With `--pdf-engine=groff`, and in mom, nothing changes.
+  pomermaid needs groff to draw it. With `--pdf-engine=groff`, and in
+  mom, nothing changes.
 - **mermaid diagrams in Lout: the columns of an entity's attributes no
   longer run together**, where pomermaid makes its SVG with `mutool`. The
   labels are outlines, as for poroff.
+- **mm through groff 1.23: the text ends above `margin-bottom`**, as it
+  does with groff 1.24 and later. A page's last line could be in the
+  margin.
 
 ## 0.6.0 (2027-01-01)
 

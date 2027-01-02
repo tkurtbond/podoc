@@ -246,6 +246,9 @@ $if(margin-bottom)$
 .\" the bottom margin, with .OF's or .EF's line, and .PF's, in the middle
 .nr pdMB $margin-bottom$
 .nr pg*footer-size \n[pdMB]u
+.\" groff 1.24's mm keeps a line between the text and the foot; 1.23's
+.\" does not, and a page's last line would be in the margin
+.if !r pg*below-text-gap .nr pg*footer-size +1v
 .de EOP
 'sp |(\\n[.p]u-(\\n[pdMB]u/2u)-1.6v)
 .ie o .tl \\*[pg*odd-footer]
