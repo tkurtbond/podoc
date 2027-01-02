@@ -3,7 +3,7 @@
 Each release, newest first. The details are in PLAN.md's State, and
 how to use what is new in docs/user/podoc.md.
 
-## Unreleased
+## 0.6.1 (2027-01-01)
 
 - **mermaid diagrams in ms and mm through poroff** (Phase 42, decision
   145). Since 0.5.0 made poroff the default, `-F pomermaid` ended with
