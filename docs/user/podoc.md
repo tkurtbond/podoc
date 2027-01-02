@@ -256,7 +256,8 @@ be in the PATH:
 - **ms and mm for poroff**, the default engine: an SVG image, in
   `mermaid-images` as for the formats below, since poroff's pic does
   not read the groff pic that pomermaid writes. pomermaid draws it with
-  groff, so groff must be installed as well as poroff. The image stays
+  groff, so groff must be installed as well as poroff. Its labels are
+  outlines, so they cannot be searched or copied in the PDF. The image stays
   after the PDF is made, and ms or mm written as text needs it there.
 - **mom, and ms and mm for groff** (`--pdf-engine=groff` or
   `pdfroff`): pomermaid's pic, as a raw block. groff draws it
@@ -273,7 +274,8 @@ be in the PATH:
   SHA-1 of the block's text, and a paragraph with that image in the
   block's place, with the block's identifier and attributes. An SVG
   that is already there is used as it is. pomermaid needs groff, and
-  `mutool` or `pdftocairo`, to make SVG.
+  `mutool` or `pdftocairo`, to make SVG. For Lout its labels are
+  outlines, as for poroff.
 
 Each diagram can have its own settings, given (the first that is
 there is used):

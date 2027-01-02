@@ -9,7 +9,7 @@ Diagrams
 .nr pd*h 20
 .nr pd*l (\n(.l-\n(.i)/1p
 .if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
-.BP "mermaid-images/75d64e2b4d777f59286ca5c415863fae59c6eaf3.svg" \n[pd*h]p
+.BP "mermaid-images/20e16ab0e7f2cd0b481e4092f7d9cbae6ff358ba.svg" \n[pd*h]p
 .PP
 Text.
 .PP
@@ -17,7 +17,7 @@ Text.
 .nr pd*h 20
 .nr pd*l (\n(.l-\n(.i)/1p
 .if \n[pd*w]>\n[pd*l] .nr pd*h \n[pd*h]*\n[pd*l]/\n[pd*w]
-.BP "mermaid-images/03b653443d77374107d7569315480a136cb734bd.svg" \n[pd*h]p
+.BP "mermaid-images/90c9ff4ad8ea82be789902277c828dd63876ae70.svg" \n[pd*h]p
 .IP
 .nf
 \f[CR]
@@ -27,9 +27,9 @@ print(\(dqnot a diagram\(dq)
 == warnings
 status 0
 == files
-./mermaid-images/03b653443d77374107d7569315480a136cb734bd.svg
-./mermaid-images/75d64e2b4d777f59286ca5c415863fae59c6eaf3.svg
-== mermaid-images/03b653443d77374107d7569315480a136cb734bd.svg
-<svg xmlns="http://www.w3.org/2000/svg" width="30pt" height="20pt"><!-- pomermaid stub: --font TR --size 10: graph LR --></svg>
-== mermaid-images/75d64e2b4d777f59286ca5c415863fae59c6eaf3.svg
-<svg xmlns="http://www.w3.org/2000/svg" width="30pt" height="20pt"><!-- pomermaid stub: --font TR --size 10: flowchart TD --></svg>
+./mermaid-images/20e16ab0e7f2cd0b481e4092f7d9cbae6ff358ba.svg
+./mermaid-images/90c9ff4ad8ea82be789902277c828dd63876ae70.svg
+== mermaid-images/20e16ab0e7f2cd0b481e4092f7d9cbae6ff358ba.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="30pt" height="20pt"><!-- pomermaid stub: --font TR --size 10 --svg-text outline: flowchart TD --></svg>
+== mermaid-images/90c9ff4ad8ea82be789902277c828dd63876ae70.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="30pt" height="20pt"><!-- pomermaid stub: --font TR --size 10 --svg-text outline: graph LR --></svg>

@@ -1,0 +1,28 @@
+== doc.md -t lout -F pomermaid
+@BeginSections
+@Section
+@Title { Diagrams }
+@Tag { "diagrams" }
+@Begin
+@PP
+{@IncludeGraphic "mermaid-images/7a3eb9e439a82d1a568bf83e0f0f9ef9da7dc334.svg"}
+@PP
+Text.
+@PP
+{@IncludeGraphic "mermaid-images/f3887ae52c5c099aac83585c25bd6b61a6100ee2.svg"}
+@DP
+@RawIndentedDisplay @F lines @Break {
+"print(\"not" a "diagram\")"
+}
+@End @Section
+@EndSections
+== warnings
+podoc: [WARNING] Images not converted to PNG for lout written to standard output: use -o FILE or --extract-media=DIR
+status 0
+== files
+./mermaid-images/7a3eb9e439a82d1a568bf83e0f0f9ef9da7dc334.svg
+./mermaid-images/f3887ae52c5c099aac83585c25bd6b61a6100ee2.svg
+== mermaid-images/7a3eb9e439a82d1a568bf83e0f0f9ef9da7dc334.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub: --svg-text outline: flowchart TD --></svg>
+== mermaid-images/f3887ae52c5c099aac83585c25bd6b61a6100ee2.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><!-- pomermaid stub: --svg-text outline: graph LR --></svg>

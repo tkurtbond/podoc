@@ -9,8 +9,11 @@ how to use what is new in docs/user/podoc.md.
   145). Since 0.5.0 made poroff the default, `-F pomermaid` ended with
   “no such variable as outlined”, and no PDF: pomermaid's pic is groff's
   own. For poroff a diagram is now an SVG image, in `mermaid-images`, at
-  the size and in the font it has through groff. pomermaid needs groff
-  to draw it. With `--pdf-engine=groff`, and in mom, nothing changes.
+  the size and in the font it has through groff, its labels outlines.
+  pomermaid needs groff to draw it. With `--pdf-engine=groff`, and in mom, nothing changes.
+- **mermaid diagrams in Lout: the columns of an entity's attributes no
+  longer run together**, where pomermaid makes its SVG with `mutool`. The
+  labels are outlines, as for poroff.
 
 ## 0.6.0 (2027-01-01)
 

@@ -1090,6 +1090,10 @@ Made by the user on 2026-11-20, on the questions of §15.
      SVG in `mermaid-images`, as for HTML (decision 49), in the
      document's font and size (decision 51), its width and height in
      points (as decision 131), so that it is as large as through groff.
+     Its labels are outlines (`--svg-text outline`): `rsvg-convert`, which
+     makes the PDF or EPS of it, does not place text as `mutool` writes
+     it, and the columns of an entity's attributes ran together. Lout's are
+     outlines too, for the same reason.
      It works with `dpdf` and with `ps2pdf`. The cost: pomermaid draws an
      SVG with groff, so poroff alone is not enough. Not done: a pic for
      poroff in pomermaid, or groff's extensions in poroff's pic; either
@@ -3591,7 +3595,8 @@ Decision 145. `PdMermaid.Draw` is told whether the engine is poroff
 (`PdOptions.Poroff`). `tools/runmermaid` has the same documents for
 poroff and for groff, with the stand-in pomermaid, and, where pomermaid,
 poroff and groff are installed, makes a PDF from ms and from mm with the
-real ones and looks for the diagram's words in it.
+real ones and looks for the diagram's room in it, and for no text in
+the SVG.
 
 ## Later, not scheduled
 
@@ -6538,3 +6543,11 @@ real ones and looks for the diagram's words in it.
   PDFs of three diagrams, from ms and mm, through `dpdf`, `ps2pdf` and
   groff, were looked at: the diagrams are the same size in each. Not run
   on the BSDs.
+- 2027-01-01: Phase 42 corrected: an SVG's labels are outlines for ms and
+  mm through poroff, and for Lout, where `rsvg-convert` ran the columns
+  of an entity's attributes together in an SVG made with `mutool`.
+  `tools/runmermaid`'s checks with the real programs no longer look for
+  the diagram's words, which `pdftocairo`'s SVGs never had as text.
+  `make test` passed on Fedora and on the five x86 BSD hosts under both
+  models: 30 mermaid tests, the others as before, and 1482 checks in all
+  on each, none failed or skipped.

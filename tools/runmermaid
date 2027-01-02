@@ -9,7 +9,7 @@
 # with test/mermaid-expected/<test>.out. TMPDIR is OUTDIR/<test>/tmp,
 # which must be empty afterwards. Then, with the real pomermaid and
 # poroff's commands, in the directory POROFF, makes PDFs of a diagram
-# from ms and mm and looks for its words in them (decision 145); this is
+# from ms and mm and looks for the room it takes (decision 145); this is
 # skipped with a message where they, or what they need, are not there.
 # Prints an "ok   - " or "FAIL - " line for each, and exits 1 if any
 # failed.
@@ -84,6 +84,7 @@ run html "$stub:$bin" doc.md -t html -F pomermaid
 # the SVGs are made once: a second run finds them, without pomermaid
 cp -R "$outdir/html" "$outdir/html-cached" || exit 2
 run html-cached "$bin" doc.md -t html -F pomermaid
+run lout "$stub:$bin" doc.md -t lout -F pomermaid
 run markdown "$stub:$bin" doc.md -t markdown -F pomermaid
 run fonts-meta "$stub:$bin" fonts.md -t ms --pdf-engine=groff -F pomermaid
 run fonts-mom "$stub:$bin" fonts.md -t mom -F pomermaid
@@ -101,8 +102,12 @@ run settings-html "$stub:$bin" settings.md -t html -F pomermaid
 run settings-vars "$stub:$bin" doc.md -t context -F pomermaid -V mermaid-size=6 \
   -V mermaid-width=0 -V mermaid-subgraphs=side
 
-# real NAME ARGS...: a PDF made with the real programs has the words of
-# the diagram and of the text round it
+# real NAME ARGS...: in a PDF made with the real programs, the lines
+# before and after the diagram, which is some 220 points high, are that
+# far apart, and its text is outlines, not text rsvg-convert would place
+# wrongly
+# wrongly. The title is for the BSDs' pdftotext -bbox, which stops at an
+# empty one.
 real() {
   name=real-$1; shift
   total=$((total + 1))
@@ -111,12 +116,17 @@ real() {
   printf '%s\n' 'Before.' '' '``` mermaid' 'flowchart TD' '  A[Kettle] --> B{Boiling}' \
     '  B -->|yes| C[Teapot]' '```' '' 'After.' > "$w/real.md"
   why=
-  (cd "$w" && TMPDIR=$w/tmp "$podoc" real.md -F pomermaid "$@" -o real.pdf) \
-    > "$w/stderr" 2>&1 || why="status $?"
+  (cd "$w" && TMPDIR=$w/tmp "$podoc" real.md -M title=Tea -F pomermaid "$@" \
+    -o real.pdf) > "$w/stderr" 2>&1 || why="status $?"
   [ -s "$w/stderr" ] && why="$why; $(cat "$w/stderr")"
-  pdftotext "$w/real.pdf" "$w/real.txt" 2> /dev/null
-  for x in Before Kettle Boiling yes Teapot After; do
-    grep "$x" "$w/real.txt" > /dev/null 2>&1 || why="$why; no $x"
+  pdftotext -bbox "$w/real.pdf" "$w/real.bbox" 2> /dev/null || : > "$w/real.bbox"
+  gap=$(sed -n -e 's/.*yMin="\([0-9]*\).*>Before\.<.*/\1/p' \
+    -e 's/.*yMin="\([0-9]*\).*>After\.<.*/\1/p' "$w/real.bbox" |
+    { read a && read b && echo $((b - a)); })
+  [ "${gap:-0}" -gt 200 ] && [ "$gap" -lt 400 ] || why="$why; gap ${gap:-none}"
+  for f in "$w"/mermaid-images/*.svg; do
+    [ -f "$f" ] || why="$why; no SVG"
+    grep '<text' "$f" > /dev/null 2>&1 && why="$why; text in the SVG"
   done
   if [ -z "$why" ]; then echo "ok   - mermaid $name"
   else echo "FAIL - mermaid $name: $why"; failed=$((failed + 1))

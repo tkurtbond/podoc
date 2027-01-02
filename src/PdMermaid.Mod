@@ -14,7 +14,11 @@ MODULE PdMermaid;
              default). That pic is groff's own, which poroff's pic does
              not read: for ms and mm with poroff, -t svg, as for the
              others, but in that font and size, with the SVG's width and
-             height in points (Phase 42, decision 145)
+             height in points, and its text as outlines, since
+             rsvg-convert, which dpdf and podoc run on it, does not
+             place text as mutool writes it (Phase 42, decision 145);
+             for lout, whose SVGs rsvg-convert makes PNGs of, outlines
+             too
    context   -t mp, as a raw context block
    others    -t svg, written to mermaid-images/SHA1.svg, where SHA1 is
              the SHA-1 of the block's text, as the Python filter names
@@ -59,7 +63,8 @@ TYPE
   Name = ARRAY 64 OF CHAR;
 
   Settings = RECORD (* a diagram's, "" for none *)
-    font, size, subgraphs, width: Name
+    font, size, subgraphs, width: Name;
+    outline: BOOLEAN (* an SVG's text drawn as outlines *)
   END;
 
   Walker = POINTER TO WalkerDesc;
@@ -159,6 +164,7 @@ BEGIN
   IF (o.size = "") & w.roff THEN o.size := w.size END;
   Get(w, b, "subgraphs", o.subgraphs);
   Get(w, b, "width", o.width);
+  o.outline := (w.form = Svg) & (w.roff OR (w.raw = "lout"));
   o.font := "";
   IF w.roff THEN
     Get(w, b, "font", o.font);
@@ -173,7 +179,8 @@ BEGIN
   IF o.font # "" THEN R.Append(s, " --font "); R.Append(s, o.font) END;
   IF o.size # "" THEN R.Append(s, " --size "); R.Append(s, o.size) END;
   IF o.subgraphs # "" THEN R.Append(s, " --subgraphs "); R.Append(s, o.subgraphs) END;
-  IF o.width # "" THEN R.Append(s, " --width "); R.Append(s, o.width) END
+  IF o.width # "" THEN R.Append(s, " --width "); R.Append(s, o.width) END;
+  IF o.outline THEN R.Append(s, " --svg-text outline") END
 END Options;
 
 (* Sets w's font and size from d's fontfamily and pointsize, for
@@ -255,6 +262,7 @@ BEGIN
   IF o.size # "" THEN R.Add(c, "--size"); R.Add(c, o.size) END;
   IF o.subgraphs # "" THEN R.Add(c, "--subgraphs"); R.Add(c, o.subgraphs) END;
   IF o.width # "" THEN R.Add(c, "--width"); R.Add(c, o.width) END;
+  IF o.outline THEN R.Add(c, "--svg-text"); R.Add(c, "outline") END;
   R.Add(c, "-o"); R.Add(c, out);
   AddRedirect(c, " <", in); AddRedirect(c, " 2>", err);
   st := R.Run(c);
