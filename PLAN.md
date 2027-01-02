@@ -6563,3 +6563,8 @@ the SVG.
   1.23.0 (Debian 13's) and 1.25.0 on Debian arm64, under both models.
   `make test` passed on Fedora under both, 741 checks each. Not run on
   the BSDs.
+- 2027-01-01: `make test` at 208236b, with mermaid diagrams through
+  poroff and Lout (Phase 42) and the fix for mm with groff 1.23, passes
+  on all six BSD hosts under both models: 1482 checks in all on each,
+  none failed or skipped. It took 2 to 5.5 minutes on the five x86 hosts
+  and 22 on FreeBSD arm64.
