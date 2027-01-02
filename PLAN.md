@@ -6551,3 +6551,7 @@ the SVG.
   `make test` passed on Fedora and on the five x86 BSD hosts under both
   models: 30 mermaid tests, the others as before, and 1482 checks in all
   on each, none failed or skipped.
+- 2027-01-01: Phase 42 on FreeBSD arm64: `make test` passed under both
+  models just before the change for Lout, 1480 checks, none failed or
+  skipped, in 16 minutes; at 2b5e247, with it, the 30 mermaid tests
+  passed under both models.
