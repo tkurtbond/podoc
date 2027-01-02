@@ -6575,3 +6575,6 @@ the SVG.
   models, 741 checks each, and so did `make distcheck` on `main`. The
   BSD hosts' run is the one at 208236b, above: after it only PLAN.md,
   NEWS.md's heading and the version changed.
+- 2027-01-01: `make test` from 0.6.1's tarball passes on Debian arm64
+  under both models, with groff 1.25.0: 1482 checks in all, none failed
+  or skipped, in 5 minutes.
