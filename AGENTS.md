@@ -182,8 +182,8 @@ private directories wholesale.
 
 ## The compiler
 
-- **Use the installed `poc`**: `/usr/bin/poc`, version 0.15.0 (39d2137)
-  as of 2026-11-20. Its libraries are in `/usr/lib/poc`, and libraries
+- **Use the installed `poc`**: `/usr/bin/poc`, version 0.23.0 (cac3b615)
+  as of 2027-01-01. Its libraries are in `/usr/lib/poc`, and libraries
   installed by the user in `~/.local/lib/poc/<triple>/{O2,OC}`. Check
   what the compiler accepts by running it, not by reading its source.
 - **`../Peaseblossom` is reference only.** Read its

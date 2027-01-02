@@ -30,7 +30,7 @@ podoc uses these repositories:
 
 | Repository | Version | What it is | Install |
 |---|---|---|---|
-| [peaseblossom](https://github.com/tkurtbond/peaseblossom) | 0.22.0 | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
+| [peaseblossom](https://github.com/tkurtbond/peaseblossom) | 0.23.0 | `poc`, the Peaseblossom Oberon-2 compiler | see its `doc/users-guide.md` |
 | [oberon-argparser](https://github.com/tkurtbond/oberon-argparser) | 0.2.0 | ArgParser: the command line | `make -f pocGNUmakefile install` |
 | [pounicode](https://github.com/tkurtbond/pounicode) | 0.1.0 | `Utf8`, `Unicode`, `Utf8Strings`, `Utf8Files` | `make install` |
 | [oberon-ropes](https://github.com/tkurtbond/oberon-ropes) | 0.1.0 | Ropes: the text of the AST and the output; RopeTables: its tables; RopesUtf8: case mapping as pandoc's | `make -f pocGNUmakefile install`, after pounicode |
@@ -49,6 +49,7 @@ PDF through ms and mm (the default) needs
 PDF through Lout (`-t lout`, `--pdf-engine=polout`) and equations
 (`-F polout-eq`) need [polout](https://github.com/tkurtbond/polout)
 0.4.0 or later: 0.3.0 stops on an `@HSpan` or `@VSpan` out of place.
+podoc is tested with 0.5.0.
 
     make            # build/O2/podoc and build/OC/podoc
     make test       # the unit and case tests, under both
