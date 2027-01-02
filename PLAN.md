@@ -6568,3 +6568,10 @@ the SVG.
   on all six BSD hosts under both models: 1482 checks in all on each,
   none failed or skipped. It took 2 to 5.5 minutes on the five x86 hosts
   and 22 on FreeBSD arm64.
+- 2027-01-01: 0.6.1 released: the signed tag `v0.6.1` on d35d163, and a
+  GitHub release with the tarball, `SHA256SUMS` and its signature. It
+  has Phase 42, outlined labels in Lout's mermaid diagrams, and the fix
+  for mm with groff 1.23. `make test` passed on Fedora under both
+  models, 741 checks each, and so did `make distcheck` on `main`. The
+  BSD hosts' run is the one at 208236b, above: after it only PLAN.md,
+  NEWS.md's heading and the version changed.
